@@ -1,0 +1,14 @@
+app:
+  name: aiematour
+  version: 1.0.0
+  base_dir: .
+
+logging:
+  enabled: true # true - false
+  level: INFO # DEBUG - INFO - WARNING - ERROR - CRITICAL
+  format: standard # simple - standard - detailed
+  output: console # console - file
+  file: aiematour.log # Path to log file if output is 'file' (defaults to 'logs/app.log' if null)
+
+resource:
+  resource_dir: resources
