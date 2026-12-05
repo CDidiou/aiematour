@@ -3,6 +3,7 @@ venv/
 .venv/
 __pycache__/
 *.pyc
+*.py.bak
 .ruff_cache/
 .pytest_cache/
 resources/
