@@ -1,7 +1,7 @@
 app:
   name: aiematour
   version: 1.0.0
-  base_dir: .
+  base_dir: . # '\\NAS_SB\\home\\Documents\\domi\\DevSoftware\\git_projects\\Game\\AieMaTour'
 
 logging:
   enabled: true # true - false

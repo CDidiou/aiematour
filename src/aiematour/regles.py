@@ -1,29 +1,184 @@
 """La logique du jeu (aucun dessin ici)."""
 
+import logging
 import math
 import random
-import logging
+
+from dataclasses import dataclass
 
 from aiematour.personnages import PAR_NOM, PERSONNAGES
 
+
 logger = logging.getLogger(__name__)
 
-# ----- Réglages -----
-LARGEUR, HAUTEUR_TERRAIN = 480, 600
+
+# ============================================================
+# DIMENSIONS DU JEU
+# Ces valeurs définissent le terrain et ne dépendent pas
+# du niveau de difficulté.
+# ============================================================
+
+LARGEUR_BASE = 480
+HAUTEUR_TERRAIN = 600
+HAUTEUR_PANNEAU = 130
+HAUTEUR_BASE = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
+
+LARGEUR_MIN = 480
+HAUTEUR_MIN = 600
+
 MILIEU = HAUTEUR_TERRAIN // 2
-ENERGIE_MAX = 10
-ENERGIE_PAR_SECONDE = 1.0
-PAUSE_ENNEMI = 7.0  # secondes entre deux ennemis
-FORCE_ENNEMI = 0.5  # 1.0 = aussi fort que vous
-PV_MINI_MES_TOURS = 0.15  # secret : vos tours ne tombent jamais sous 15 %
-TAILLE_MIN = (480, 600)
+CENTRE_X = LARGEUR_BASE // 2
+
+
+# ============================================================
+# RÈGLES ET DIFFICULTÉ
+# ============================================================
+
+
+@dataclass(frozen=True)
+class Regles:
+    # Énergie
+    energie_max: float = 10
+    energie_initiale: float = 5
+    energie_par_seconde: float = 1.0
+    cout_personnages: float = 1.0
+
+    # Apparition des ennemis
+    pause_ennemi: float = 7.0
+    nombre_ennemis: int = 1
+    position_ennemi_min: int = 60
+    position_ennemi_max: int = 420
+    position_ennemi_y: int = 180
+
+    # Tours
+    pv_tour_joueur: int = 900
+    pv_tour_ennemie: int = 1500
+    pv_mini_tours_joueur: float = 0.15
+    portee_tour: int = 130
+    degats_tour_joueur: int = 25
+    degats_tour_ennemie: int = 8
+    recharge_tour: float = 1.2
+    nombre_tours: int = 3
+    rayon_tour: int = 28
+
+    # Soldats : portée de détection et cadence d'attaque
+    rayon_detection: int = 120
+    recharge_attaque: float = 1.0
+
+    # Multiplicateurs des caractéristiques des soldats
+    multiplicateur_vitesse_joueur: float = 1.0
+    multiplicateur_vitesse_ennemi: float = 1.0
+
+    multiplicateur_attaque_joueur: float = 1.0
+    multiplicateur_attaque_ennemi: float = 1.0
+
+    multiplicateur_pv_joueur: float = 1.0
+    multiplicateur_pv_ennemi: float = 1.0
+
+    # Avantages et faiblesses entre personnages
+    multiplicateur_force: float = 1.5
+    multiplicateur_faiblesse: float = 0.6
+
+
+# ============================================================
+# PROFILS DE DIFFICULTÉ
+# ============================================================
+
+REGLES_DECOUVERTE = Regles(
+    energie_max=10,
+    energie_initiale=10,
+    energie_par_seconde=1.5,
+    pause_ennemi=12,
+    multiplicateur_pv_ennemi=0.25,
+    multiplicateur_attaque_ennemi=0.25,
+    pv_tour_ennemie=1200,
+    degats_tour_ennemie=4,
+    recharge_tour=1.5,
+    multiplicateur_force=1.8,
+    multiplicateur_faiblesse=0.8,
+)
+
+REGLES_FACILE = Regles(
+    energie_max=10,
+    energie_initiale=8,
+    energie_par_seconde=1.2,
+    pause_ennemi=9,
+    multiplicateur_pv_ennemi=0.4,
+    multiplicateur_attaque_ennemi=0.4,
+    pv_tour_ennemie=1400,
+    degats_tour_ennemie=6,
+    recharge_tour=1.4,
+    multiplicateur_force=1.6,
+    multiplicateur_faiblesse=0.7,
+)
+
+REGLES_NORMAL = Regles()
+
+REGLES_DIFFICILE = Regles(
+    energie_max=10,
+    energie_initiale=5,
+    energie_par_seconde=0.8,
+    pause_ennemi=4,
+    multiplicateur_pv_ennemi=1.0,
+    multiplicateur_attaque_ennemi=1.0,
+    pv_tour_ennemie=1800,
+    degats_tour_ennemie=14,
+    recharge_tour=1.0,
+    rayon_detection=140,
+    recharge_attaque=0.9,
+    multiplicateur_force=1.4,
+    multiplicateur_faiblesse=0.5,
+)
+
+REGLES_EXPERT = Regles(
+    energie_max=10,
+    energie_initiale=3,
+    energie_par_seconde=0.5,
+    pause_ennemi=1.8,
+    multiplicateur_pv_ennemi=1.5,
+    multiplicateur_attaque_ennemi=1.5,
+    pv_tour_ennemie=2500,
+    degats_tour_ennemie=22,
+    recharge_tour=0.7,
+    rayon_detection=170,
+    recharge_attaque=0.7,
+    multiplicateur_force=1.3,
+    multiplicateur_faiblesse=0.4,
+)
+
+REGLES_CHEAT = Regles(
+    energie_max=100,
+    energie_initiale=100,
+    energie_par_seconde=10,
+    pause_ennemi=20,
+    multiplicateur_pv_ennemi=0.1,
+    multiplicateur_attaque_ennemi=0.1,
+    degats_tour_joueur=100,
+    degats_tour_ennemie=1,
+)
+
+NIVEAUX = {
+    "decouverte": REGLES_DECOUVERTE,
+    "facile": REGLES_FACILE,
+    "normal": REGLES_NORMAL,
+    "difficile": REGLES_DIFFICILE,
+    "expert": REGLES_EXPERT,
+    "cheat": REGLES_CHEAT,
+}
+
+
+# ---------------------------------------------------------------------------
+# Tour
+# ---------------------------------------------------------------------------
 
 
 class Tour:
-    def __init__(self, x, y, camp, pv):
+    def __init__(self, x, y, camp, pv, regles):
+        self.regles = regles
+
         self.x, self.y, self.camp = x, y, camp
         self.pv = self.pv_max = pv
-        self.rayon = 28
+        self.rayon = regles.rayon_tour
         self.recharge = 0.0
 
     @property
@@ -31,16 +186,39 @@ class Tour:
         return self.pv > 0
 
     def blesser(self, degats):
-        plancher = self.pv_max * PV_MINI_MES_TOURS if self.camp == "joueur" else 0
+        plancher = (
+            self.pv_max * self.regles.pv_mini_tours_joueur
+            if self.camp == "joueur"
+            else 0
+        )
         self.pv = max(plancher, self.pv - degats)
 
 
+# ---------------------------------------------------------------------------
+# Soldat
+# ---------------------------------------------------------------------------
+
+
 class Soldat:
-    def __init__(self, perso, x, y, camp):
-        force = 1.0 if camp == "joueur" else FORCE_ENNEMI
-        self.perso, self.x, self.y, self.camp = perso, x, y, camp
-        self.pv = self.pv_max = perso.pv * force
-        self.attaque = perso.attaque * force
+    def __init__(self, perso, x, y, camp, regles):
+        self.regles = regles
+
+        if camp == "joueur":
+            multiplicateur_pv = regles.multiplicateur_pv_joueur
+            multiplicateur_attaque = regles.multiplicateur_attaque_joueur
+            multiplicateur_vitesse = regles.multiplicateur_vitesse_joueur
+        else:
+            multiplicateur_pv = regles.multiplicateur_pv_ennemi
+            multiplicateur_attaque = regles.multiplicateur_attaque_ennemi
+            multiplicateur_vitesse = regles.multiplicateur_vitesse_ennemi
+
+        self.perso = perso
+        self.x, self.y, self.camp = x, y, camp
+
+        self.pv = self.pv_max = perso.pv * multiplicateur_pv
+        self.attaque = perso.attaque * multiplicateur_attaque
+        self.vitesse = perso.vitesse * multiplicateur_vitesse
+
         self.rayon = 16
         self.recharge = 0.0
 
@@ -52,101 +230,213 @@ class Soldat:
         self.pv -= degats
 
 
+# ---------------------------------------------------------------------------
+# Utilitaires
+# ---------------------------------------------------------------------------
+
+
 def distance(a, b):
     return math.hypot(a.x - b.x, a.y - b.y)
 
 
+# ---------------------------------------------------------------------------
+# Partie
+# ---------------------------------------------------------------------------
+
+
 class Partie:
-    def __init__(self):
-        self.energie = 5.0
-        self.attente_ennemi = PAUSE_ENNEMI
+    def __init__(self, regles=REGLES_NORMAL):
+        self.regles = regles
+
+        self.energie = regles.energie_initiale
+        self.attente_ennemi = regles.pause_ennemi
+
         self.soldats = []
-        self.tirs = []  # (départ, arrivée, temps restant)
-        self.tours = [
-            Tour(x, y, "ennemi", 1500) for x, y in ((90, 110), (240, 55), (390, 110))
-        ]
-        self.tours += [
-            Tour(x, y, "joueur", 900) for x, y in ((90, 490), (240, 545), (390, 490))
-        ]
+        self.tirs = []
+
+        # Positions fixes des tours
+        # Positions calculées selon les dimensions du terrain
+        positions_x = (
+            LARGEUR_BASE * 0.1875,
+            LARGEUR_BASE * 0.5,
+            LARGEUR_BASE * 0.8125,
+        )
+
+        positions_y_ennemi = (
+            HAUTEUR_TERRAIN * 0.1833,
+            HAUTEUR_TERRAIN * 0.0917,
+            HAUTEUR_TERRAIN * 0.1833,
+        )
+
+        positions_y_joueur = (
+            HAUTEUR_TERRAIN * 0.8167,
+            HAUTEUR_TERRAIN * 0.9083,
+            HAUTEUR_TERRAIN * 0.8167,
+        )
+
+        positions = (
+            tuple(zip(positions_x, positions_y_ennemi)),
+            tuple(zip(positions_x, positions_y_joueur)),
+        )
+
+        self.tours = []
+
+        for x, y in positions[0][: regles.nombre_tours]:
+            self.tours.append(Tour(x, y, "ennemi", regles.pv_tour_ennemie, regles))
+
+        for x, y in positions[1][: regles.nombre_tours]:
+            self.tours.append(Tour(x, y, "joueur", regles.pv_tour_joueur, regles))
+
         self.victoire = False
 
     def poser(self, nom, x, y):
-        """Pose un soldat dans votre zone. Renvoie True si c'est possible."""
+        """Pose un soldat dans votre zone."""
+
         perso = PAR_NOM[nom]
-        dans_zone = 0 <= x <= LARGEUR and MILIEU < y <= HAUTEUR_TERRAIN
-        if self.victoire or not dans_zone or self.energie < perso.cout:
+        # cout = perso.cout * self.regles.cout_personnages
+        cout = self.cout_personnage(perso)
+
+        dans_zone = 0 <= x < LARGEUR_BASE and MILIEU < y < HAUTEUR_TERRAIN
+
+        if self.victoire or not dans_zone or self.energie < cout:
             return False
-        self.energie -= perso.cout
+
+        self.energie -= cout
+
         logger.info("Vous posez un %s", nom)
-        self.soldats.append(Soldat(perso, x, y, "joueur"))
+
+        self.soldats.append(Soldat(perso, x, y, "joueur", self.regles))
+
         return True
 
     def avancer(self, dt):
         """Fait avancer le jeu de dt secondes."""
+
         if self.victoire:
             return
-        self.energie = min(ENERGIE_MAX, self.energie + ENERGIE_PAR_SECONDE * dt)
 
+        self.energie = min(
+            self.regles.energie_max,
+            self.energie + self.regles.energie_par_seconde * dt,
+        )
+
+        # Apparition automatique des ennemis
         self.attente_ennemi -= dt
-        if self.attente_ennemi <= 0:
-            self.attente_ennemi = PAUSE_ENNEMI
-            self.soldats.append(
-                Soldat(
-                    random.choice(PERSONNAGES), random.randint(60, 420), 180, "ennemi"
-                )
-            )
 
+        if self.attente_ennemi <= 0:
+            self.attente_ennemi += self.regles.pause_ennemi
+
+            for _ in range(self.regles.nombre_ennemis):
+                self.soldats.append(
+                    Soldat(
+                        random.choice(PERSONNAGES),
+                        random.randint(
+                            self.regles.position_ennemi_min,
+                            self.regles.position_ennemi_max,
+                        ),
+                        self.regles.position_ennemi_y,
+                        "ennemi",
+                        self.regles,
+                    )
+                )
+
+        # Actions des soldats
         for soldat in self.soldats:
             if soldat.vivant:
                 self._agir(soldat, dt)
+
+        # Actions des tours
         for tour in self.tours:
             if tour.vivant:
                 self._tirer(tour, dt)
 
-        self.soldats = [s for s in self.soldats if s.vivant]
-        self.tirs = [(a, b, t - dt) for a, b, t in self.tirs if t > dt]
-        self.victoire = not any(t.vivant for t in self.tours if t.camp == "ennemi")
+        # Nettoyage des éléments détruits
+        self.soldats = [soldat for soldat in self.soldats if soldat.vivant]
+
+        self.tirs = [(a, b, t - dt, camp) for a, b, t, camp in self.tirs if t > dt]
+
+        # Vérification de la victoire
+        self.victoire = not any(
+            tour.vivant for tour in self.tours if tour.camp == "ennemi"
+        )
+
         if self.victoire:
             logger.info("Victoire !")
 
-    def _agir(self, s, dt):
-        s.recharge -= dt
-        ennemis = [e for e in self.soldats if e.camp != s.camp and e.vivant]
-        proches = [e for e in ennemis if distance(s, e) < 120]
-        tours = [t for t in self.tours if t.camp != s.camp and t.vivant]
+    def cout_personnage(self, perso):
+        return perso.cout * self.regles.cout_personnages
+
+    def _agir(self, soldat, dt):
+        soldat.recharge -= dt
+
+        ennemis = [e for e in self.soldats if e.camp != soldat.camp and e.vivant]
+
+        proches = [
+            e for e in ennemis if distance(soldat, e) < self.regles.rayon_detection
+        ]
+
+        tours = [t for t in self.tours if t.camp != soldat.camp and t.vivant]
+
         choix = proches or tours
+
         if not choix:
             return
-        cible = min(choix, key=lambda c: distance(s, c))
-        ecart = distance(s, cible)
 
-        if ecart > s.perso.portee + cible.rayon:
-            pas = s.perso.vitesse * dt / ecart
-            s.x += (cible.x - s.x) * pas
-            s.y += (cible.y - s.y) * pas
-        elif s.recharge <= 0:
-            degats = s.attaque
+        cible = min(choix, key=lambda c: distance(soldat, c))
+        ecart = distance(soldat, cible)
+
+        if ecart > soldat.perso.portee + cible.rayon:
+            pas = soldat.vitesse * dt / ecart
+
+            soldat.x += (cible.x - soldat.x) * pas
+            soldat.y += (cible.y - soldat.y) * pas
+
+        elif soldat.recharge <= 0:
+            degats = soldat.attaque
+
             if isinstance(cible, Soldat):
-                if cible.perso.nom == s.perso.fort_contre:
-                    degats *= 1.5
-                elif cible.perso.nom == s.perso.faible_contre:
-                    degats *= 0.6
+                if cible.perso.nom == soldat.perso.fort_contre:
+                    degats *= self.regles.multiplicateur_force
+
+                elif cible.perso.nom == soldat.perso.faible_contre:
+                    degats *= self.regles.multiplicateur_faiblesse
+
             cible.blesser(degats)
-            s.recharge = 1.0
-            self.tirs.append(((s.x, s.y), (cible.x, cible.y), 0.15))
+
+            soldat.recharge = self.regles.recharge_attaque
+
+            self.tirs.append(
+                ((soldat.x, soldat.y), (cible.x, cible.y), 0.15, soldat.camp)
+            )
 
     def _tirer(self, tour, dt):
         tour.recharge -= dt
+
         if tour.recharge > 0:
             return
+
         a_portee = [
-            s
-            for s in self.soldats
-            if s.camp != tour.camp and s.vivant and distance(tour, s) < 130
+            soldat
+            for soldat in self.soldats
+            if soldat.camp != tour.camp
+            and soldat.vivant
+            and distance(tour, soldat) < self.regles.portee_tour
         ]
+
         if a_portee:
-            cible = min(a_portee, key=lambda s: distance(tour, s))
-            # Les tours ennemies sont volontairement très maladroites.
-            cible.blesser(25 if tour.camp == "joueur" else 8)
-            tour.recharge = 1.2
-            self.tirs.append(((tour.x, tour.y), (cible.x, cible.y), 0.15))
+            cible = min(
+                a_portee,
+                key=lambda soldat: distance(tour, soldat),
+            )
+
+            degats = (
+                self.regles.degats_tour_joueur
+                if tour.camp == "joueur"
+                else self.regles.degats_tour_ennemie
+            )
+
+            cible.blesser(degats)
+
+            tour.recharge = self.regles.recharge_tour
+
+            self.tirs.append(((tour.x, tour.y), (cible.x, cible.y), 0.15, tour.camp))

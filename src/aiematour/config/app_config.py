@@ -1,80 +1,45 @@
-import os
 from pathlib import Path
-from typing import Literal, Any
+from typing import Any
+import os
+import sys
 
 import yaml
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field
+
+from aiematour.config.config_models import AppConfig
 
 
-# ---------------------------------------------------------------------------
-# Modèles Pydantic
-# ---------------------------------------------------------------------------
+def get_application_dir() -> Path:
+    """Retourne le répertoire racine de l'application."""
 
+    if getattr(sys, "frozen", False):
+        # Exécutable PyInstaller : répertoire contenant le .exe
+        return Path(sys.executable).resolve().parent
 
-class ConfigModel(BaseModel):
-    model_config = ConfigDict(
-        frozen=True,
-        extra="forbid",
-    )
-
-
-class AppSettings(ConfigModel):
-    name: Literal["aiematour"]
-    version: str
-    base_dir: Path = Path(".")
-
-
-class LoggingSettings(ConfigModel):
-    enabled: bool = True
-    level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
-    format: Literal["simple", "standard", "detailed"] = "standard"
-    output: Literal["console", "file"] = "console"
-    file: Path = Path("logs/app.log")
-
-
-class CheatKeys(ConfigModel):
-    cheatkey: str | None = Field(default=None, repr=False)
-
-
-class Resources(ConfigModel):
-    resource_dir: Path = Path("resources")
-
-
-class AppConfig(ConfigModel):
-    app: AppSettings
-    logging: LoggingSettings = Field(default_factory=LoggingSettings)
-    cheat_keys: CheatKeys = Field(default_factory=CheatKeys)
-    resource: Resources = Field(default_factory=Resources)
-
-
-# ---------------------------------------------------------------------------
-# Chargement de la configuration
-# ---------------------------------------------------------------------------
-
-DEFAULT_CONFIG_PATH = Path("config/config_app.yaml")
+    # Développement : racine du projet
+    return Path(__file__).resolve().parents[3]
 
 
 def load_config(
-    path: str | Path = DEFAULT_CONFIG_PATH,
+    path: str | Path | None = None,
 ) -> AppConfig:
 
-    config_path = Path(path).resolve()
+    base_dir = get_application_dir()
 
-    # Lecture YAML
+    if path is None:
+        config_path = base_dir / "config" / "config_app.yaml"
+    else:
+        config_path = Path(path).resolve()
+
     with config_path.open(encoding="utf-8") as file:
         data: dict[str, Any] = yaml.safe_load(file) or {}
 
-    # Variables d'environnement
-    load_dotenv()
+    load_dotenv(base_dir / ".env")
+
     data["cheat_keys"] = {"cheatkey": os.getenv("CHEAT_KEY")}
 
-    # Résolution des chemins
-    base_dir = Path(data.get("app", {}).get("base_dir", "."))
-    if not base_dir.is_absolute():
-        base_dir = (config_path.parent / base_dir).resolve()
+    # Le chemin absolu est injecté avant la validation Pydantic.
+    data.setdefault("app", {})
+    data["app"]["base_dir"] = str(base_dir)
 
-    data.setdefault("app", {})["base_dir"] = base_dir
-
-    # Validation et construction
     return AppConfig.model_validate(data)
