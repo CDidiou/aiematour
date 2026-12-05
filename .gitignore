@@ -6,4 +6,3 @@ __pycache__/
 *.py.bak
 .ruff_cache/
 .pytest_cache/
-resources/
