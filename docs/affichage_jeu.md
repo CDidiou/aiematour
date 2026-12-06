@@ -14,9 +14,11 @@ Le module d'affichage est principalement chargé de :
 - gérer les interactions avec la souris et le clavier ;
 - adapter l'affichage lorsque la fenêtre est redimensionnée.
 
-Deux éléments principaux interviennent :
-- `fenetre.py` : gère le dessin, les événements et la boucle principale ;
-- `resolution.py` : gère l'adaptation de l'espace logique à la taille réelle de la fenêtre.
+Les modules concernés sont notamment :
+- `affichage.py` : dessin du terrain, des unités, du panneau et des écrans de fin de partie ;
+- `controles.py` : traduction des événements Pygame en actions de jeu ;
+- `jeu.py` : orchestration de la boucle principale ;
+- `resolution.py` : adaptation de l'espace logique à la taille réelle de la fenêtre.
 
 ## 2. Organisation de l'affichage
 
@@ -136,7 +138,7 @@ Sinon, les coordonnées sont corrigées en tenant compte du décalage et du fact
 
 Cela permet de conserver une correspondance correcte entre les clics et les éléments affichés, même lorsque la fenêtre est redimensionnée.
 
-Dans `fenetre.py`, les clics permettent :
+Dans `controles.py`, les clics permettent :
 - de sélectionner une carte de personnage ;
 - de placer un soldat sur le terrain, dans la zone du joueur.
 
@@ -147,7 +149,7 @@ Le clavier permet plusieurs interactions :
 | Touche | Action |
 |---|---|
 | 1 à 6 | Sélectionner un personnage |
-| Espace | Recommencer après une victoire |
+| Espace | Recommencer après une victoire ou une défaite |
 | Échap | Quitter le jeu |
 
 La sélection du personnage détermine quelle unité sera placée lors du prochain clic sur le terrain.
@@ -172,17 +174,26 @@ La fréquence d'affichage est limitée à 60 images par seconde.
 
 Le temps `dt` est également limité à 0,05 seconde afin d'éviter des mises à jour trop importantes après un ralentissement.
 
-## 10. Écran de victoire
+## 10. Écrans de fin de partie
 
-Lorsque toutes les tours ennemies sont détruites, la partie passe en état de victoire.
+La partie peut se terminer de deux manières :
 
-La fonction `dessiner_victoire()` affiche alors un panneau noir au centre du terrain.
+- **Victoire** : toutes les tours ennemies sont détruites (`partie.etat == "victoire"`).
+- **Défaite** : toutes les tours du joueur sont détruites (`partie.etat == "defaite"`).
 
-Le message « VICTOIRE ! » apparaît en jaune.
+Dans les deux cas, la simulation s'arrête et un panneau noir est affiché au centre du terrain.
 
-Deux possibilités sont indiquées :
-- appuyer sur Espace pour recommencer ;
-- appuyer sur Échap pour quitter.
+| État | Fonction | Message | Couleur du titre |
+|---|---|---|---|
+| Victoire | `dessiner_victoire()` | « VICTOIRE ! » | Jaune |
+| Défaite | `dessiner_defaite()` | « DÉFAITE ! » | Rouge |
+
+Les deux panneaux partagent la même mise en page (fonction interne `_dessiner_fin_partie`) et indiquent les commandes suivantes :
+
+- **Espace** : recommencer une nouvelle partie ;
+- **Échap** : quitter le jeu.
+
+Les tours du joueur comme celles de l'ennemi peuvent atteindre zéro point de vie : il n'existe plus de plancher de protection à 15 %.
 
 ## 11. Gestion des erreurs et fermeture
 
@@ -198,7 +209,7 @@ Cela permet de libérer correctement les ressources utilisées par Pygame.
 
 L'affichage de La Bataille des Tours repose sur une séparation entre la représentation graphique et la logique du jeu.
 
-Le module `fenetre.py` s'occupe du dessin, des interactions et de la boucle principale.
+`affichage.py` se charge du dessin, `controles.py` des interactions et `jeu.py` de la boucle principale.
 
 Le module `resolution.py` assure l'adaptation de l'affichage aux dimensions réelles de la fenêtre et la conversion des coordonnées de la souris.
 

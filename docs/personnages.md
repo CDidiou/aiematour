@@ -203,25 +203,25 @@ Le joueur doit donc choisir entre :
 
 Les unités ennemies utilisent les mêmes caractéristiques de base que les personnages du joueur.
 
-Cependant, leur puissance est réduite grâce au coefficient `FORCE_ENNEMI`, fixé à 0,5.
+Leur puissance réelle est ensuite modulée par les multiplicateurs du profil de difficulté :
 
-Ce coefficient réduit leurs points de vie et leurs dégâts d'attaque à 50 % de leur valeur normale.
+- `multiplicateur_pv_ennemi`
+- `multiplicateur_attaque_ennemi`
+- `multiplicateur_vitesse_ennemi`
+
+Sur le profil Normal, ces coefficients valent 1,0. Les profils plus faciles les abaissent (par exemple 0,25 en Découverte) ; Expert les augmente (1,5).
 
 Cela permet de différencier les deux camps tout en conservant les mêmes profils de personnages.
 
-Les ennemis apparaissent automatiquement toutes les sept secondes.
+Les ennemis apparaissent automatiquement selon `pause_ennemi` (7 secondes en Normal).
 
-## 8. Protection des tours du joueur
+## 8. Destruction des tours et fin de partie
 
-Les tours du joueur possèdent une protection particulière.
+Les tours du joueur et les tours ennemies peuvent être entièrement détruites lorsqu'elles atteignent zéro point de vie. Il n'existe plus de plancher de protection (anciennement 15 % des PV maximum pour les tours alliées).
 
-Elles ne peuvent pas descendre sous 15 % de leurs points de vie maximum.
-
-Cette règle permet de protéger les bases du joueur et d'éviter leur destruction.
-
-Les tours ennemies ne bénéficient pas de cette protection et peuvent être détruites.
-
-La victoire est obtenue lorsque toutes les tours ennemies sont détruites.
+- **Victoire** : toutes les tours ennemies sont détruites.
+- **Défaite** : toutes les tours du joueur sont détruites.
+- **Destruction simultanée** : si les dernières tours des deux camps tombent dans le même cycle de simulation, la partie est une victoire.
 
 ## 9. Philosophie générale de l'équilibrage
 

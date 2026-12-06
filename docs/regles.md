@@ -21,7 +21,7 @@ L'objectif du joueur est de détruire les trois tours ennemies.
 
 La partie est remportée lorsque toutes les tours ennemies ont perdu leurs points de vie.
 
-Les tours du joueur bénéficient d'une protection particulière : elles ne peuvent pas descendre sous 15 % de leurs points de vie maximum.
+La partie est perdue lorsque toutes les tours du joueur ont perdu leurs points de vie.
 
 ## 3. Déroulement d'une partie
 
@@ -173,7 +173,7 @@ Elles attaquent les soldats ennemis situés à moins de 130 pixels.
 
 Chaque tir inflige 25 dégâts.
 
-Les tours du joueur ne peuvent pas descendre sous 15 % de leurs points de vie maximum.
+Les tours du joueur peuvent être entièrement détruites lorsqu'elles atteignent zéro point de vie.
 
 ### 9.2. Tours ennemies
 
@@ -183,7 +183,7 @@ Elles attaquent les soldats du joueur situés à moins de 130 pixels.
 
 Chaque tir inflige 8 dégâts.
 
-Contrairement aux tours du joueur, les tours ennemies peuvent être entièrement détruites.
+Les tours ennemies peuvent également être entièrement détruites.
 
 ### 9.3. Cadence de tir
 
@@ -203,11 +203,13 @@ Le délai entre deux apparitions est de 7 secondes.
 - Sa position horizontale est choisie aléatoirement entre 60 et 420 pixels.
 - Sa position verticale est fixée à 180 pixels.
 
-La puissance des ennemis est réduite par rapport à celle des personnages du joueur.
+La puissance des soldats ennemis est réglée par les multiplicateurs du profil de difficulté :
 
-Le coefficient de force ennemie est fixé à 0,5.
+- `multiplicateur_pv_ennemi`
+- `multiplicateur_attaque_ennemi`
+- `multiplicateur_vitesse_ennemi`
 
-Ainsi, les ennemis possèdent 50 % des points de vie et de la puissance d'attaque de leur personnage d'origine.
+Sur le profil Normal, ces coefficients valent 1,0 (mêmes caractéristiques de base que les personnages du joueur). Les profils plus faciles les abaissent ; Expert les augmente.
 
 ## 11. Destruction des unités
 
@@ -215,17 +217,27 @@ Lorsqu'un personnage perd tous ses points de vie, il est considéré comme détr
 
 Il ne participe plus aux combats et est retiré de la liste des soldats actifs.
 
-Les tours ennemies peuvent également être détruites lorsqu'elles atteignent zéro point de vie.
+Les tours, qu'elles soient alliées ou ennemies, sont détruites lorsqu'elles atteignent zéro point de vie.
 
-Les tours du joueur bénéficient de leur protection à 15 % et ne peuvent donc pas être détruites.
+## 12. Conditions de fin de partie
 
-## 12. Condition de victoire
+### 12.1. Victoire
 
 Le joueur remporte la partie lorsque les trois tours ennemies sont détruites.
 
-Un message de victoire apparaît alors au centre du terrain.
+### 12.2. Défaite
 
-La partie cesse d'évoluer et les commandes suivantes sont disponibles :
+Le joueur perd la partie lorsque les trois tours alliées sont détruites.
+
+### 12.3. Priorité en cas de destruction simultanée
+
+Si les dernières tours des deux camps sont détruites au cours du même cycle de simulation, la partie est considérée comme une **victoire**.
+
+### 12.4. Conséquences
+
+Dans les deux cas, la partie cesse d'évoluer. Un message de victoire ou de défaite apparaît au centre du terrain.
+
+Les commandes suivantes sont alors disponibles :
 
 - **Espace** : recommencer une nouvelle partie.
 - **Échap** : quitter le jeu.
@@ -242,7 +254,7 @@ La partie cesse d'évoluer et les commandes suivantes sont disponibles :
 | Touche 4 | Sélectionner le Dragon |
 | Touche 5 | Sélectionner le Pirate |
 | Touche 6 | Sélectionner le Mage |
-| Espace | Recommencer après une victoire |
+| Espace | Recommencer après une victoire ou une défaite |
 | Échap | Quitter le jeu |
 
 ## 14. Conseils stratégiques
@@ -257,7 +269,7 @@ Pour remporter une partie, il est conseillé de :
 - Utiliser le Dragon pour sa puissance d'attaque.
 - Adapter ses choix aux unités ennemies présentes sur le terrain.
 
-La victoire repose sur une bonne gestion des ressources et une utilisation intelligente des caractéristiques des personnages.
+La victoire ou la défaite repose sur une bonne gestion des ressources et une utilisation intelligente des caractéristiques des personnages.
 
 ## 15. Conclusion
 
@@ -265,6 +277,6 @@ La Bataille des Tours est un jeu de stratégie en temps réel fondé sur le dép
 
 Chaque personnage possède des caractéristiques et des relations de force différentes.
 
-Le joueur doit exploiter ces différences pour progresser sur le terrain et détruire les trois tours ennemies.
+Le joueur doit exploiter ces différences pour progresser sur le terrain, détruire les trois tours ennemies et protéger les siennes.
 
-La victoire récompense ainsi la capacité à choisir les bonnes unités et à gérer efficacement les ressources disponibles.
+La fin de partie récompense ainsi la capacité à choisir les bonnes unités et à gérer efficacement les ressources disponibles.

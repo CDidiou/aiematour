@@ -3,10 +3,12 @@
 import logging
 import math
 import random
+import secrets
 
 from dataclasses import dataclass
 
-from aiematour.personnages import PAR_NOM, PERSONNAGES
+from aiematour.moteur.ai import IntelligenceArtificielle
+from aiematour.moteur.personnages import PAR_NOM
 
 
 logger = logging.getLogger(__name__)
@@ -36,6 +38,16 @@ CENTRE_X = LARGEUR_BASE // 2
 
 
 @dataclass(frozen=True)
+class ResultatAction:
+    """Résultat explicite de la validation d'une action du joueur."""
+
+    acceptee: bool
+    code: str
+    message: str
+    cout: float = 0.0
+
+
+@dataclass(frozen=True)
 class Regles:
     # Énergie
     energie_max: float = 10
@@ -53,7 +65,6 @@ class Regles:
     # Tours
     pv_tour_joueur: int = 900
     pv_tour_ennemie: int = 1500
-    pv_mini_tours_joueur: float = 0.15
     portee_tour: int = 130
     degats_tour_joueur: int = 25
     degats_tour_ennemie: int = 8
@@ -173,8 +184,10 @@ NIVEAUX = {
 
 
 class Tour:
-    def __init__(self, x, y, camp, pv, regles):
+    def __init__(self, x, y, camp, pv, regles, *, id=0):
         self.regles = regles
+        # Identifiant entier unique dans la partie, attribué par `Partie`.
+        self.id = id
 
         self.x, self.y, self.camp = x, y, camp
         self.pv = self.pv_max = pv
@@ -186,12 +199,8 @@ class Tour:
         return self.pv > 0
 
     def blesser(self, degats):
-        plancher = (
-            self.pv_max * self.regles.pv_mini_tours_joueur
-            if self.camp == "joueur"
-            else 0
-        )
-        self.pv = max(plancher, self.pv - degats)
+        """Applique les dégâts sans permettre aux PV de devenir négatifs."""
+        self.pv = max(0, self.pv - degats)
 
 
 # ---------------------------------------------------------------------------
@@ -200,8 +209,11 @@ class Tour:
 
 
 class Soldat:
-    def __init__(self, perso, x, y, camp, regles):
+    def __init__(self, perso, x, y, camp, regles, *, id=0):
         self.regles = regles
+        # Identifiant entier unique dans la partie, attribué par `Partie`.
+        # Il n'est jamais réutilisé, même après la mort du soldat.
+        self.id = id
 
         if camp == "joueur":
             multiplicateur_pv = regles.multiplicateur_pv_joueur
@@ -245,14 +257,28 @@ def distance(a, b):
 
 
 class Partie:
-    def __init__(self, regles=REGLES_NORMAL):
+    def __init__(self, regles=REGLES_NORMAL, *, seed=None):
+        """Crée une partie.
+
+        ``seed`` initialise le générateur aléatoire propre à la partie (celui
+        de l'IA). Deux parties créées avec la même graine et les mêmes
+        actions évoluent à l'identique. Sans graine, une graine est tirée
+        au hasard ; elle reste lisible dans ``self.seed`` et dans les logs
+        pour rejouer une partie observée.
+        """
         self.regles = regles
 
+        self.seed = seed if seed is not None else secrets.randbits(32)
+        # Générateur dédié : n'utilise ni ne modifie l'état global de `random`.
+        self._rng = random.Random(self.seed)
+        logger.info("Partie créée (graine %s)", self.seed)
+
         self.energie = regles.energie_initiale
-        self.attente_ennemi = regles.pause_ennemi
+        self.ia = IntelligenceArtificielle(regles, rng=self._rng)
 
         self.soldats = []
         self.tirs = []
+        self._prochain_id_soldat = 0
 
         # Positions fixes des tours
         # Positions calculées selon les dimensions du terrain
@@ -282,37 +308,117 @@ class Partie:
         self.tours = []
 
         for x, y in positions[0][: regles.nombre_tours]:
-            self.tours.append(Tour(x, y, "ennemi", regles.pv_tour_ennemie, regles))
+            self.tours.append(
+                Tour(x, y, "ennemi", regles.pv_tour_ennemie, regles, id=len(self.tours))
+            )
 
         for x, y in positions[1][: regles.nombre_tours]:
-            self.tours.append(Tour(x, y, "joueur", regles.pv_tour_joueur, regles))
+            self.tours.append(
+                Tour(x, y, "joueur", regles.pv_tour_joueur, regles, id=len(self.tours))
+            )
 
-        self.victoire = False
+        self.etat = "en_cours"
+        self.actualiser_etat()
 
-    def poser(self, nom, x, y):
-        """Pose un soldat dans votre zone."""
+    @property
+    def victoire(self):
+        """Compatibilité temporaire avec les consommateurs historiques."""
+        return self.etat == "victoire"
+
+    @victoire.setter
+    def victoire(self, valeur):
+        """Accepte temporairement l'ancien indicateur booléen."""
+        if valeur:
+            self.etat = "victoire"
+        elif self.etat == "victoire":
+            self.etat = "en_cours"
+
+    def actualiser_etat(self):
+        """Met à jour l'état terminal, avec priorité à la victoire simultanée.
+
+        Un état terminal est définitif. La vérification se fait après la
+        résolution complète d'un cycle de simulation afin qu'une destruction
+        simultanée des dernières tours des deux camps donne une victoire.
+        """
+        if self.etat != "en_cours":
+            return self.etat
+
+        joueur_vivant = any(tour.vivant for tour in self.tours if tour.camp == "joueur")
+        ennemi_vivant = any(tour.vivant for tour in self.tours if tour.camp == "ennemi")
+
+        if not ennemi_vivant:
+            self.etat = "victoire"
+            logger.info("Victoire !")
+        elif not joueur_vivant:
+            self.etat = "defaite"
+            logger.info("Défaite.")
+        else:
+            self.etat = "en_cours"
+
+        return self.etat
+
+    def valider_placement(self, nom, x, y):
+        """Valide un placement sans modifier l'état de la partie.
+
+        Cette méthode est l'unique endroit où sont décidées les conditions
+        métier autorisant le placement d'un personnage.
+        """
+        if self.etat != "en_cours":
+            return ResultatAction(False, "partie_terminee", "La partie est terminée.")
+
+        perso = PAR_NOM.get(nom) if isinstance(nom, str) else None
+        if perso is None:
+            return ResultatAction(False, "personnage_inconnu", "Personnage inconnu.")
+
+        try:
+            dans_zone = 0 <= x < LARGEUR_BASE and MILIEU < y < HAUTEUR_TERRAIN
+        except TypeError:
+            dans_zone = False
+
+        if not dans_zone:
+            return ResultatAction(
+                False, "position_invalide", "Le placement est hors de votre zone."
+            )
+
+        cout = self.cout_personnage(perso)
+        if self.energie < cout:
+            return ResultatAction(
+                False, "energie_insuffisante", "Énergie insuffisante.", cout
+            )
+
+        return ResultatAction(True, "ok", "Placement autorisé.", cout)
+
+    def poser_avec_resultat(self, nom, x, y):
+        """Tente un placement et renvoie son résultat métier détaillé.
+
+        Le résultat est identique à celui de la validation en cas de refus.
+        En cas d'acceptation, l'action est appliquée avant le retour.
+        """
+        resultat = self.valider_placement(nom, x, y)
+        if not resultat.acceptee:
+            return resultat
 
         perso = PAR_NOM[nom]
-        # cout = perso.cout * self.regles.cout_personnages
-        cout = self.cout_personnage(perso)
+        self.energie -= resultat.cout
+        #logger.info("Vous posez un %s", nom)
+        self._ajouter_soldat(perso, x, y, "joueur")
+        return resultat
 
-        dans_zone = 0 <= x < LARGEUR_BASE and MILIEU < y < HAUTEUR_TERRAIN
+    def _ajouter_soldat(self, perso, x, y, camp):
+        """Crée un soldat avec un identifiant unique et l'ajoute à la partie."""
+        soldat = Soldat(perso, x, y, camp, self.regles, id=self._prochain_id_soldat)
+        self._prochain_id_soldat += 1
+        self.soldats.append(soldat)
+        return soldat
 
-        if self.victoire or not dans_zone or self.energie < cout:
-            return False
-
-        self.energie -= cout
-
-        logger.info("Vous posez un %s", nom)
-
-        self.soldats.append(Soldat(perso, x, y, "joueur", self.regles))
-
-        return True
+    def poser(self, nom, x, y):
+        """Compatibilité historique : effectue le placement et renvoie un booléen."""
+        return self.poser_avec_resultat(nom, x, y).acceptee
 
     def avancer(self, dt):
         """Fait avancer le jeu de dt secondes."""
 
-        if self.victoire:
+        if self.etat != "en_cours":
             return
 
         self.energie = min(
@@ -320,25 +426,11 @@ class Partie:
             self.energie + self.regles.energie_par_seconde * dt,
         )
 
-        # Apparition automatique des ennemis
-        self.attente_ennemi -= dt
-
-        if self.attente_ennemi <= 0:
-            self.attente_ennemi += self.regles.pause_ennemi
-
-            for _ in range(self.regles.nombre_ennemis):
-                self.soldats.append(
-                    Soldat(
-                        random.choice(PERSONNAGES),
-                        random.randint(
-                            self.regles.position_ennemi_min,
-                            self.regles.position_ennemi_max,
-                        ),
-                        self.regles.position_ennemi_y,
-                        "ennemi",
-                        self.regles,
-                    )
-                )
+        # L'IA décide des apparitions ; le moteur crée les soldats.
+        for apparition in self.ia.decider_apparitions(dt):
+            self._ajouter_soldat(
+                apparition.personnage, apparition.x, apparition.y, "ennemi"
+            )
 
         # Actions des soldats
         for soldat in self.soldats:
@@ -355,13 +447,8 @@ class Partie:
 
         self.tirs = [(a, b, t - dt, camp) for a, b, t, camp in self.tirs if t > dt]
 
-        # Vérification de la victoire
-        self.victoire = not any(
-            tour.vivant for tour in self.tours if tour.camp == "ennemi"
-        )
-
-        if self.victoire:
-            logger.info("Victoire !")
+        # La fin de partie est déterminée une fois le cycle entièrement résolu.
+        self.actualiser_etat()
 
     def cout_personnage(self, perso):
         return perso.cout * self.regles.cout_personnages

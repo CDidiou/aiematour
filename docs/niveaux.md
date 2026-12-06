@@ -1,213 +1,142 @@
-Objectif : faire de `Regles` un véritable **système de configuration de la difficulté**, capable de modifier pratiquement tous les paramètres qui influencent l'équilibre d'une partie, sans toucher à la logique du jeu.
+# Niveaux de difficulté – La Bataille des Tours
 
+## 1. Objectif
 
-Il faut mieux distinguer les paramètres qui influencent réellement la difficulté de ceux qui définissent le fonctionnement général du jeu.
+`Regles` est le système de configuration de la difficulté. Il regroupe les paramètres qui influencent l'équilibre d'une partie, sans modifier la logique de simulation dans `Partie`, `Soldat` ou `Tour`.
 
-# **1. Les paramètres à rendre réglables**
+Les profils sont définis dans `regles.py` et exposés via le dictionnaire `NIVEAUX` :
 
-Six catégories.
+| Clé | Profil |
+|---|---|
+| `decouverte` | Découverte |
+| `facile` | Facile |
+| `normal` | Normal (valeurs par défaut de `Regles`) |
+| `difficile` | Difficile |
+| `expert` | Expert |
+| `cheat` | Mode triche |
 
-## **A. Gestion de l'énergie**
+## 2. Architecture réellement implémentée
 
-Priorité élevée
+### 2.1. Familles de paramètres
 
-On a déjà les trois paramètres essentiels.
+Trois familles coexistent :
 
-| Paramètre             | Actuel | Intérêt                                |
-| --------------------- | ------ | -------------------------------------- |
-| `energie_max`         | 10     | Limiter les réserves                   |
-| `energie_initiale`    | 5      | Accélérer ou ralentir le début         |
-| `energie_par_seconde` | 1.0    | Faciliter ou compliquer le déploiement |
+1. **Configuration du terrain** (hors `Regles`, constantes de module)  
+   Largeur, hauteur, panneau, milieu, positions de référence.
 
+2. **Règles de jeu réglables par difficulté** (`Regles`)  
+   Énergie, apparition des ennemis, tours, détection, multiplicateurs soldats, avantages/faiblesses.
 
-On pourrait éventuellement ajouter :
+3. **Caractéristiques de base des personnages** (`personnages.py`)  
+   PV, attaque, vitesse, portée, coût, forces et faiblesses nominatives.
 
-\- `cout_personnages` : coefficient multiplicateur du coût des personnages.
+Les profils modifient les règles générales ; ils ne réécrivent pas les personnages un par un.
 
-Cela permettrait de rendre toutes les unités plus coûteuses sans modifier individuellement leurs caractéristiques.
+### 2.2. Multiplicateurs des soldats (remplace l'ancien `force_ennemi`)
 
-Exemple :
+Il n'existe **plus** de paramètre unique `force_ennemi`. La puissance des soldats est réglée par des coefficients séparés :
 
-- Découverte : 0,8
-- Normal : 1,0
-- Expert : 1,3
+| Paramètre | Défaut | Rôle |
+|---|---:|---|
+| `multiplicateur_pv_joueur` | 1.0 | PV des soldats du joueur |
+| `multiplicateur_pv_ennemi` | 1.0 | PV des soldats ennemis |
+| `multiplicateur_attaque_joueur` | 1.0 | Attaque des soldats du joueur |
+| `multiplicateur_attaque_ennemi` | 1.0 | Attaque des soldats ennemis |
+| `multiplicateur_vitesse_joueur` | 1.0 | Vitesse des soldats du joueur |
+| `multiplicateur_vitesse_ennemi` | 1.0 | Vitesse des soldats ennemis |
 
-Attention : ce coefficient devrait être appliqué au moment de vérifier et de déduire le coût dans `poser()`.
+Ces valeurs sont appliquées à la création d'un `Soldat` :
 
-## **B. Apparition des ennemis**
-
-Priorité très élevée
-
-C'est probablement le deuxième levier le plus important pour équilibrer le jeu.
-
-| Paramètre        | Actuel | Intérêt                         |
-| ---------------- | ------ | ------------------------------- |
-| `pause_ennemi`   | 7.0    | Fréquence des apparitions       |
-| `force_ennemi`   | 0.5    | Résistance et puissance         |
-| `nombre_ennemis` | 1      | Nombre d'ennemis par apparition |
-
-Il faut ajouter :
-
-- `nombre_ennemis` : nombre de soldats générés à chaque apparition.
-- `position_ennemi_min` : limite horizontale minimale.
-- `position_ennemi_max` : limite horizontale maximale.
-- `position_ennemi_y` : hauteur d'apparition.
-
-Le nombre d'ennemis est un levier de difficulté particulièrement intéressant.
-
-Par exemple :
-
-| Difficulté | Pause | Force | Ennemis |
-| ---------- | ----- | ----- | ------- |
-| Découverte | 12 s  | 0,25  | 1       |
-| Facile     | 9 s   | 0,4   | 1       |
-| Normal     | 7 s   | 0,5   | 1       |
-| Difficile  | 4 s   | 1,0   | 1       |
-| Expert     | 1,8 s | 1,5   | 1       |
-
-
-## **C. Caractéristiques des tours**
-
-Priorité très élevée
-
-A compléter avec la liste suivante.
-
-| Paramètre              | Actuel | Intérêt                       |
-| ---------------------- | ------ | ----------------------------- |
-| `pv_tour_joueur`       | 900    | Résistance des tours alliées  |
-| `pv_tour_ennemie`      | 1500   | Résistance des tours adverses |
-| `pv_mini_tours_joueur` | 0,15   | Protection minimale           |
-| `portee_tour`          | 130    | Distance d'attaque            |
-| `degats_tour_joueur`   | 25     | Puissance défensive           |
-| `degats_tour_ennemie`  | 8      | Puissance adverse             |
-| `recharge_tour`        | 1,2    | Cadence de tir                |
-
-A ajouter :
-
-- `nombre_tours` : nombre de tours par camp.
-- `rayon_tour` : taille de collision des tours.
-
-
-## **D. Comportement des soldats**
-
-Priorité élevée
-
-C'est une catégorie intéressante parce qu'elle permet de modifier la difficulté sans simplement augmenter les dégâts.
-
-| Paramètre          | Actuel | Intérêt                               |
-| ------------------ | ------ | ------------------------------------- |
-| `rayon_detection`  | 120    | Distance de recherche des adversaires |
-| `recharge_attaque` | 1.0    | Cadence des attaques                  |
-
-A ajouter :
-
-- `multiplicateur_vitesse_joueur` : vitesse des soldats du joueur.
-- `multiplicateur_vitesse_ennemi` : vitesse des soldats ennemis.
-- `multiplicateur_attaque_joueur` : puissance des soldats du joueur.
-- `multiplicateur_attaque_ennemi` : puissance des soldats ennemis.
-- `multiplicateur_pv_joueur` : résistance des soldats du joueur.
-
-Cela permet de créer des difficultés différentes sans modifier les caractéristiques originales des personnages.
-
-
-## **E. Avantages et faiblesses des personnages**
-
-Priorité moyenne
-
-Actuellement, les multiplicateurs sont codés directement dans `_agir()` :
-
-```
-if cible.perso.nom == soldat.perso.fort_contre:    degats *= 1.5elif cible.perso.nom == soldat.perso.faible_contre:    degats *= 0.6
+```text
+pv      = perso.pv      * multiplicateur_pv_(camp)
+attaque = perso.attaque * multiplicateur_attaque_(camp)
+vitesse = perso.vitesse * multiplicateur_vitesse_(camp)
 ```
 
-A intégrer aux règles :
+### 2.3. Autres paramètres de `Regles`
 
-```
-multiplicateur_force: float = 1.5multiplicateur_faiblesse: float = 0.6
-```
+**Énergie**
 
-Cela permettrait de doser l'importance de la stratégie selon le niveau.
+| Paramètre | Défaut |
+|---|---:|
+| `energie_max` | 10 |
+| `energie_initiale` | 5 |
+| `energie_par_seconde` | 1.0 |
+| `cout_personnages` | 1.0 |
 
-Par exemple :
+**Apparition des ennemis**
 
-| Difficulté | Avantage | Faiblesse |
-| ---------- | -------- | --------- |
-| Découverte | 1,8      | 0,8       |
-| Facile     | 1,6      | 0,7       |
-| Normal     | 1,5      | 0,6       |
-| Difficile  | 1,4      | 0,5       |
-| Expert     | 1,3      | 0,4       |
+| Paramètre | Défaut |
+|---|---:|
+| `pause_ennemi` | 7.0 |
+| `nombre_ennemis` | 1 |
+| `position_ennemi_min` | 60 |
+| `position_ennemi_max` | 420 |
+| `position_ennemi_y` | 180 |
 
-L'intérêt est de rendre les avantages tactiques plus ou moins déterminants.
+**Tours**
 
+| Paramètre | Défaut |
+|---|---:|
+| `pv_tour_joueur` | 900 |
+| `pv_tour_ennemie` | 1500 |
+| `portee_tour` | 130 |
+| `degats_tour_joueur` | 25 |
+| `degats_tour_ennemie` | 8 |
+| `recharge_tour` | 1.2 |
+| `nombre_tours` | 3 |
+| `rayon_tour` | 28 |
 
-# **2. Une dataclass enrichie**
+Les tours des deux camps peuvent être entièrement détruites (PV à zéro). Il n'y a plus de plancher de protection.
 
-```
-@dataclass(frozen=True)class Regles:    """Paramètres qui déterminent le comportement d'une partie."""    # Énergie    energie_max: int = 10    energie_initiale: int = 5    energie_par_seconde: float = 1.0    cout_personnages: float = 1.0    # Apparition des ennemis    pause_ennemi: float = 7.0    force_ennemi: float = 0.5    nombre_ennemis: int = 1    position_ennemi_min: int = 60    position_ennemi_max: int = 420    position_ennemi_y: int = 180    # Tours    pv_tour_joueur: int = 900    pv_tour_ennemie: int = 1500    pv_mini_tours_joueur: float = 0.15    portee_tour: float = 130.0    degats_tour_joueur: int = 25    degats_tour_ennemie: int = 8    recharge_tour: float = 1.2    # Soldats    rayon_detection: float = 120.0    recharge_attaque: float = 1.0    vitesse_joueur: float = 1.0    vitesse_ennemie: float = 1.0    attaque_joueur: float = 1.0    attaque_ennemie: float = 1.0    pv_joueur: float = 1.0
-```
+**Soldats (comportement)**
 
+| Paramètre | Défaut |
+|---|---:|
+| `rayon_detection` | 120 |
+| `recharge_attaque` | 1.0 |
 
-# **3. Un point architectural important : ne pas tout mettre dans Regles**
+**Avantages / faiblesses**
 
-Il y a trois familles de paramètres.
+| Paramètre | Défaut |
+|---|---:|
+| `multiplicateur_force` | 1.5 |
+| `multiplicateur_faiblesse` | 0.6 |
 
-**1. Configuration du terrain**
+## 3. Profils de difficulté (valeurs réellement utilisées)
 
-Indépendante de la difficulté
+| Profil | pause | energie_init | energie/s | mult. PV enn. | mult. att. enn. | PV tour enn. | dégâts tour enn. | recharge tour | mult. force | mult. faiblesse |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Découverte | 12 | 10 | 1.5 | 0.25 | 0.25 | 1200 | 4 | 1.5 | 1.8 | 0.8 |
+| Facile | 9 | 8 | 1.2 | 0.4 | 0.4 | 1400 | 6 | 1.4 | 1.6 | 0.7 |
+| Normal | 7 | 5 | 1.0 | 1.0 | 1.0 | 1500 | 8 | 1.2 | 1.5 | 0.6 |
+| Difficile | 4 | 5 | 0.8 | 1.0 | 1.0 | 1800 | 14 | 1.0 | 1.4 | 0.5 |
+| Expert | 1.8 | 3 | 0.5 | 1.5 | 1.5 | 2500 | 22 | 0.7 | 1.3 | 0.4 |
+| Cheat | 20 | 100 | 10 | 0.1 | 0.1 | 1500 | 1 | 1.2 | 1.5 | 0.6 |
 
-- Largeur et hauteur
-- Dimensions du panneau
-- Position des tours
-- Dimensions des zones de placement
+Notes :
 
-**2. Règles de jeu**
+- En Difficile et Expert, `rayon_detection` et `recharge_attaque` sont aussi renforcés (140 / 0.9 et 170 / 0.7).
+- En Cheat, `degats_tour_joueur` passe à 100.
+- Les multiplicateurs de **vitesse** restent à 1.0 sur tous les profils actuels.
+- Les multiplicateurs **joueur** (PV / attaque / vitesse) restent à 1.0 sur tous les profils actuels.
 
-Réglables par difficulté
+## 4. Principaux leviers de difficulté
 
-- Énergie
-- Apparition des ennemis
-- PV et dégâts
-- Vitesse
-- Portée
-- Cadence d'attaque
-- Avantages et faiblesses
+| Rang | Paramètre | Influence |
+|---|---|---|
+| 1 | `pause_ennemi` | Pression permanente |
+| 2 | `multiplicateur_pv_ennemi` / `multiplicateur_attaque_ennemi` | Résistance et puissance des soldats adverses |
+| 3 | `energie_par_seconde` / `energie_initiale` | Capacité de déploiement |
+| 4 | `pv_tour_ennemie` | Durée nécessaire pour gagner |
+| 5 | `degats_tour_ennemie` | Dangerosité des défenses adverses (risque de défaite) |
 
-**3. Caractéristiques des personnages**
+## 5. Ce qui n'est plus d'actualité
 
-Indépendantes des profils
+- `force_ennemi` : **supprimé**, remplacé par les multiplicateurs PV / attaque / vitesse séparés.
+- `pv_mini_tours_joueur` : **supprimé** ; les tours joueur peuvent atteindre 0 PV et provoquer une défaite.
+- Les anciens libellés `vitesse_joueur`, `attaque_ennemie`, `pv_ennemi` en tant que champs de `Regles` n'existent pas : seuls les préfixes `multiplicateur_*` sont utilisés.
 
-- Points de vie de base
-- Attaque de base
-- Vitesse de base
-- Portée de base
-- Coût de base
-- Forces et faiblesses
+## 6. Point d'attention pour les évolutions
 
-Cette séparation est importante : les profils de difficulté doivent modifier les règles générales sans avoir à réécrire les caractéristiques individuelles des personnages.
-
-# **4. Les cinq paramètres qui influencent le plus la difficulté**
-
-Les cinq principaux leviers pour équilibrer les niveaux :
-
-| Rang | Paramètre             | Influence                         |
-| ---- | --------------------- | --------------------------------- |
-| 1    | `pause_ennemi`        | Pression permanente               |
-| 2    | `force_ennemi`        | Résistance et puissance adverse   |
-| 3    | `energie_par_seconde` | Capacité de déploiement           |
-| 4    | `pv_tour_ennemie`     | Durée nécessaire pour gagner      |
-| 5    | `degats_tour_ennemie` | Dangerosité des défenses adverses |
-
-Les autres paramètres permettent d'affiner l'expérience et de créer des profils de difficulté plus originaux.
-
-
-## **Plan d'action**
-
-En trois étapes :
-
-1. **Étape 1 :** enrichir `Regles` avec les paramètres qui influencent directement les combats et l'économie.
-2. **Étape 2 :** modifier `Partie`, `Soldat` et `Tour` pour qu'ils utilisent systématiquement ces paramètres.
-3. **Étape 3 :** rééquilibrer les cinq profils de difficulté à partir de tests réels.
-
-A modifier : dans le code actuel, `force_ennemi` multiplie à la fois les PV et l'attaque des ennemis. C'est pratique, mais cela ne permet pas de régler indépendamment leur résistance et leur puissance offensive. Il faut deux coefficients distincts.
-
+Les profils peuvent faire varier indépendamment la résistance, l'attaque et la vitesse des deux camps. Toute évolution d'équilibrage doit passer par ces champs (ou de nouveaux champs de `Regles`), sans réintroduire un coefficient unique du type `force_ennemi`.

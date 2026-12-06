@@ -9,7 +9,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 from aiematour.config import app_config, logging_setup
-from aiematour.personnages import PERSONNAGES
+from aiematour.moteur.personnages import PERSONNAGES
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ def lancer_jeu(fenetre, difficulte):
         commande = [
             sys.executable,
             "-m",
-            "aiematour.jeu",
+            "aiematour.desktop.jeu",
             "--difficulty",
             difficulte,
         ]
