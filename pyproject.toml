@@ -5,23 +5,39 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aiematour"
 version = "1.0.0"
-requires-python = ">=3.10, <3.16"
+requires-python = ">=3.11, <3.16"
+# Dépendances communes : ce dont le serveur (Raspberry Pi) a besoin
 dependencies = [
-    "pygame-ce>=2.5.8",
     "pyyaml (>=6.0.4,<7.0.0)",
     "python-dotenv (>=1.2.4,<2.0.0)",
-    "pydantic (>=2.14.4,<3.0.0)"
+    "pydantic (>=2.14.4,<3.0.0)",
+    "websockets (>=17.4,<18.0)",
+
 ]
 
+[project.optional-dependencies]
+# Le client ajoute Pygame ; le Pi n'en a pas besoin
+client = ["pygame-ce>=2.5.8"]
+
 [project.scripts]
-aiematour = "aiematour.menu:main"
+aiematour = "aiematour.client.__main__:main"
+aiematour-serveur = "aiematour.server.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["aiematour*"]
 
 [dependency-groups]
 dev = [
     "ruff (>=0.17.6,<0.18.0)",
     "pytest (>=9.2.0,<10.0.0)",
-    "pyinstaller (>=6.22.3,<7.0.0)"
+    "pyinstaller (>=6.22.3,<7.0.0)",
+    "pytest-asyncio (>=1.5.0,<2.0.0)",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+src = ["src"]

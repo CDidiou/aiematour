@@ -1,8 +1,13 @@
 """Boucle serveur de simulation pour les parties hébergées.
 
 Indépendante de Flask et de Socket.IO : elle fait avancer les parties via
-``GestionnaireParties`` et invoque un callback optionnel après chaque tick
+``GestionnaireParties`` et invoque un callback optionnel après chaque pas
 (par exemple pour émettre des snapshots).
+
+La simulation avance par pas fixes de ``DT`` (20 Hz). La boucle lit une
+horloge monotone, accumule le temps écoulé et exécute autant de pas entiers
+que nécessaire. Le temps rattrapé est plafonné (``max_rattrapage``) : après un
+blocage, le jeu ralentit au lieu de simuler plusieurs secondes d'un coup.
 """
 
 from __future__ import annotations
@@ -11,10 +16,11 @@ import threading
 import time
 from typing import Callable, Optional
 
-from aiematour.game_manager import GestionnaireParties
+from aiematour.commun.temps import DT, MAX_RATTRAPAGE, AccumulateurDePas
+from aiematour.server.game_manager import GestionnaireParties
 
-# Callback(gestionnaire, dt) appelé après chaque tick réussi.
-TickCallback = Callable[[GestionnaireParties, float], None]
+# Callback(gestionnaire) appelé après chaque pas réussi.
+TickCallback = Callable[[GestionnaireParties], None]
 
 
 class BoucleServeur:
@@ -29,21 +35,14 @@ class BoucleServeur:
         self,
         gestionnaire: GestionnaireParties,
         *,
-        intervalle: float = 0.05,
-        dt_max: float = 0.05,
+        max_rattrapage: float = MAX_RATTRAPAGE,
         sur_tick: Optional[TickCallback] = None,
         horloge: Optional[Callable[[], float]] = None,
     ):
-        if intervalle <= 0:
-            raise ValueError("intervalle doit être strictement positif")
-        if dt_max <= 0:
-            raise ValueError("dt_max doit être strictement positif")
-
         self.gestionnaire = gestionnaire
-        self.intervalle = intervalle
-        self.dt_max = dt_max
         self.sur_tick = sur_tick
         self._horloge = horloge or time.monotonic
+        self._accumulateur = AccumulateurDePas(DT, max_rattrapage)
 
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
@@ -77,36 +76,31 @@ class BoucleServeur:
             if self._thread is thread:
                 self._thread = None
 
-    def tick_une_fois(self, dt: Optional[float] = None) -> float:
-        """Exécute un seul cycle de simulation (utile pour les tests).
-
-        Retourne le ``dt`` effectivement appliqué.
-        """
-        if dt is None:
-            dt = self.intervalle
-        dt = min(max(dt, 0.0), self.dt_max)
-        self.gestionnaire.avancer_toutes(dt)
+    def tick_une_fois(self) -> None:
+        """Exécute exactement un pas de simulation (utile pour les tests)."""
+        self.gestionnaire.avancer_toutes()
         self.gestionnaire.purger_abandonnees()
         self.ticks += 1
         if self.sur_tick is not None:
-            self.sur_tick(self.gestionnaire, dt)
-        return dt
+            self.sur_tick(self.gestionnaire)
+
+    def avancer_du_temps(self, ecoule: float) -> int:
+        """Convertit ``ecoule`` secondes réelles en pas et les exécute.
+
+        Retourne le nombre de pas exécutés (au plus ``max_rattrapage / DT``).
+        """
+        pas = self._accumulateur.pas_dus(ecoule)
+        for _ in range(pas):
+            self.tick_une_fois()
+        return pas
 
     def _run(self) -> None:
         precedent = self._horloge()
         while not self._stop.is_set():
-            debut = self._horloge()
-            dt = min(max(debut - precedent, 0.0), self.dt_max)
-            precedent = debut
+            maintenant = self._horloge()
+            self.avancer_du_temps(maintenant - precedent)
+            precedent = maintenant
 
-            if dt > 0:
-                self.gestionnaire.avancer_toutes(dt)
-                self.gestionnaire.purger_abandonnees()
-                self.ticks += 1
-                if self.sur_tick is not None:
-                    self.sur_tick(self.gestionnaire, dt)
-
-            ecoule = self._horloge() - debut
-            pause = self.intervalle - ecoule
-            if pause > 0:
-                self._stop.wait(pause)
+            # Dormir jusqu'au prochain pas : ce qu'il manque pour compléter DT.
+            attente = DT - self._accumulateur.reste
+            self._stop.wait(max(attente, 0.001))

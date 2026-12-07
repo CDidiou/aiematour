@@ -14,7 +14,8 @@ import json
 import math
 from typing import Any, Dict, Optional
 
-from aiematour.moteur.regles import Partie
+from aiematour.commun.camp import Camp
+from aiematour.server.moteur.regles import Partie
 
 
 def _nombre_json(valeur: Any) -> int | float:
@@ -29,6 +30,7 @@ def _nombre_json(valeur: Any) -> int | float:
 def partie_vers_dict(
     partie: Partie,
     *,
+    pour_camp: Camp = Camp.A,
     partie_id: Optional[str] = None,
     seq: Optional[int] = None,
     difficulte: Optional[str] = None,
@@ -48,13 +50,16 @@ def partie_vers_dict(
 
     resultat: Dict[str, Any] = {
         "type": "etat_partie",
-        "etat": partie.etat,
-        "energie": _nombre_json(partie.energie),
-        "energie_max": _nombre_json(partie.regles.energie_max),
+        "etat": partie.issue_pour(
+            pour_camp
+        ),  # "en_cours", "victoire", "defaite", "egalite"
+        "mon_camp": pour_camp.value,
+        "energie": _nombre_json(partie.energie[pour_camp]),
+        "energie_max": _nombre_json(partie.regles.pour(pour_camp).energie_max),
         "tours": [
             {
                 "id": tour.id,
-                "camp": tour.camp,
+                "camp": tour.camp.value,
                 "x": _nombre_json(tour.x),
                 "y": _nombre_json(tour.y),
                 "pv": _nombre_json(tour.pv),
@@ -67,7 +72,7 @@ def partie_vers_dict(
         "soldats": [
             {
                 "id": soldat.id,
-                "camp": soldat.camp,
+                "camp": soldat.camp.value,
                 "nom": soldat.perso.nom,
                 "x": _nombre_json(soldat.x),
                 "y": _nombre_json(soldat.y),
@@ -88,7 +93,7 @@ def partie_vers_dict(
                     _nombre_json(arrivee[1]),
                 ],
                 "duree": _nombre_json(duree),
-                "camp": camp,
+                "camp": camp.value,
             }
             for depart, arrivee, duree, camp in partie.tirs
         ],
@@ -121,6 +126,7 @@ def serialiser_partie(session: Any, seq: Optional[int] = None) -> Dict[str, Any]
 
     return partie_vers_dict(
         session.partie,
+        pour_camp=getattr(session, "camp", Camp.A),
         partie_id=session.partie_id,
         seq=seq,
         difficulte=getattr(session, "difficulte", None),
@@ -145,7 +151,9 @@ def partie_vers_json(
     return json.dumps(donnees, ensure_ascii=False, allow_nan=False, indent=indent)
 
 
-def session_vers_json(session: Any, seq: Optional[int] = None, *, indent: Optional[int] = None) -> str:
+def session_vers_json(
+    session: Any, seq: Optional[int] = None, *, indent: Optional[int] = None
+) -> str:
     """Convertit une session du gestionnaire central en chaîne JSON."""
     return json.dumps(
         serialiser_partie(session, seq=seq),

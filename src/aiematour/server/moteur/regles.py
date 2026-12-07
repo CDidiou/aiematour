@@ -7,36 +7,20 @@ import secrets
 
 from dataclasses import dataclass
 
-from aiematour.moteur.ai import IntelligenceArtificielle
-from aiematour.moteur.personnages import PAR_NOM
 
+from aiematour.server.moteur.parametres import ParametresCamp, ParametresIA
+from aiematour.server.ai import IntelligenceArtificielle
+from aiematour.commun.personnages import PAR_NOM
+from aiematour.commun.terrain import positions_tours, en_zone_de_pose
+from aiematour.commun.camp import Camp
+from aiematour.commun.temps import DT
 
 logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# DIMENSIONS DU JEU
-# Ces valeurs définissent le terrain et ne dépendent pas
-# du niveau de difficulté.
-# ============================================================
-
-LARGEUR_BASE = 480
-HAUTEUR_TERRAIN = 600
-HAUTEUR_PANNEAU = 130
-HAUTEUR_BASE = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
-
-LARGEUR_MIN = 480
-HAUTEUR_MIN = 600
-
-MILIEU = HAUTEUR_TERRAIN // 2
-CENTRE_X = LARGEUR_BASE // 2
-
-
-# ============================================================
 # RÈGLES ET DIFFICULTÉ
 # ============================================================
-
-
 @dataclass(frozen=True)
 class ResultatAction:
     """Résultat explicite de la validation d'une action du joueur."""
@@ -49,123 +33,112 @@ class ResultatAction:
 
 @dataclass(frozen=True)
 class Regles:
-    # Énergie
-    energie_max: float = 10
-    energie_initiale: float = 5
-    energie_par_seconde: float = 1.0
-    cout_personnages: float = 1.0
+    camp_a: ParametresCamp = ParametresCamp()
+    camp_b: ParametresCamp = ParametresCamp(pv_tour=1500, degats_tour=8)
+    ia: ParametresIA = ParametresIA()
 
-    # Apparition des ennemis
-    pause_ennemi: float = 7.0
-    nombre_ennemis: int = 1
-    position_ennemi_min: int = 60
-    position_ennemi_max: int = 420
-    position_ennemi_y: int = 180
-
-    # Tours
-    pv_tour_joueur: int = 900
-    pv_tour_ennemie: int = 1500
+    # Communs aux deux camps
     portee_tour: int = 130
-    degats_tour_joueur: int = 25
-    degats_tour_ennemie: int = 8
     recharge_tour: float = 1.2
     nombre_tours: int = 3
     rayon_tour: int = 28
-
-    # Soldats : portée de détection et cadence d'attaque
     rayon_detection: int = 120
     recharge_attaque: float = 1.0
-
-    # Multiplicateurs des caractéristiques des soldats
-    multiplicateur_vitesse_joueur: float = 1.0
-    multiplicateur_vitesse_ennemi: float = 1.0
-
-    multiplicateur_attaque_joueur: float = 1.0
-    multiplicateur_attaque_ennemi: float = 1.0
-
-    multiplicateur_pv_joueur: float = 1.0
-    multiplicateur_pv_ennemi: float = 1.0
-
-    # Avantages et faiblesses entre personnages
     multiplicateur_force: float = 1.5
     multiplicateur_faiblesse: float = 0.6
+
+    def pour(self, camp: Camp) -> ParametresCamp:
+        return self.camp_a if camp is Camp.A else self.camp_b
 
 
 # ============================================================
 # PROFILS DE DIFFICULTÉ
 # ============================================================
+REGLES_DUEL = Regles(camp_b=ParametresCamp())  # deux camps identiques
 
 REGLES_DECOUVERTE = Regles(
-    energie_max=10,
-    energie_initiale=10,
-    energie_par_seconde=1.5,
-    pause_ennemi=12,
-    multiplicateur_pv_ennemi=0.25,
-    multiplicateur_attaque_ennemi=0.25,
-    pv_tour_ennemie=1200,
-    degats_tour_ennemie=4,
+    camp_a=ParametresCamp(energie_initiale=10, energie_par_seconde=1.5),
+    camp_b=ParametresCamp(
+        pv_tour=1200,
+        degats_tour=4,
+        multiplicateur_pv=0.25,
+        multiplicateur_attaque=0.25,
+    ),
+    ia=ParametresIA(pause=9),
     recharge_tour=1.5,
     multiplicateur_force=1.8,
     multiplicateur_faiblesse=0.8,
 )
 
 REGLES_FACILE = Regles(
-    energie_max=10,
-    energie_initiale=8,
-    energie_par_seconde=1.2,
-    pause_ennemi=9,
-    multiplicateur_pv_ennemi=0.4,
-    multiplicateur_attaque_ennemi=0.4,
-    pv_tour_ennemie=1400,
-    degats_tour_ennemie=6,
+    camp_a=ParametresCamp(energie_initiale=8, energie_par_seconde=1.2),
+    camp_b=ParametresCamp(
+        pv_tour=1400,
+        degats_tour=6,
+        multiplicateur_pv=0.4,
+        multiplicateur_attaque=0.4,
+    ),
+    ia=ParametresIA(pause=9),
     recharge_tour=1.4,
     multiplicateur_force=1.6,
     multiplicateur_faiblesse=0.7,
 )
+# REGLES_FACILE = Regles(
+#     energie_max=10,
+#     energie_initiale=8,
+#     energie_par_seconde=1.2,
+#     pause_ennemi=9,
+#     multiplicateur_pv_ennemi=0.4,
+#     multiplicateur_attaque_ennemi=0.4,
+#     pv_tour_ennemie=1400,
+#     degats_tour_ennemie=6,
+#     recharge_tour=1.4,
+#     multiplicateur_force=1.6,
+#     multiplicateur_faiblesse=0.7,
+# )
 
 REGLES_NORMAL = Regles()
 
 REGLES_DIFFICILE = Regles(
-    energie_max=10,
-    energie_initiale=5,
-    energie_par_seconde=0.8,
-    pause_ennemi=4,
-    multiplicateur_pv_ennemi=1.0,
-    multiplicateur_attaque_ennemi=1.0,
-    pv_tour_ennemie=1800,
-    degats_tour_ennemie=14,
+    camp_a=ParametresCamp(energie_initiale=5, energie_par_seconde=0.8),
+    camp_b=ParametresCamp(
+        pv_tour=1800,
+        degats_tour=14,
+        multiplicateur_pv=1.0,
+        multiplicateur_attaque=1.0,
+    ),
+    ia=ParametresIA(pause=9),
     recharge_tour=1.0,
-    rayon_detection=140,
-    recharge_attaque=0.9,
     multiplicateur_force=1.4,
     multiplicateur_faiblesse=0.5,
 )
 
 REGLES_EXPERT = Regles(
-    energie_max=10,
-    energie_initiale=3,
-    energie_par_seconde=0.5,
-    pause_ennemi=1.8,
-    multiplicateur_pv_ennemi=1.5,
-    multiplicateur_attaque_ennemi=1.5,
-    pv_tour_ennemie=2500,
-    degats_tour_ennemie=22,
-    recharge_tour=0.7,
-    rayon_detection=170,
-    recharge_attaque=0.7,
+    camp_a=ParametresCamp(energie_initiale=3, energie_par_seconde=0.7),
+    camp_b=ParametresCamp(
+        pv_tour=2000,
+        degats_tour=18,
+        multiplicateur_pv=1.2,
+        multiplicateur_attaque=1.1,
+    ),
+    ia=ParametresIA(pause=9),
+    recharge_tour=0.9,
     multiplicateur_force=1.3,
     multiplicateur_faiblesse=0.4,
 )
 
 REGLES_CHEAT = Regles(
-    energie_max=100,
-    energie_initiale=100,
-    energie_par_seconde=10,
-    pause_ennemi=20,
-    multiplicateur_pv_ennemi=0.1,
-    multiplicateur_attaque_ennemi=0.1,
-    degats_tour_joueur=100,
-    degats_tour_ennemie=1,
+    camp_a=ParametresCamp(energie_initiale=8, energie_par_seconde=3.7),
+    camp_b=ParametresCamp(
+        pv_tour=2000,
+        degats_tour=18,
+        multiplicateur_pv=0.1,
+        multiplicateur_attaque=0.1,
+    ),
+    ia=ParametresIA(pause=9),
+    recharge_tour=0.9,
+    multiplicateur_force=2.8,
+    multiplicateur_faiblesse=1.5,
 )
 
 NIVEAUX = {
@@ -175,6 +148,7 @@ NIVEAUX = {
     "difficile": REGLES_DIFFICILE,
     "expert": REGLES_EXPERT,
     "cheat": REGLES_CHEAT,
+    "duel": REGLES_DUEL,
 }
 
 
@@ -209,27 +183,18 @@ class Tour:
 
 
 class Soldat:
-    def __init__(self, perso, x, y, camp, regles, *, id=0):
-        self.regles = regles
+    def __init__(self, perso, x, y, camp: Camp, regles, *, id=0):
+        p = regles.pour(camp)
         # Identifiant entier unique dans la partie, attribué par `Partie`.
         # Il n'est jamais réutilisé, même après la mort du soldat.
         self.id = id
 
-        if camp == "joueur":
-            multiplicateur_pv = regles.multiplicateur_pv_joueur
-            multiplicateur_attaque = regles.multiplicateur_attaque_joueur
-            multiplicateur_vitesse = regles.multiplicateur_vitesse_joueur
-        else:
-            multiplicateur_pv = regles.multiplicateur_pv_ennemi
-            multiplicateur_attaque = regles.multiplicateur_attaque_ennemi
-            multiplicateur_vitesse = regles.multiplicateur_vitesse_ennemi
-
         self.perso = perso
         self.x, self.y, self.camp = x, y, camp
 
-        self.pv = self.pv_max = perso.pv * multiplicateur_pv
-        self.attaque = perso.attaque * multiplicateur_attaque
-        self.vitesse = perso.vitesse * multiplicateur_vitesse
+        self.pv = self.pv_max = perso.pv * p.multiplicateur_pv
+        self.attaque = perso.attaque * p.multiplicateur_attaque
+        self.vitesse = perso.vitesse * p.multiplicateur_vitesse
 
         self.rayon = 16
         self.recharge = 0.0
@@ -257,7 +222,7 @@ def distance(a, b):
 
 
 class Partie:
-    def __init__(self, regles=REGLES_NORMAL, *, seed=None):
+    def __init__(self, regles=REGLES_NORMAL, *, seed=None, camps_ia=(Camp.B,)):
         """Crée une partie.
 
         ``seed`` initialise le générateur aléatoire propre à la partie (celui
@@ -273,91 +238,53 @@ class Partie:
         self._rng = random.Random(self.seed)
         logger.info("Partie créée (graine %s)", self.seed)
 
-        self.energie = regles.energie_initiale
-        self.ia = IntelligenceArtificielle(regles, rng=self._rng)
+        self.energie = {c: regles.pour(c).energie_initiale for c in Camp}
+        self.ia = {
+            c: IntelligenceArtificielle(regles.ia, c, rng=self._rng) for c in camps_ia
+        }
 
         self.soldats = []
         self.tirs = []
         self._prochain_id_soldat = 0
 
-        # Positions fixes des tours
-        # Positions calculées selon les dimensions du terrain
-        positions_x = (
-            LARGEUR_BASE * 0.1875,
-            LARGEUR_BASE * 0.5,
-            LARGEUR_BASE * 0.8125,
-        )
-
-        positions_y_ennemi = (
-            HAUTEUR_TERRAIN * 0.1833,
-            HAUTEUR_TERRAIN * 0.0917,
-            HAUTEUR_TERRAIN * 0.1833,
-        )
-
-        positions_y_joueur = (
-            HAUTEUR_TERRAIN * 0.8167,
-            HAUTEUR_TERRAIN * 0.9083,
-            HAUTEUR_TERRAIN * 0.8167,
-        )
-
-        positions = (
-            tuple(zip(positions_x, positions_y_ennemi)),
-            tuple(zip(positions_x, positions_y_joueur)),
-        )
-
         self.tours = []
 
-        for x, y in positions[0][: regles.nombre_tours]:
-            self.tours.append(
-                Tour(x, y, "ennemi", regles.pv_tour_ennemie, regles, id=len(self.tours))
-            )
+        for camp in (Camp.B, Camp.A):  # même ordre qu'avant : ids des tours inchangés
+            for x, y in positions_tours(camp)[: regles.nombre_tours]:
+                self.tours.append(
+                    Tour(
+                        x,
+                        y,
+                        camp,
+                        regles.pour(camp).pv_tour,
+                        regles,
+                        id=len(self.tours),
+                    )
+                )
 
-        for x, y in positions[1][: regles.nombre_tours]:
-            self.tours.append(
-                Tour(x, y, "joueur", regles.pv_tour_joueur, regles, id=len(self.tours))
-            )
-
-        self.etat = "en_cours"
+        self.vainqueur: Camp | None = None
+        self.etat = "en_cours"  # "en_cours" | "terminee"
         self.actualiser_etat()
 
-    @property
-    def victoire(self):
-        """Compatibilité temporaire avec les consommateurs historiques."""
-        return self.etat == "victoire"
-
-    @victoire.setter
-    def victoire(self, valeur):
-        """Accepte temporairement l'ancien indicateur booléen."""
-        if valeur:
-            self.etat = "victoire"
-        elif self.etat == "victoire":
-            self.etat = "en_cours"
+    def issue_pour(self, camp):
+        """'en_cours', 'victoire', 'defaite' ou 'egalite' selon le camp."""
+        if self.etat == "en_cours":
+            return "en_cours"
+        if self.vainqueur is None:
+            return "egalite"
+        return "victoire" if self.vainqueur is camp else "defaite"
 
     def actualiser_etat(self):
-        """Met à jour l'état terminal, avec priorité à la victoire simultanée.
-
-        Un état terminal est définitif. La vérification se fait après la
-        résolution complète d'un cycle de simulation afin qu'une destruction
-        simultanée des dernières tours des deux camps donne une victoire.
-        """
         if self.etat != "en_cours":
             return self.etat
-
-        joueur_vivant = any(tour.vivant for tour in self.tours if tour.camp == "joueur")
-        ennemi_vivant = any(tour.vivant for tour in self.tours if tour.camp == "ennemi")
-
-        if not ennemi_vivant:
-            self.etat = "victoire"
-            logger.info("Victoire !")
-        elif not joueur_vivant:
-            self.etat = "defaite"
-            logger.info("Défaite.")
-        else:
-            self.etat = "en_cours"
-
+        vivants = {c: any(t.vivant for t in self.tours if t.camp is c) for c in Camp}
+        if all(vivants.values()):
+            return self.etat
+        self.etat = "terminee"
+        self.vainqueur = next((c for c in Camp if vivants[c]), None)  # None = égalité
         return self.etat
 
-    def valider_placement(self, nom, x, y):
+    def valider_placement(self, camp, nom, x, y):
         """Valide un placement sans modifier l'état de la partie.
 
         Cette méthode est l'unique endroit où sont décidées les conditions
@@ -371,7 +298,7 @@ class Partie:
             return ResultatAction(False, "personnage_inconnu", "Personnage inconnu.")
 
         try:
-            dans_zone = 0 <= x < LARGEUR_BASE and MILIEU < y < HAUTEUR_TERRAIN
+            dans_zone = en_zone_de_pose(camp, x, y)
         except TypeError:
             dans_zone = False
 
@@ -380,29 +307,32 @@ class Partie:
                 False, "position_invalide", "Le placement est hors de votre zone."
             )
 
-        cout = self.cout_personnage(perso)
-        if self.energie < cout:
+        cout = self.cout_personnage(camp, perso)
+        if self.energie[camp] < cout:
             return ResultatAction(
                 False, "energie_insuffisante", "Énergie insuffisante.", cout
             )
 
         return ResultatAction(True, "ok", "Placement autorisé.", cout)
 
-    def poser_avec_resultat(self, nom, x, y):
+    def poser_avec_resultat(self, camp, nom, x, y):
         """Tente un placement et renvoie son résultat métier détaillé.
 
         Le résultat est identique à celui de la validation en cas de refus.
         En cas d'acceptation, l'action est appliquée avant le retour.
         """
-        resultat = self.valider_placement(nom, x, y)
+        resultat = self.valider_placement(camp, nom, x, y)
         if not resultat.acceptee:
             return resultat
 
         perso = PAR_NOM[nom]
-        self.energie -= resultat.cout
-        #logger.info("Vous posez un %s", nom)
-        self._ajouter_soldat(perso, x, y, "joueur")
+        self.energie[camp] -= resultat.cout
+        # logger.info("Vous posez un %s", nom)
+        self._ajouter_soldat(perso, x, y, camp)
         return resultat
+
+    def cout_personnage(self, camp, perso):
+        return perso.cout * self.regles.pour(camp).cout_personnages
 
     def _ajouter_soldat(self, perso, x, y, camp):
         """Crée un soldat avec un identifiant unique et l'ajoute à la partie."""
@@ -411,47 +341,56 @@ class Partie:
         self.soldats.append(soldat)
         return soldat
 
-    def poser(self, nom, x, y):
-        """Compatibilité historique : effectue le placement et renvoie un booléen."""
-        return self.poser_avec_resultat(nom, x, y).acceptee
+    def avancer(self):
+        """Fait avancer le jeu d'un pas de simulation, soit ``DT`` secondes.
 
-    def avancer(self, dt):
-        """Fait avancer le jeu de dt secondes."""
+        Le pas est constant (20 Hz) : le moteur ne connaît pas l'horloge.
+        C'est à l'appelant (boucle serveur, client local) de convertir le
+        temps réel en un nombre entier de pas.
+        """
 
         if self.etat != "en_cours":
             return
 
-        self.energie = min(
-            self.regles.energie_max,
-            self.energie + self.regles.energie_par_seconde * dt,
-        )
-
-        # L'IA décide des apparitions ; le moteur crée les soldats.
-        for apparition in self.ia.decider_apparitions(dt):
-            self._ajouter_soldat(
-                apparition.personnage, apparition.x, apparition.y, "ennemi"
+        for camp in Camp:
+            params = self.regles.pour(camp)
+            self.energie[camp] = min(
+                params.energie_max,
+                self.energie[camp] + params.energie_par_seconde * DT,
             )
+
+        # Chaque IA propose des poses pour son camp ; elles passent par la même
+        # validation (énergie, zone) que celles d'un humain.
+        for camp, ia in self.ia.items():
+            actions = ia.decider(
+                DT,
+                self.energie[camp],
+                lambda perso, camp=camp: self.cout_personnage(camp, perso),
+            )
+            for action in actions:
+                resultat = self.poser_avec_resultat(
+                    camp, action.personnage, action.x, action.y
+                )
+                if not resultat.acceptee:
+                    logger.warning("Pose de l'IA %s refusée : %s", camp, resultat.code)
 
         # Actions des soldats
         for soldat in self.soldats:
             if soldat.vivant:
-                self._agir(soldat, dt)
+                self._agir(soldat, DT)
 
         # Actions des tours
         for tour in self.tours:
             if tour.vivant:
-                self._tirer(tour, dt)
+                self._tirer(tour, DT)
 
         # Nettoyage des éléments détruits
         self.soldats = [soldat for soldat in self.soldats if soldat.vivant]
 
-        self.tirs = [(a, b, t - dt, camp) for a, b, t, camp in self.tirs if t > dt]
+        self.tirs = [(a, b, t - DT, camp) for a, b, t, camp in self.tirs if t > DT]
 
         # La fin de partie est déterminée une fois le cycle entièrement résolu.
         self.actualiser_etat()
-
-    def cout_personnage(self, perso):
-        return perso.cout * self.regles.cout_personnages
 
     def _agir(self, soldat, dt):
         soldat.recharge -= dt
@@ -505,7 +444,7 @@ class Partie:
         a_portee = [
             soldat
             for soldat in self.soldats
-            if soldat.camp != tour.camp
+            if soldat.camp is not tour.camp
             and soldat.vivant
             and distance(tour, soldat) < self.regles.portee_tour
         ]
@@ -516,13 +455,7 @@ class Partie:
                 key=lambda soldat: distance(tour, soldat),
             )
 
-            degats = (
-                self.regles.degats_tour_joueur
-                if tour.camp == "joueur"
-                else self.regles.degats_tour_ennemie
-            )
-
-            cible.blesser(degats)
+            cible.blesser(self.regles.pour(tour.camp).degats_tour)
 
             tour.recharge = self.regles.recharge_tour
 

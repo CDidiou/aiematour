@@ -4,6 +4,8 @@
 
 `Regles` est le système de configuration de la difficulté. Il regroupe les paramètres qui influencent l'équilibre d'une partie, sans modifier la logique de simulation dans `Partie`, `Soldat` ou `Tour`.
 
+Les paramètres sont organisés **par camp** : les deux camps (A et B) obéissent aux mêmes règles, mais chacun a ses propres valeurs. Un niveau de difficulté est un ensemble de valeurs différentes pour le camp B (l'adversaire) et pour les réglages communs ; le mode `duel` donne les mêmes valeurs aux deux camps.
+
 Les profils sont définis dans `regles.py` et exposés via le dictionnaire `NIVEAUX` :
 
 | Clé | Profil |
@@ -14,129 +16,155 @@ Les profils sont définis dans `regles.py` et exposés via le dictionnaire `NIVE
 | `difficile` | Difficile |
 | `expert` | Expert |
 | `cheat` | Mode triche |
+| `duel` | Deux camps strictement identiques |
 
-## 2. Architecture réellement implémentée
+> **Statut : valeurs provisoires.** Les profils ne sont pas encore calibrés. Ils servent à rendre le jeu jouable pendant le développement et peuvent être modifiés librement : seule la structure décrite ici fait référence.
+
+## 2. Architecture
 
 ### 2.1. Familles de paramètres
 
-Trois familles coexistent :
+Quatre familles coexistent :
 
-1. **Configuration du terrain** (hors `Regles`, constantes de module)  
-   Largeur, hauteur, panneau, milieu, positions de référence.
+1. **Terrain** (`commun/terrain.py`, constantes de module, indépendantes du niveau) : largeur 480, hauteur 600, ligne médiane, positions des tours, zones de pose.
+2. **Paramètres d'un camp** (`ParametresCamp`) : ce qui peut différer entre A et B.
+3. **Paramètres de l'IA** (`ParametresIA`) : le rythme et le placement des vagues de renforts.
+4. **Règles communes** (champs directs de `Regles`) : tours, détection, avantages/faiblesses.
 
-2. **Règles de jeu réglables par difficulté** (`Regles`)  
-   Énergie, apparition des ennemis, tours, détection, multiplicateurs soldats, avantages/faiblesses.
+Les caractéristiques de base des six personnages restent dans `personnages.py`. Les profils modifient les règles et les paramètres des camps ; ils ne réécrivent pas les personnages un par un.
 
-3. **Caractéristiques de base des personnages** (`personnages.py`)  
-   PV, attaque, vitesse, portée, coût, forces et faiblesses nominatives.
+```python
+@dataclass(frozen=True)
+class Regles:
+    camp_a: ParametresCamp
+    camp_b: ParametresCamp
+    ia: ParametresIA
+    # + règles communes (portee_tour, recharge_tour, ...)
 
-Les profils modifient les règles générales ; ils ne réécrivent pas les personnages un par un.
+    def pour(self, camp) -> ParametresCamp: ...
+```
 
-### 2.2. Multiplicateurs des soldats (remplace l'ancien `force_ennemi`)
+Le moteur n'a jamais besoin de savoir « qui est l'ennemi » : il demande `regles.pour(camp)`.
 
-Il n'existe **plus** de paramètre unique `force_ennemi`. La puissance des soldats est réglée par des coefficients séparés :
+### 2.2. `ParametresCamp` : ce qui peut différer d'un camp à l'autre
 
 | Paramètre | Défaut | Rôle |
 |---|---:|---|
-| `multiplicateur_pv_joueur` | 1.0 | PV des soldats du joueur |
-| `multiplicateur_pv_ennemi` | 1.0 | PV des soldats ennemis |
-| `multiplicateur_attaque_joueur` | 1.0 | Attaque des soldats du joueur |
-| `multiplicateur_attaque_ennemi` | 1.0 | Attaque des soldats ennemis |
-| `multiplicateur_vitesse_joueur` | 1.0 | Vitesse des soldats du joueur |
-| `multiplicateur_vitesse_ennemi` | 1.0 | Vitesse des soldats ennemis |
+| `energie_max` | 10 | Plafond de l'énergie du camp |
+| `energie_initiale` | 5 | Énergie au début de la partie |
+| `energie_par_seconde` | 1.0 | Régénération |
+| `cout_personnages` | 1.0 | Multiplicateur du coût des personnages |
+| `pv_tour` | 900 | Points de vie de chaque tour |
+| `degats_tour` | 25 | Dégâts de chaque tir de tour |
+| `multiplicateur_pv` | 1.0 | PV des soldats du camp |
+| `multiplicateur_attaque` | 1.0 | Attaque des soldats du camp |
+| `multiplicateur_vitesse` | 1.0 | Vitesse des soldats du camp |
 
-Ces valeurs sont appliquées à la création d'un `Soldat` :
+Par défaut, `Regles.camp_a` utilise ces valeurs et `Regles.camp_b` les reprend avec `pv_tour=1500` et `degats_tour=8` (profil Normal).
+
+Les multiplicateurs sont appliqués à la création d'un `Soldat`, selon le camp du soldat :
 
 ```text
-pv      = perso.pv      * multiplicateur_pv_(camp)
-attaque = perso.attaque * multiplicateur_attaque_(camp)
-vitesse = perso.vitesse * multiplicateur_vitesse_(camp)
+pv      = perso.pv      * regles.pour(camp).multiplicateur_pv
+attaque = perso.attaque * regles.pour(camp).multiplicateur_attaque
+vitesse = perso.vitesse * regles.pour(camp).multiplicateur_vitesse
 ```
 
-### 2.3. Autres paramètres de `Regles`
+Le coût effectivement payé pour poser un personnage est `perso.cout * regles.pour(camp).cout_personnages`.
 
-**Énergie**
+### 2.3. `ParametresIA` : les vagues de renforts
 
-| Paramètre | Défaut |
-|---|---:|
-| `energie_max` | 10 |
-| `energie_initiale` | 5 |
-| `energie_par_seconde` | 1.0 |
-| `cout_personnages` | 1.0 |
+| Paramètre | Défaut | Rôle |
+|---|---:|---|
+| `pause` | 7.0 | Délai en secondes entre deux vagues |
+| `nombre_par_vague` | 1 | Personnages tentés à chaque vague |
+| `x_min` | 60 | Abscisse minimale d'apparition |
+| `x_max` | 420 | Abscisse maximale d'apparition |
+| `distance_fond` | 180 | Distance au bord arrière du camp (y = 180 pour B, y = 420 pour A) |
 
-**Apparition des ennemis**
+Ces réglages ne dépendent pas du camp piloté : le même `ParametresIA` sert à toute IA de la partie. Voir `role_ai.md` pour le comportement.
 
-| Paramètre | Défaut |
-|---|---:|
-| `pause_ennemi` | 7.0 |
-| `nombre_ennemis` | 1 |
-| `position_ennemi_min` | 60 |
-| `position_ennemi_max` | 420 |
-| `position_ennemi_y` | 180 |
+**L'IA paie son énergie.** Sa cadence n'est donc plus fixée par `pause` seul : une vague n'est envoyée que si l'énergie de son camp (`regles.camp_b.energie_*`) permet de payer au moins un personnage. Avec les valeurs actuelles, le camp B récupère plus d'énergie entre deux vagues que le coût moyen d'un personnage, si bien que `pause` reste le facteur limitant. Si l'on réduit `pause` ou augmente `nombre_par_vague`, c'est `energie_par_seconde` du camp B qui deviendra le facteur limitant.
 
-**Tours**
+### 2.4. Règles communes
 
-| Paramètre | Défaut |
-|---|---:|
-| `pv_tour_joueur` | 900 |
-| `pv_tour_ennemie` | 1500 |
-| `portee_tour` | 130 |
-| `degats_tour_joueur` | 25 |
-| `degats_tour_ennemie` | 8 |
-| `recharge_tour` | 1.2 |
-| `nombre_tours` | 3 |
-| `rayon_tour` | 28 |
+| Paramètre | Défaut | Rôle |
+|---|---:|---|
+| `portee_tour` | 130 | Portée des tours |
+| `recharge_tour` | 1.2 | Délai entre deux tirs d'une tour (s) |
+| `nombre_tours` | 3 | Tours par camp |
+| `rayon_tour` | 28 | Rayon d'une tour |
+| `rayon_detection` | 120 | Distance à laquelle un soldat remarque un adversaire |
+| `recharge_attaque` | 1.0 | Délai entre deux attaques d'un soldat (s) |
+| `multiplicateur_force` | 1.5 | Dégâts d'une attaque avec avantage |
+| `multiplicateur_faiblesse` | 0.6 | Dégâts d'une attaque avec faiblesse |
 
-Les tours des deux camps peuvent être entièrement détruites (PV à zéro). Il n'y a plus de plancher de protection.
+Les tours des deux camps peuvent être entièrement détruites (PV à zéro) : il n'y a pas de plancher de protection.
 
-**Soldats (comportement)**
+## 3. Profils de difficulté (valeurs actuelles du code)
 
-| Paramètre | Défaut |
-|---|---:|
-| `rayon_detection` | 120 |
-| `recharge_attaque` | 1.0 |
-
-**Avantages / faiblesses**
-
-| Paramètre | Défaut |
-|---|---:|
-| `multiplicateur_force` | 1.5 |
-| `multiplicateur_faiblesse` | 0.6 |
-
-## 3. Profils de difficulté (valeurs réellement utilisées)
-
-| Profil | pause | energie_init | energie/s | mult. PV enn. | mult. att. enn. | PV tour enn. | dégâts tour enn. | recharge tour | mult. force | mult. faiblesse |
+| Profil | pause IA | A : énergie init. | A : énergie/s | B : PV tour | B : dégâts tour | B : mult. PV | B : mult. att. | recharge tour | mult. force | mult. faiblesse |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Découverte | 12 | 10 | 1.5 | 0.25 | 0.25 | 1200 | 4 | 1.5 | 1.8 | 0.8 |
-| Facile | 9 | 8 | 1.2 | 0.4 | 0.4 | 1400 | 6 | 1.4 | 1.6 | 0.7 |
-| Normal | 7 | 5 | 1.0 | 1.0 | 1.0 | 1500 | 8 | 1.2 | 1.5 | 0.6 |
-| Difficile | 4 | 5 | 0.8 | 1.0 | 1.0 | 1800 | 14 | 1.0 | 1.4 | 0.5 |
-| Expert | 1.8 | 3 | 0.5 | 1.5 | 1.5 | 2500 | 22 | 0.7 | 1.3 | 0.4 |
-| Cheat | 20 | 100 | 10 | 0.1 | 0.1 | 1500 | 1 | 1.2 | 1.5 | 0.6 |
+| Découverte | 9 | 10 | 1.5 | 1200 | 4 | 0.25 | 0.25 | 1.5 | 1.8 | 0.8 |
+| Facile | 9 | 8 | 1.2 | 1400 | 6 | 0.4 | 0.4 | 1.4 | 1.6 | 0.7 |
+| Normal | 7 | 5 | 1 | 1500 | 8 | 1 | 1 | 1.2 | 1.5 | 0.6 |
+| Difficile | 9 | 5 | 0.8 | 1800 | 14 | 1 | 1 | 1 | 1.4 | 0.5 |
+| Expert | 9 | 3 | 0.7 | 2000 | 18 | 1.2 | 1.1 | 0.9 | 1.3 | 0.4 |
+| Cheat | 9 | 8 | 3.7 | 2000 | 18 | 0.1 | 0.1 | 0.9 | 2.8 | 1.5 |
+| Duel | 7 | 5 | 1 | 900 | 25 | 1 | 1 | 1.2 | 1.5 | 0.6 |
 
-Notes :
+Lecture du tableau :
 
-- En Difficile et Expert, `rayon_detection` et `recharge_attaque` sont aussi renforcés (140 / 0.9 et 170 / 0.7).
-- En Cheat, `degats_tour_joueur` passe à 100.
-- Les multiplicateurs de **vitesse** restent à 1.0 sur tous les profils actuels.
-- Les multiplicateurs **joueur** (PV / attaque / vitesse) restent à 1.0 sur tous les profils actuels.
+- Les colonnes « A : … » décrivent le camp du joueur ; les colonnes « B : … » décrivent l'adversaire.
+- Dans le profil `duel`, le camp B a exactement les valeurs du camp A (900 PV, 25 dégâts, multiplicateurs à 1).
+- Les valeurs non listées sont les valeurs par défaut des § 2.2 à 2.4 sur **tous** les profils : `energie_max`, `cout_personnages`, `multiplicateur_vitesse`, `multiplicateur_pv` et `multiplicateur_attaque` du camp A, `nombre_par_vague`, `x_min`, `x_max`, `distance_fond`, `portee_tour`, `nombre_tours`, `rayon_tour`, `rayon_detection`, `recharge_attaque`.
+- L'énergie du camp B est la valeur par défaut (5 au départ, 1 par seconde) sur tous les profils : elle n'est pas encore un levier de difficulté.
+
+Points à revoir lors de la future calibration :
+
+- Les profils Difficile, Expert et Cheat ont la même `pause` que Facile (9) ; seul Normal a 7.
+- Cheat reprend les PV et les dégâts de tour d'Expert (2000 / 18) tout en affaiblissant fortement les soldats adverses (×0,1).
 
 ## 4. Principaux leviers de difficulté
 
 | Rang | Paramètre | Influence |
 |---|---|---|
-| 1 | `pause_ennemi` | Pression permanente |
-| 2 | `multiplicateur_pv_ennemi` / `multiplicateur_attaque_ennemi` | Résistance et puissance des soldats adverses |
-| 3 | `energie_par_seconde` / `energie_initiale` | Capacité de déploiement |
-| 4 | `pv_tour_ennemie` | Durée nécessaire pour gagner |
-| 5 | `degats_tour_ennemie` | Dangerosité des défenses adverses (risque de défaite) |
+| 1 | `ia.pause` | Pression permanente |
+| 2 | `camp_b.multiplicateur_pv` / `camp_b.multiplicateur_attaque` | Résistance et puissance des soldats adverses |
+| 3 | `camp_a.energie_par_seconde` / `camp_a.energie_initiale` | Capacité de déploiement du joueur |
+| 4 | `camp_b.pv_tour` | Durée nécessaire pour gagner |
+| 5 | `camp_b.degats_tour` | Dangerosité des défenses adverses (risque de défaite) |
+| 6 | `camp_b.energie_par_seconde` / `camp_b.energie_initiale` | Capacité de déploiement de l'IA (contraint quand `pause` est court) |
 
 ## 5. Ce qui n'est plus d'actualité
 
-- `force_ennemi` : **supprimé**, remplacé par les multiplicateurs PV / attaque / vitesse séparés.
-- `pv_mini_tours_joueur` : **supprimé** ; les tours joueur peuvent atteindre 0 PV et provoquer une défaite.
-- Les anciens libellés `vitesse_joueur`, `attaque_ennemie`, `pv_ennemi` en tant que champs de `Regles` n'existent pas : seuls les préfixes `multiplicateur_*` sont utilisés.
+- `force_ennemi` : supprimé depuis longtemps, remplacé par des multiplicateurs séparés.
+- Les champs de `Regles` suffixés `_joueur` et `_ennemi` / `_ennemie` (`multiplicateur_pv_ennemi`, `pv_tour_joueur`, `degats_tour_ennemie`, `energie_par_seconde`, `pause_ennemi`, `nombre_ennemis`, `position_ennemi_min`, `position_ennemi_max`, `position_ennemi_y`...) : **n'existent plus**. Ils sont remplacés par `camp_a`, `camp_b` et `ia` :
+
+| Ancien nom | Nouveau nom |
+|---|---|
+| `energie_max`, `energie_initiale`, `energie_par_seconde`, `cout_personnages` | `camp_x.energie_max`, etc. (par camp) |
+| `pv_tour_joueur` / `pv_tour_ennemie` | `camp_a.pv_tour` / `camp_b.pv_tour` |
+| `degats_tour_joueur` / `degats_tour_ennemie` | `camp_a.degats_tour` / `camp_b.degats_tour` |
+| `multiplicateur_{pv,attaque,vitesse}_joueur` | `camp_a.multiplicateur_{pv,attaque,vitesse}` |
+| `multiplicateur_{pv,attaque,vitesse}_ennemi` | `camp_b.multiplicateur_{pv,attaque,vitesse}` |
+| `pause_ennemi` | `ia.pause` |
+| `nombre_ennemis` | `ia.nombre_par_vague` |
+| `position_ennemi_min` / `position_ennemi_max` | `ia.x_min` / `ia.x_max` |
+| `position_ennemi_y` (absolu) | `ia.distance_fond` (relatif au bord arrière du camp) |
+
+- `pv_mini_tours_joueur` : supprimé. Les tours des deux camps peuvent atteindre 0 PV.
 
 ## 6. Point d'attention pour les évolutions
 
-Les profils peuvent faire varier indépendamment la résistance, l'attaque et la vitesse des deux camps. Toute évolution d'équilibrage doit passer par ces champs (ou de nouveaux champs de `Regles`), sans réintroduire un coefficient unique du type `force_ennemi`.
+Toute évolution d'équilibrage doit passer par les champs de `ParametresCamp`, `ParametresIA` ou de `Regles`. Il ne faut pas réintroduire de champs spécifiques à « un joueur » ou « un ennemi » dans `Regles` : le moteur doit rester symétrique et ne connaître que les camps.
+
+Pour construire un profil de test, le plus simple est de partir d'un profil existant et de remplacer un sous-ensemble :
+
+```python
+from dataclasses import replace
+
+regles = replace(REGLES_NORMAL, ia=replace(REGLES_NORMAL.ia, pause=3))
+```
+
+Un changement du rythme ou des paramètres de l'IA (`ia.pause`, `nombre_par_vague`, positions...) fait échouer `tests/server/test_reference_ia.py`, qui fige les décisions de l'IA à graine fixe sur chaque profil : mettre alors à jour ses valeurs de référence, en connaissance de cause. Les réglages de puissance des soldats et des tours n'y interviennent pas : la trace est mesurée sans déplacement ni combat.

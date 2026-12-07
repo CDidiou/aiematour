@@ -1,0 +1,11 @@
+ecoute:
+  adresse: 192.168.1.132        # 127.0.0.1 pour le serveur embarqué
+  port: 8765
+limites:
+  parties_max: 4
+  messages_par_seconde: 20
+  delai_reconnexion_s: 60
+identite:
+  mode: pseudo            # « comptes » plus tard
+protocole:
+  version_min_client: 1

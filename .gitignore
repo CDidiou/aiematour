@@ -4,5 +4,6 @@ venv/
 __pycache__/
 *.pyc
 *.py.bak
+*.md.bak
 .ruff_cache/
 .pytest_cache/

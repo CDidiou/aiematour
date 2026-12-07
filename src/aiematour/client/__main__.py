@@ -1,0 +1,36 @@
+"""Point d'entrée du client : menu, ou jeu seul si ``--aiematour-jeu``.
+
+Dans l'exécutable PyInstaller, le menu relance ce même exécutable avec
+``--aiematour-jeu`` pour lancer la partie dans un processus séparé. Sans cet
+aiguillage, le programme rouvrirait un menu à la place du jeu.
+"""
+
+import argparse
+import sys
+
+MARQUEUR_JEU = "--aiematour-jeu"
+
+
+def _lancer_jeu(arguments):
+    from aiematour.client.jeu import main as lancer_partie
+    from aiematour.server.moteur.regles import NIVEAUX
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--difficulty", choices=NIVEAUX.keys(), default="normal")
+    options = parser.parse_args(arguments)
+    lancer_partie(difficulte=options.difficulty)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+
+    if MARQUEUR_JEU in argv:
+        _lancer_jeu([a for a in argv if a != MARQUEUR_JEU])
+    else:
+        from aiematour.client.menu import main as lancer_menu
+
+        lancer_menu()
+
+
+if __name__ == "__main__":
+    main()

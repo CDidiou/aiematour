@@ -2,43 +2,71 @@
 
 ## 1. Présentation du jeu
 
-**La Bataille des Tours** est un jeu de stratégie en temps réel dans lequel le joueur doit déployer des personnages pour détruire les tours adverses.
+**La Bataille des Tours** est un jeu de stratégie en temps réel dans lequel deux camps déploient des personnages pour détruire les tours adverses.
 
-Le joueur dispose de six personnages différents, chacun possédant ses propres caractéristiques : points de vie, attaque, vitesse, portée et coût en énergie.
+Chaque camp dispose des six mêmes personnages, chacun avec ses propres caractéristiques : points de vie, attaque, vitesse, portée et coût en énergie.
 
 L'objectif est de choisir les bonnes unités, de gérer son énergie et de profiter des avantages et des faiblesses des personnages pour remporter la bataille.
 
-## 2. Objectif de la partie
+## 2. Les deux camps
 
-Le terrain est divisé en deux camps :
+Le terrain est divisé en deux moitiés, chacune appartenant à un camp :
 
-- Le camp ennemi, situé dans la partie supérieure du terrain.
-- Le camp du joueur, situé dans la partie inférieure.
+| Camp | Position | Ordonnées (y) |
+|---|---|---|
+| **A** | moitié basse | de 300 à 600 |
+| **B** | moitié haute | de 0 à 300 |
 
-Chaque camp possède trois tours.
+Les règles du jeu sont **identiques et symétriques** pour les deux camps. Un camp n'est ni « le joueur » ni « l'ennemi » : ce sont des rôles que prend celui qui le pilote.
 
-L'objectif du joueur est de détruire les trois tours ennemies.
+En partie solo, l'humain pilote le camp A et l'intelligence artificielle (voir `role_ai.md`) pilote le camp B. Dans la suite de ce document, « le joueur » désigne ce cas habituel (camp A) et « l'adversaire » le camp B.
 
-La partie est remportée lorsque toutes les tours ennemies ont perdu leurs points de vie.
+Ce qui peut différer d'un camp à l'autre n'est pas une règle mais une **valeur de paramètre** : énergie, PV et dégâts des tours, multiplicateurs de puissance des soldats. Ces valeurs sont décrites dans `niveaux.md`. Le mode `duel` donne exactement les mêmes valeurs aux deux camps.
 
-La partie est perdue lorsque toutes les tours du joueur ont perdu leurs points de vie.
+## 3. Objectif de la partie
 
-## 3. Déroulement d'une partie
+Chaque camp possède trois tours. Un camp gagne en détruisant toutes les tours de l'autre.
 
-Au lancement d'une partie :
+La partie se termine dès qu'un camp n'a plus aucune tour vivante. Elle a alors trois issues possibles, vues depuis un camp donné :
 
-- Le joueur commence avec 5 points d'énergie.
-- Son énergie peut atteindre un maximum de 10 points.
-- Trois tours alliées et trois tours ennemies sont présentes sur le terrain.
-- Les premiers ennemis apparaissent automatiquement après un délai de 7 secondes.
+| Issue | Condition |
+|---|---|
+| **Victoire** | Les tours de l'autre camp sont toutes détruites, et au moins une des siennes est encore debout. |
+| **Défaite** | Toutes ses tours sont détruites, et au moins une tour de l'autre camp est encore debout. |
+| **Égalité** | Les dernières tours des deux camps sont détruites au cours du même pas de simulation. |
 
-La partie se déroule en temps réel.
+## 4. Déroulement d'une partie
 
-Le joueur doit régulièrement déployer des personnages pour défendre son camp et attaquer les tours adverses.
+Au lancement d'une partie (profil Normal) :
 
-## 4. Sélection des personnages
+- Chaque camp commence avec 5 points d'énergie, jusqu'à un maximum de 10.
+- Trois tours sont présentes dans chaque camp.
+- Le camp B, piloté par l'IA, reçoit sa première vague de renforts après 7 secondes.
 
-Le joueur dispose de six personnages :
+La partie se déroule en temps réel. Les deux camps doivent régulièrement déployer des personnages pour défendre leurs tours et attaquer celles de l'adversaire.
+
+### Le pas de simulation
+
+Le jeu avance par **pas fixes de 20 Hz** : chaque appel à `Partie.avancer()` fait progresser la partie d'exactement 1/20 s (`DT = 0,05 s`). Le moteur n'a pas d'horloge et ne reçoit aucune durée : ce sont les boucles (serveur, client local) qui convertissent le temps réel en un nombre entier de pas. Une seconde de jeu vaut toujours 20 pas, sur n'importe quelle machine, ce qui rend les parties reproductibles.
+
+Toutes les durées de ce document (régénération d'énergie, recharge des attaques et des tours, pause de l'IA) sont des secondes de jeu, converties en pas de 0,05 s. Par exemple, une recharge de 1,2 s des tours vaut 24 pas, et la première vague de l'IA arrive au 140e pas (7 s).
+
+Si la machine est très ralentie, le jeu ralentit au lieu de rattraper plus de 0,25 s (5 pas) d'un coup.
+
+Un pas se déroule toujours dans cet ordre :
+
+1. régénération de l'énergie de chaque camp ;
+2. décisions des contrôleurs IA, dont les poses passent par la validation commune (§ 6) ;
+3. action de chaque soldat vivant (déplacement ou attaque) ;
+4. tir de chaque tour vivante ;
+5. retrait des soldats détruits ;
+6. détermination de la fin de partie.
+
+Si la partie est déjà terminée, `avancer` ne fait rien.
+
+## 5. Sélection des personnages
+
+Chaque camp dispose de six personnages :
 
 - Golem
 - Ninja
@@ -49,41 +77,43 @@ Le joueur dispose de six personnages :
 
 Chaque personnage possède un coût en énergie.
 
-Pour sélectionner un personnage, deux possibilités existent :
+Pour le joueur humain, la sélection se fait de deux façons :
 
-- Cliquer sur sa carte dans le panneau inférieur.
-- Utiliser les touches numériques de 1 à 6.
+- cliquer sur sa carte dans le panneau inférieur ;
+- utiliser les touches numériques de 1 à 6.
 
-Le personnage sélectionné est encadré en jaune.
+Le personnage sélectionné est encadré en jaune. Il sera déployé au prochain clic sur le terrain.
 
-Sa sélection détermine quelle unité sera déployée lors du prochain clic sur le terrain.
+## 6. Placement des personnages
 
-## 5. Placement des personnages
+Pour déployer un personnage, un camp doit :
 
-Pour déployer un personnage, le joueur doit :
+1. que la partie soit en cours ;
+2. choisir un personnage connu ;
+3. désigner une position située dans **sa** zone de terrain ;
+4. disposer d'assez d'énergie.
 
-1. Sélectionner une carte de personnage.
-2. Cliquer sur une position située dans sa zone de terrain.
-3. Disposer d'une quantité d'énergie suffisante.
+La zone de pose est la moitié du terrain du camp, ligne médiane exclue : `300 < y < 600` pour le camp A, `0 < y < 300` pour le camp B, et `0 ≤ x < 480` pour les deux.
 
-Les personnages peuvent être placés dans la moitié inférieure du terrain, au-delà de la ligne médiane.
+La validation est faite par une **seule** méthode du moteur (`Partie.valider_placement`), que le placement vienne d'un humain ou de l'IA. Elle renvoie un résultat explicite :
 
-Un placement est refusé si :
+| Code | Signification |
+|---|---|
+| `ok` | Placement autorisé. |
+| `partie_terminee` | La partie est déjà terminée. |
+| `personnage_inconnu` | Le nom du personnage n'existe pas. |
+| `position_invalide` | La position est hors de la zone du camp. |
+| `energie_insuffisante` | L'énergie du camp est inférieure au coût du personnage. |
 
-- La position se trouve dans le camp ennemi.
-- La position se trouve hors de la zone autorisée.
-- L'énergie disponible est insuffisante.
-- La partie est déjà terminée.
+Les contrôles sont faits dans cet ordre : le premier qui échoue donne le code renvoyé.
 
-Lorsque le placement est accepté, le coût du personnage est déduit de l'énergie disponible.
+Lorsque le placement est accepté, le coût est déduit de l'énergie **du camp** et le personnage rejoint immédiatement le champ de bataille.
 
-Le personnage rejoint alors le champ de bataille.
+## 7. Gestion de l'énergie
 
-## 6. Gestion de l'énergie
+L'énergie est nécessaire pour déployer des personnages. **Chaque camp a sa propre réserve.**
 
-L'énergie est nécessaire pour déployer des personnages.
-
-Les règles sont les suivantes :
+Valeurs du profil Normal, identiques pour les deux camps :
 
 | Paramètre | Valeur |
 |---|---:|
@@ -91,7 +121,7 @@ Les règles sont les suivantes :
 | Énergie maximale | 10 |
 | Régénération | 1 point par seconde |
 
-Chaque personnage possède un coût différent :
+Chaque personnage possède un coût :
 
 | Personnage | Coût |
 |---|---:|
@@ -102,45 +132,37 @@ Chaque personnage possède un coût différent :
 | Pirate | 4 |
 | Mage | 4 |
 
-L'énergie se régénère automatiquement pendant la partie.
+Le coût effectivement payé est le coût du personnage multiplié par `cout_personnages` du camp (1,0 sur tous les profils actuels).
 
-Le joueur doit donc gérer ses ressources afin de choisir le bon moment pour déployer ses unités.
+L'énergie se régénère automatiquement, sans jamais dépasser le maximum : une énergie pleine qui n'est pas dépensée est perdue.
 
-## 7. Déplacements et combats
+## 8. Déplacements et combats
 
-Une fois déployés, les personnages agissent automatiquement.
+Une fois déployés, les personnages agissent automatiquement, de la même façon dans les deux camps.
 
-Ils recherchent les adversaires et les tours ennemies.
+### 8.1. Recherche des adversaires
 
-### 7.1. Recherche des adversaires
+Chaque personnage recherche en priorité les soldats adverses situés à moins de 120 pixels.
 
-Chaque personnage recherche en priorité les soldats ennemis situés à moins de 120 pixels.
-
-S'il ne trouve aucun soldat ennemi dans cette zone, il recherche une tour adverse encore vivante.
+S'il n'en trouve aucun, il recherche une tour adverse encore vivante.
 
 Parmi les cibles disponibles, il choisit la plus proche.
 
-### 7.2. Déplacement
+### 8.2. Déplacement
 
-Si la cible est trop éloignée, le personnage se déplace automatiquement dans sa direction.
+Si la cible est trop éloignée, le personnage se déplace en ligne droite vers elle, à une vitesse qui dépend de ses caractéristiques et du multiplicateur de vitesse de son camp.
 
-La vitesse de déplacement dépend de ses caractéristiques.
+Chaque personnage possède une portée d'attaque qui détermine la distance à partir de laquelle il peut frapper (portée du personnage + rayon de la cible).
 
-Chaque personnage possède également une portée d'attaque qui détermine la distance à partir de laquelle il peut frapper sa cible.
+### 8.3. Attaque
 
-### 7.3. Attaque
+Lorsque la cible est à portée, le personnage attaque automatiquement. Une attaque inflige des dégâts selon sa puissance d'attaque, au plus une fois par seconde pour un même personnage.
 
-Lorsque la cible se trouve à portée, le personnage attaque automatiquement.
+Les avantages et les faiblesses modifient les dégâts infligés à un autre soldat (pas à une tour).
 
-Chaque attaque inflige des dégâts en fonction de sa puissance d'attaque.
+## 9. Forces et faiblesses
 
-Une attaque ne peut être effectuée qu'une fois par seconde au maximum pour un même personnage.
-
-Les avantages et les faiblesses modifient les dégâts infligés.
-
-## 8. Forces et faiblesses
-
-Chaque personnage possède un avantage contre un autre personnage et une faiblesse face à un autre.
+Chaque personnage a un avantage contre un autre personnage et une faiblesse face à un autre.
 
 | Personnage | Fort contre | Faible contre |
 |---|---|---|
@@ -151,98 +173,79 @@ Chaque personnage possède un avantage contre un autre personnage et une faibles
 | Pirate | Mage | Dragon |
 | Mage | Golem | Pirate |
 
-Les dégâts sont modifiés selon les relations entre personnages.
-
 - Avantage : les dégâts sont multipliés par 1,5.
 - Faiblesse : les dégâts sont multipliés par 0,6.
-- Aucun avantage particulier : les dégâts restent normaux.
+- Aucune relation : les dégâts restent normaux.
 
-Il est donc important de choisir ses personnages en fonction des unités adverses.
+Ces deux coefficients dépendent du profil de difficulté (voir `niveaux.md`) ; les valeurs ci-dessus sont celles du profil Normal.
 
-## 9. Les tours
+## 10. Les tours
 
-Chaque camp possède trois tours.
+Chaque camp possède trois tours. Les tours sont des éléments défensifs qui attaquent automatiquement les soldats adverses à proximité.
 
-Les tours sont des éléments défensifs capables d'attaquer automatiquement les soldats ennemis à proximité.
+| | Camp A | Camp B |
+|---|---:|---:|
+| Points de vie par tour | 900 | 1 500 |
+| Dégâts par tir | 25 | 8 |
 
-### 9.1. Tours du joueur
+(Valeurs du profil Normal. Le profil `duel` donne 900 PV et 25 dégâts aux deux camps.)
 
-Les tours du joueur possèdent chacune 900 points de vie.
+Caractéristiques communes aux deux camps :
 
-Elles attaquent les soldats ennemis situés à moins de 130 pixels.
+- portée : 130 pixels ;
+- délai de recharge entre deux tirs : 1,2 seconde ;
+- cible : le soldat adverse le plus proche à portée.
 
-Chaque tir inflige 25 dégâts.
+Une tour est détruite lorsqu'elle atteint zéro point de vie, sans aucun plancher de protection. Une tour détruite ne tire plus et ne peut plus être ciblée.
 
-Les tours du joueur peuvent être entièrement détruites lorsqu'elles atteignent zéro point de vie.
+## 11. Renforts de l'intelligence artificielle
 
-### 9.2. Tours ennemies
+Un camp piloté par l'IA envoie des renforts en vagues. Son comportement détaillé est décrit dans `role_ai.md`. En résumé :
 
-Les tours ennemies possèdent chacune 1 500 points de vie.
+- une vague est tentée toutes les 7 secondes (profil Normal) ;
+- chaque vague contient un personnage (profil Normal) tiré au hasard parmi ceux que le camp peut payer ;
+- la position horizontale est tirée au hasard entre 60 et 420 pixels ;
+- la position verticale est à 180 pixels du bord arrière du camp (y = 180 pour le camp B, y = 420 pour le camp A) ;
+- **l'IA paie l'énergie de son camp et subit la même validation qu'un humain** : si elle n'a pas assez d'énergie, elle n'envoie rien et réessaie dès qu'elle le peut.
 
-Elles attaquent les soldats du joueur situés à moins de 130 pixels.
+La puissance de ses soldats est réglée par les multiplicateurs de son camp (PV, attaque, vitesse), voir `niveaux.md`.
 
-Chaque tir inflige 8 dégâts.
+## 12. Destruction des unités
 
-Les tours ennemies peuvent également être entièrement détruites.
+Lorsqu'un personnage perd tous ses points de vie, il est détruit : il ne participe plus aux combats et est retiré de la liste des soldats actifs à la fin du pas.
 
-### 9.3. Cadence de tir
+Les tours sont détruites lorsqu'elles atteignent zéro point de vie (voir § 10).
 
-Les tours disposent d'un délai de recharge de 1,2 seconde entre deux tirs.
+## 13. Fin de partie
 
-Elles sélectionnent automatiquement le soldat adverse le plus proche lorsqu'il se trouve à portée.
+### 13.1. Détermination
 
-## 10. Apparition des ennemis
+À la fin de chaque pas, le moteur regarde quels camps ont encore au moins une tour vivante :
 
-Les ennemis apparaissent automatiquement pendant la partie.
+- les deux camps en ont : la partie continue ;
+- un seul en a : la partie est terminée et ce camp est le **vainqueur** ;
+- aucun n'en a : la partie est terminée sans vainqueur, c'est une **égalité**.
 
-Le délai entre deux apparitions est de 7 secondes.
+L'état de la partie passe alors de `en_cours` à `terminee` et ne change plus. Chaque camp lit son résultat avec `issue_pour(camp)` : `victoire`, `defaite`, `egalite` (ou `en_cours` tant que la partie n'est pas finie).
 
-À chaque apparition :
-- Un personnage est choisi aléatoirement parmi les six personnages disponibles.
-- Il apparaît dans le camp ennemi.
-- Sa position horizontale est choisie aléatoirement entre 60 et 420 pixels.
-- Sa position verticale est fixée à 180 pixels.
+### 13.2. Destruction simultanée
 
-La puissance des soldats ennemis est réglée par les multiplicateurs du profil de difficulté :
+Si les dernières tours des deux camps sont détruites au cours du même pas de simulation, la partie est une **égalité**. Il n'y a pas de priorité accordée à un camp.
 
-- `multiplicateur_pv_ennemi`
-- `multiplicateur_attaque_ennemi`
-- `multiplicateur_vitesse_ennemi`
+### 13.3. Conséquences
 
-Sur le profil Normal, ces coefficients valent 1,0 (mêmes caractéristiques de base que les personnages du joueur). Les profils plus faciles les abaissent ; Expert les augmente.
+Une fois la partie terminée :
 
-## 11. Destruction des unités
-
-Lorsqu'un personnage perd tous ses points de vie, il est considéré comme détruit.
-
-Il ne participe plus aux combats et est retiré de la liste des soldats actifs.
-
-Les tours, qu'elles soient alliées ou ennemies, sont détruites lorsqu'elles atteignent zéro point de vie.
-
-## 12. Conditions de fin de partie
-
-### 12.1. Victoire
-
-Le joueur remporte la partie lorsque les trois tours ennemies sont détruites.
-
-### 12.2. Défaite
-
-Le joueur perd la partie lorsque les trois tours alliées sont détruites.
-
-### 12.3. Priorité en cas de destruction simultanée
-
-Si les dernières tours des deux camps sont détruites au cours du même cycle de simulation, la partie est considérée comme une **victoire**.
-
-### 12.4. Conséquences
-
-Dans les deux cas, la partie cesse d'évoluer. Un message de victoire ou de défaite apparaît au centre du terrain.
+- plus rien n'évolue : ni énergie, ni soldats, ni tours, ni décisions de l'IA ;
+- tout placement est refusé (`partie_terminee`) ;
+- un message **VICTOIRE !**, **DÉFAITE !** ou **ÉGALITÉ** apparaît au centre du terrain, du point de vue du camp qui regarde.
 
 Les commandes suivantes sont alors disponibles :
 
-- **Espace** : recommencer une nouvelle partie.
+- **Espace** : recommencer une nouvelle partie ;
 - **Échap** : quitter le jeu.
 
-## 13. Commandes du jeu
+## 14. Commandes du jeu
 
 | Commande | Action |
 |---|---|
@@ -254,29 +257,23 @@ Les commandes suivantes sont alors disponibles :
 | Touche 4 | Sélectionner le Dragon |
 | Touche 5 | Sélectionner le Pirate |
 | Touche 6 | Sélectionner le Mage |
-| Espace | Recommencer après une victoire ou une défaite |
+| Espace | Recommencer après la fin de la partie |
 | Échap | Quitter le jeu |
 
-## 14. Conseils stratégiques
+## 15. Conseils stratégiques
 
 Pour remporter une partie, il est conseillé de :
 
-- Surveiller régulièrement son énergie.
-- Choisir ses personnages en fonction des adversaires.
-- Utiliser le Golem pour sa résistance.
-- Utiliser le Ninja pour sa vitesse.
-- Profiter de la portée de l'Archer et du Mage.
-- Utiliser le Dragon pour sa puissance d'attaque.
-- Adapter ses choix aux unités ennemies présentes sur le terrain.
+- surveiller régulièrement son énergie, et ne pas la laisser pleine : elle ne dépasse pas 10 ;
+- choisir ses personnages en fonction des adversaires ;
+- utiliser le Golem pour sa résistance ;
+- utiliser le Ninja pour sa vitesse ;
+- profiter de la portée de l'Archer et du Mage ;
+- utiliser le Dragon pour sa puissance d'attaque ;
+- adapter ses choix aux unités présentes sur le terrain.
 
-La victoire ou la défaite repose sur une bonne gestion des ressources et une utilisation intelligente des caractéristiques des personnages.
-
-## 15. Conclusion
+## 16. Conclusion
 
 La Bataille des Tours est un jeu de stratégie en temps réel fondé sur le déploiement d'unités, la gestion de l'énergie et les affrontements automatiques.
 
-Chaque personnage possède des caractéristiques et des relations de force différentes.
-
-Le joueur doit exploiter ces différences pour progresser sur le terrain, détruire les trois tours ennemies et protéger les siennes.
-
-La fin de partie récompense ainsi la capacité à choisir les bonnes unités et à gérer efficacement les ressources disponibles.
+Les deux camps obéissent aux mêmes règles : seules des valeurs de paramètres, réglées par le profil de difficulté, peuvent les différencier. Le vainqueur est celui qui détruit toutes les tours adverses en gérant le mieux ses ressources.

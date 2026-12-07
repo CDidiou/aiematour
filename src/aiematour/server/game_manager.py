@@ -14,8 +14,15 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Optional
 
-from aiematour.moteur.regles import NIVEAUX, Partie, REGLES_NORMAL, Regles, ResultatAction
-from aiematour.serializer import serialiser_partie
+from aiematour.commun.camp import Camp
+from aiematour.server.moteur.regles import (
+    NIVEAUX,
+    Partie,
+    REGLES_NORMAL,
+    Regles,
+    ResultatAction,
+)
+from aiematour.server.serializer import serialiser_partie
 
 
 def _nouveau_id() -> str:
@@ -34,6 +41,7 @@ class SessionPartie:
     owner_token: str
     partie: Partie
     difficulte: str
+    camp: Camp = Camp.A
     seq: int = 0
     connecte: bool = True
     cree_a: float = field(default_factory=time.monotonic)
@@ -58,7 +66,9 @@ class SessionPartie:
         self.seq += 1
         return self.seq
 
-    def memoriser_action(self, client_action_id: str, resultat: ResultatAction, limite: int = 64) -> None:
+    def memoriser_action(
+        self, client_action_id: str, resultat: ResultatAction, limite: int = 64
+    ) -> None:
         if client_action_id in self._actions_vues:
             return
         self._actions_vues[client_action_id] = resultat
@@ -130,7 +140,9 @@ class GestionnaireParties:
             difficulte=(
                 difficulte
                 if difficulte in NIVEAUX
-                else "cheat" if regles is not None and regles is not REGLES_NORMAL else "normal"
+                else "cheat"
+                if regles is not None and regles is not REGLES_NORMAL
+                else "normal"
             ),
             cree_a=maintenant,
             derniere_activite=maintenant,
@@ -185,7 +197,9 @@ class GestionnaireParties:
     # Connexion / activité
     # ------------------------------------------------------------------
 
-    def marquer_connecte(self, partie_id: str, owner_token: str, connecte: bool = True) -> SessionPartie:
+    def marquer_connecte(
+        self, partie_id: str, owner_token: str, connecte: bool = True
+    ) -> SessionPartie:
         session = self._exiger(partie_id, owner_token)
         with session.verrou:
             session.connecte = connecte
@@ -223,7 +237,7 @@ class GestionnaireParties:
                 if connu is not None:
                     return connu
 
-            resultat = session.partie.poser_avec_resultat(nom, x, y)
+            resultat = session.partie.poser_avec_resultat(session.camp, nom, x, y)
 
             if client_action_id:
                 session.memoriser_action(client_action_id, resultat)
@@ -245,20 +259,20 @@ class GestionnaireParties:
         inactif = self._horloge() - session.derniere_activite
         return inactif < self.pause_sans_connexion_secondes
 
-    def avancer(self, partie_id: str, dt: float) -> SessionPartie:
-        """Fait avancer une partie si elle n'est pas en pause / terminée."""
+    def avancer(self, partie_id: str) -> SessionPartie:
+        """Fait avancer une partie d'un pas, si elle n'est pas en pause / terminée."""
         session = self.obtenir(partie_id)
         with session.verrou:
             if self.doit_avancer(session):
-                session.partie.avancer(dt)
+                session.partie.avancer()
         return session
 
-    def avancer_toutes(self, dt: float) -> None:
-        """Tick global : avance chaque partie éligible."""
+    def avancer_toutes(self) -> None:
+        """Tick global : avance d'un pas chaque partie éligible."""
         with self._verrou:
             ids = list(self._parties.keys())
         for partie_id in ids:
-            self.avancer(partie_id, dt)
+            self.avancer(partie_id)
 
     # ------------------------------------------------------------------
     # Snapshots et séquence
@@ -287,5 +301,3 @@ class GestionnaireParties:
             for partie_id in a_supprimer:
                 self._parties.pop(partie_id, None)
         return len(a_supprimer)
-
-
