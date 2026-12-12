@@ -148,20 +148,8 @@ comptes lorsque sa configuration autorise les invités.
 ## 3. Priorités de développement
 
 La V1 doit valider le cœur du multijoueur avant de construire
-l'infrastructure de comptes.
-
-### V1 --- indispensable : serveur de parties LAN
-
--   Serveur WebSocket.
--   Handshake et vérification de la version du protocole.
--   Gestion des connexions et des joueurs.
--   Jetons de reconnexion propres aux parties.
--   Création, liste, entrée et sortie des salons.
--   Modes solo et duel sans dépendance au serveur de comptes.
--   Simulation autoritaire.
--   Actions validées côté serveur.
--   Snapshots avec distinction entre `tick` et `seq`.
--   Gestion des déconnexions, reconnexions, abandons et fins de partie.
+l'infrastructure de comptes. Le périmètre de la V1 (serveur de parties LAN)
+et son planning sont décrits dans `development/roadmap.md` (§1 et §5).
 
 ### V1 --- facultatif : comptes minimaux
 
@@ -219,44 +207,19 @@ signature et de clés correctement gérées.
 ### 4.2. Jeton de partie / reconnexion
 
 Le jeton de partie est distinct du jeton de compte. Il sert à retrouver
-un joueur dans une partie après une coupure réseau.
+un joueur dans une partie après une coupure réseau. Ses propriétés, les
+délais (`delai_reconnexion`, `ttl_abandon_secondes`) et la séquence de
+reconnexion sont définis dans `protocol/decisions.md` §5, qui est la
+référence unique.
 
-Il doit être :
+Deux rappels propres à ce document :
 
--   généré par le serveur avec un générateur cryptographiquement sûr ;
--   associé à une partie, un joueur et un camp précis ;
--   limité aux opérations nécessaires à cette partie ;
--   stocké côté serveur sous une forme permettant sa vérification ;
--   révocable et renouvelable après une reconnexion réussie ;
--   invalidé à la fin de la partie ou à l'expiration du délai de
-    reconnexion.
+-   il ne doit jamais être inclus dans un snapshot ni exposé à l'autre
+    joueur ;
+-   le suivi de connexion se fait par joueur ou par camp, jamais par un
+    champ global comme `session.derniere_activite`.
 
-Il ne doit jamais être inclus dans un snapshot ni exposé à l'autre
-joueur.
-
-Le suivi de connexion doit être fait par joueur ou par camp. Un unique
-champ global comme `session.derniere_activite` ne suffit pas pour
-déterminer quel joueur est déconnecté.
-
-### 4.3. Délais distincts
-
-Deux délais ne doivent pas être confondus :
-
-  -----------------------------------------------------------------------
-  Délai                               Fonction
-  ----------------------------------- -----------------------------------
-  `delai_reconnexion`                 Temps laissé à un joueur pour
-                                      retrouver sa partie après une
-                                      déconnexion.
-
-  `ttl_abandon_secondes`              Durée de conservation d'une partie
-                                      abandonnée avant son nettoyage.
-  -----------------------------------------------------------------------
-
-Le délai de reconnexion concerne la présence d'un joueur. Le TTL
-d'abandon concerne le nettoyage des ressources d'une partie.
-
-### 4.4. Évolution possible : ticket de jeu
+### 4.3. Évolution possible : ticket de jeu
 
 Lorsque le serveur de comptes sera disponible, il sera préférable de ne
 pas transmettre partout le jeton de compte principal.
@@ -450,79 +413,29 @@ le pare-feu et ne pas exposer le service à un réseau non maîtrisé.
 ## 8. Réseau local (LAN) --- périmètre de la V1
 
 Le LAN permet de valider le multijoueur sans déployer immédiatement une
-infrastructure Internet.
+infrastructure Internet. Le scénario (duel hébergé par un joueur) est
+décrit dans `architecture/client_server.md` §2.6 ; le transport WebSocket
+dans `server/architecture.md` §14.4.
 
-### 8.1. Avantages
+Points de configuration de l'hôte :
 
--   Pas de VPS.
--   Pas de nom de domaine.
--   Pas de redirection NAT pour deux machines sur le même réseau local.
--   Infrastructure légère.
--   Communication directe entre les machines via leurs adresses IP
-    locales.
-
-Exemple : le joueur B rejoint le serveur hébergé par le joueur A à
-l'adresse `192.168.1.50:4125`.
-
-### 8.2. Points de configuration
-
--   Le serveur doit écouter sur l'interface réseau adaptée, par exemple
-    `0.0.0.0`, et non uniquement sur `127.0.0.1`.
--   Le pare-feu de la machine hôte doit autoriser les connexions
-    entrantes sur le port TCP choisi.
--   Le client distant doit connaître l'adresse IP locale et le port de
-    l'hôte.
--   Le serveur doit limiter les connexions et valider les messages
-    reçus.
+-   écouter sur une interface adaptée (`0.0.0.0`) et non seulement sur
+    `127.0.0.1` ;
+-   autoriser dans le pare-feu les connexions entrantes sur le port TCP
+    choisi ;
+-   le client distant doit connaître l'adresse IP locale et le port de
+    l'hôte (exemple : `192.168.1.50:4125`).
 
 La redirection de port ou un relais ne deviennent nécessaires que si les
 joueurs se connectent depuis l'extérieur du réseau local.
-
-### 8.3. Transport
-
-WebSocket est le choix recommandé pour la première version :
-
--   connexion persistante et bidirectionnelle ;
--   transport de messages JSON ;
--   gestion des connexions et déconnexions ;
--   intégration simple avec le protocole déjà défini.
-
-Le protocole applicatif reste indépendant de WebSocket. Le choix du
-transport ne doit pas modifier les modèles de messages de
-`commun/messages.py`.
 
 ------------------------------------------------------------------------
 
 ## 9. Simulation, tick et snapshots
 
-Le serveur de parties est autoritaire : il valide les commandes, fait
-évoluer la simulation et produit l'état communiqué aux clients.
-
-Une fréquence de simulation de **20 Hz** constitue une valeur initiale
-raisonnable à tester. Elle ne doit pas imposer la même fréquence
-d'émission des snapshots.
-
-Il faut distinguer :
-
--   **Tick de simulation** : progression de la partie, par exemple 20
-    fois par seconde.
--   **Réception des commandes** : traitement d'une commande lorsqu'elle
-    arrive, selon les règles de synchronisation du serveur.
--   **Émission des snapshots** : diffusion de l'état aux clients à une
-    fréquence définie, éventuellement inférieure à celle de la
-    simulation.
-
-Tous les snapshots ne doivent pas nécessairement être envoyés à chaque
-tick. La fréquence pourra être ajustée en fonction de la taille des
-messages, du nombre de joueurs et des mesures de performance.
-
-Le protocole conserve deux compteurs distincts :
-
--   `tick` : position de la simulation ;
--   `seq` : ordre ou numéro de séquence des messages ou snapshots émis,
-    selon la convention retenue.
-
-Ces deux valeurs ne sont pas interchangeables.
+Cette section est déplacée dans `server/simulation_loop.md` (tick à 20 Hz,
+fréquence des snapshots indépendante) et `protocol/decisions.md` §6
+(`tick` et `seq` sont deux compteurs distincts).
 
 ------------------------------------------------------------------------
 
@@ -534,41 +447,9 @@ Cette section est déplacée dans `architecture/cheat_mode.md`, qui est la réf�
 
 ## 11. Découpage d'implémentation recommandé
 
-L'étape serveur peut être réalisée progressivement :
-
-  -----------------------------------------------------------------------
-  Sous-étape              Objectif                Critère de validation
-  ----------------------- ----------------------- -----------------------
-  4.1                     Serveur WebSocket       Un client se connecte
-                          minimal                 et le serveur répond à
-                                                  un `ping` par un
-                                                  `pong`.
-
-  4.2                     Handshake               Version du protocole
-                                                  vérifiée ; commandes
-                                                  refusées avant la fin
-                                                  du handshake.
-
-  4.3                     Connexions et jetons de Joueur identifié dans
-                          partie                  une partie ;
-                                                  reconnexion et
-                                                  expiration testées.
-
-  4.4                     Salons                  Création, liste,
-                                                  entrée, sortie et états
-                                                  du salon testés.
-
-  4.5                     Démarrage des parties   Deux clients peuvent
-                                                  démarrer un duel et
-                                                  jouer via le serveur
-                                                  autoritaire.
-
-  4.6                     Déconnexion et          Déconnexion, délai de
-                          synchronisation         reconnexion, abandon et
-                                                  snapshots cohérents
-                                                  testés.
-  -----------------------------------------------------------------------
-
+Le découpage en sous-étapes (ancien « 4.1 à 4.6 ») est remplacé par
+l'étape 3 de `development/roadmap.md` (`feat_lan_server`, avec les
+sous-tags `feat_ws_transport`, `feat_lobbies`, `feat_reconnection`).
 Le serveur de comptes et les statistiques officielles sont développés
 après la validation de ce parcours LAN.
 
@@ -588,7 +469,7 @@ après la validation de ce parcours LAN.
     jamais d'une déclaration du client.
 8.  **Les parties avec triche sont explicitement non classées.**
 9.  **La fréquence du tick et celle des snapshots sont indépendantes.**
-10. **Chaque sous-étape doit être testée avant de passer à la
+10. **Chaque étape de la roadmap est testée avant de passer à la
     suivante.**
 
 Cette architecture permet de commencer avec un jeu solo local et un duel

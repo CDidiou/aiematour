@@ -423,7 +423,7 @@ projet en suivant cette ligne :
     de communication.
 -   `docs/protocol/implementation.md` est aligné sur cette référence
     et décrit les connexions, sessions, salons, participants et parties.
--   `docs/server/mise_en_place_serveur.md` est ensuite adapté au protocole stabilisé.
+-   `docs/protocol/decisions.md` fixe ensuite les règles du serveur (ancien `mise_en_place_serveur.md`, fusionné).
 
 Avant de développer l'ensemble du serveur WebSocket, il est recommandé
 de mettre à jour les modèles communs, puis d'écrire des tests de contrat

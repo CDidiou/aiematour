@@ -65,7 +65,7 @@ La colonne **Sûr** vaut `oui` quand la décision découle de ce qu'on a lu, et 
 | 6 | `client/note_ui.md` | 140 | Archiver, après vérification que `resource_architecture.md` couvre la structure de `classic.toml` | `archive/ui_notes.md` | D6 | à lire |
 | 7 | `client/tkinter.md` | 72 | Archiver (note générique `tk` / `ttk`, historique selon `todo.md` §7) | `archive/tkinter.md` | D2 | oui |
 | 8 | `evolutions/deploiement_android.md` | 109 | Garder (renommer) | `evolution/android_deployment.md` | D2 | oui |
-| 9 | `evolutions/evolution_serveurs.md` | 639 | Réduire (retirer ce que reprennent `todo.md` et la v2.0 : §3, 8, 9, 10, 11) | `evolution/server_evolution.md` | D4 | à lire |
+| 9 | `evolutions/evolution_serveurs.md` | 639 | Réduire (retirer ce que reprennent `todo.md` et la v2.0 : §3, 8, 9, 10, 11) | `evolution/server_evolution.md` | D4 (fait) | oui |
 | 10 | `evolutions/orga_docs.md` | 69 | Scinder : le formalisme d'en-tête reste, la structure cible disparaît | `development/docs_organization.md` | D7 | oui |
 | 11 | `moteur_jeu/niveaux.md` | 170 | Garder (renommer) | `engine/levels.md` | D2 | oui |
 | 12 | `moteur_jeu/personnages.md` | 259 | Garder (renommer) | `engine/characters.md` | D2 | oui |
@@ -78,12 +78,12 @@ La colonne **Sûr** vaut `oui` quand la décision découle de ce qu'on a lu, et 
 | 19 | `resources/resource_architecture.md` | 1601 | Réduire | `resources/architecture.md` | D6 | à lire |
 | 20 | `resources/resource_suivi.md` | 199 | Archiver si toutes les étapes sont faites, sinon fusionner dans `development/status.md` | `archive/` ou `development/status.md` | D6 | à lire |
 | 21 | `resources/etape2.md` | 783 | Archiver (spécification d'une étape réalisée) | `archive/resources_step2.md` | D6 | oui |
-| 22 | `serveur/architecture_serveur.md` | 556 | Garder (reçoit le contenu propre de `mise_en_place_serveur.md`) | `server/architecture.md` | D4 | à lire |
+| 22 | `serveur/architecture_serveur.md` | 556 | Garder (reçoit le contenu propre de `mise_en_place_serveur.md`) | `server/architecture.md` | D4 (fait) | oui |
 | 23 | `serveur/boucle_simulation.md` | 336 | Garder (renommer) | `server/simulation_loop.md` | D2 | oui |
-| 24 | `serveur/decisions_server_v2.0.md` | 609 | Garder (déplacer). Retirer §11 « ordre d'implémentation » (numérotation 4.0 à 4.6 périmée) et §9 (suivi) | `protocol/decisions.md` | D4 | oui |
+| 24 | `serveur/decisions_server_v2.0.md` | 609 | Garder (déplacer). Retirer §11 « ordre d'implémentation » (numérotation 4.0 à 4.6 périmée) et §9 (suivi) | `protocol/decisions.md` | D4 (fait) | oui |
 | 25 | `serveur/gestionnaire_parties.md` | 586 | Garder (renommer) | `server/game_manager.md` | D2 | oui |
 | 26 | `serveur/gestionnaire_salons.md` | 521 | Garder (renommer, aligner les états avec `messages.py` : `PRET` et `TERMINE`) | `server/lobby_manager.md` | D2 puis D5 | oui |
-| 27 | `serveur/mise_en_place_serveur.md` | 478 | Fusionner puis supprimer | dans les n° 22 et 24 | D4 | à lire |
+| 27 | `serveur/mise_en_place_serveur.md` | 478 | Fusionner puis supprimer | dans les n° 22 et 24 | D4 (fait) | oui |
 | 28 | `tests/tests_unitaires.md` | 223 | Garder (renommer, corriger les chemins périmés) | `tests/engine_tests.md` | D2 puis D7 | oui |
 | 29 | `tests/vision_globale_tests.md` | 733 | Garder (renommer) | `tests/strategy.md` | D2 | oui |
 | 30 | `todo/todo.md` | 581 | Scinder (voir §7), puis supprimer | voir §7 | D3 (fait) | oui |

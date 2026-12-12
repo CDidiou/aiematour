@@ -382,8 +382,7 @@ Tous les documents se trouvent dans `docs/`, classés par thème.
 | [`server/game_manager.md`](docs/server/game_manager.md) | Gestion des parties |
 | [`server/lobby_manager.md`](docs/server/lobby_manager.md) | Conception des salons (non implémentés) |
 | [`server/simulation_loop.md`](docs/server/simulation_loop.md) | Boucle de simulation à pas fixe |
-| [`protocol/decisions.md`](docs/protocol/decisions.md) | Décisions de conception du serveur |
-| [`server/mise_en_place_serveur.md`](docs/server/mise_en_place_serveur.md) | Mise en place du serveur (ancienne « étape 4 », étapes 1 à 3 du todo) |
+| [`protocol/decisions.md`](docs/protocol/decisions.md) | Règles du protocole et du serveur (handshake, jetons, reconnexion, synchronisation) |
 
 ### Protocole
 

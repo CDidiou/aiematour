@@ -483,6 +483,45 @@ Un salon et une partie sont deux objets différents :
 
 Un `GestionnaireSalons` est prévu dans l'architecture cible, avec des opérations telles que création, liste, entrée, sortie, prêt et démarrage. Aucun module `gestionnaire_salons.py` n'apparaît dans le code source fourni.
 
+### 14.4. Transport WebSocket
+
+Le transport WebSocket est le premier élément réseau à implémenter. Il apporte une communication bidirectionnelle, une connexion persistante, des messages JSON simples à transporter et une gestion des déconnexions relativement simple. Il convient à un serveur Python hébergé par un joueur sur son PC (cas de la V1) comme à un serveur dédié.
+
+La couche `transport` ne connaît pas les règles du jeu. Elle :
+
+- accepte les connexions ;
+- reçoit les trames et décode les messages ;
+- transmet les messages validés au gestionnaire de connexions ;
+- envoie les réponses.
+
+WebSocket maintient une connexion persistante mais ne garantit pas que le client soit toujours connecté : coupures réseau et reconnexions sont gérées explicitement (règles : `protocol/decisions.md`).
+
+Dès le départ :
+
+- limiter le nombre de connexions simultanées ;
+- limiter la taille et la fréquence des messages ;
+- valider les actions côté serveur ;
+- utiliser `wss://` ou un réseau de confiance dès que le serveur est accessible hors du réseau local.
+
+### 14.5. Modules cibles
+
+```text
+src/aiematour/server/
+    transport_websocket.py
+    gestionnaire_connexions.py
+    gestionnaire_salons.py
+    game_manager.py
+```
+
+| Module | Responsabilité |
+|---|---|
+| `transport_websocket.py` | WebSocket, réception et émission (à créer) |
+| `gestionnaire_connexions.py` | Handshake, joueurs, jetons, présence (présent, incomplet) |
+| `gestionnaire_salons.py` | Salons, participants, disponibilité (à créer, voir `server/lobby_manager.md`) |
+| `game_manager.py` | Parties, actions, ticks, snapshots (présent) |
+
+Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/protocole.py`) ; il n'est pas nécessaire de créer un `serializer.py` séparé. Le gestionnaire de connexions orchestre les interactions entre les autres modules. Le moteur de jeu reste indépendant du transport.
+
 ## 15. État d'implémentation
 
 | Fonctionnalité | État dans les sources examinées |
@@ -509,7 +548,7 @@ Un `GestionnaireSalons` est prévu dans l'architecture cible, avec des opératio
 
 ## 16. Étapes de réalisation restantes
 
-Les documents de conception proposent une progression incrémentale. Au regard des sources examinées, les étapes structurantes sont :
+Les documents de conception proposent une progression incrémentale (planning et tags : `development/roadmap.md`, étape 3). Au regard des sources examinées, les étapes structurantes sont :
 
 1. **Transport WebSocket minimal** : accepter une connexion et répondre à un échange simple de test.
 2. **Handshake** : valider la version du protocole, imposer l'ordre des messages et gérer les états de connexion.

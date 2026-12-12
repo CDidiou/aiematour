@@ -11,7 +11,7 @@ Sa responsabilité est distincte de celle de `GestionnaireParties` :
 
 Un salon n'est donc pas une partie. Il peut exister avant qu'une partie soit créée et conserve son propre statut après le lancement.
 
-**État du code fourni :** aucun fichier `server/gestionnaire_salons.py` ni aucune classe `GestionnaireSalons` n'apparaît dans `src.zip`. Ce document décrit donc le composant cible à réaliser à partir des documents d'architecture `docs/server/mise_en_place_serveur.md` et `docs/evolution/server_evolution.md`, et non une implémentation déjà disponible.
+**État du code fourni :** aucun fichier `server/gestionnaire_salons.py` ni aucune classe `GestionnaireSalons` n'apparaît dans `src.zip`. Ce document décrit donc le composant cible à réaliser à partir des documents d'architecture `docs/protocol/decisions.md` et `docs/evolution/server_evolution.md`, et non une implémentation déjà disponible.
 
 ## 2. Position dans l'architecture serveur
 
@@ -60,7 +60,7 @@ Les responsabilités envisagées sont :
 - associer le salon à la `partie_id` créée ;
 - faire évoluer le statut du salon jusqu'à sa fermeture ou sa fin.
 
-Les opérations identifiées dans `mise_en_place_serveur.md` sont :
+Les opérations identifiées dans `protocol/decisions.md` sont :
 
 ```python
 creer_salon(...)
@@ -75,7 +75,7 @@ Les signatures détaillées, les types de retour et les exceptions restent à d�
 
 ## 4. Modèle métier proposé
 
-Le document `docs/server/mise_en_place_serveur.md` propose le modèle conceptuel suivant :
+Le document `docs/protocol/decisions.md` propose le modèle conceptuel suivant :
 
 ```python
 @dataclass
@@ -137,7 +137,7 @@ Le salon ne doit pas recopier l'état du moteur. Il conserve uniquement la réf�
 
 ### 4.5. `statut`
 
-Le document `mise_en_place_serveur.md` propose l'énumération conceptuelle `StatutSalon` et les états suivants :
+Le document `protocol/decisions.md` propose l'énumération conceptuelle `StatutSalon` et les états suivants :
 
 ```text
 EN_ATTENTE → PRET → EN_COURS → TERMINE
@@ -222,7 +222,7 @@ Cette représentation donne les états prévus, mais pas toutes les transitions 
 
 Le créateur doit être associé à un emplacement de joueur et être reconnu comme participant du salon.
 
-Le document `mise_en_place_serveur.md` ne précise pas :
+Le document `protocol/decisions.md` ne précise pas :
 - si le créateur devient automatiquement prêt ;
 - si le salon est public par défaut ;
 - si un code d'accès est généré systématiquement ;
@@ -397,7 +397,7 @@ Cette table décrit les besoins fonctionnels, pas un schéma JSON définitif. Le
 |---|---|
 | Distinction conceptuelle salon / partie | Documentée dans l'architecture. |
 | Modes solo et duel | Décrits dans les documents de conception. |
-| Modèle conceptuel `Salon` | Exemple proposé dans `mise_en_place_serveur.md`, non implémenté. |
+| Modèle conceptuel `Salon` | Exemple proposé dans `protocol/decisions.md`, non implémenté. |
 | Énumération `StatutSalon` | Évoquée, non présente dans les sources Python. |
 | Structure `JoueurConnecte` | Évoquée, non définie dans les sources Python. |
 | `GestionnaireSalons` | Absent de `src/aiematour/server/`. |
@@ -507,7 +507,7 @@ Ces décisions doivent être prises avant de considérer le modèle conceptuel c
 
 Documents de conception utilisés :
 
-- `docs/server/mise_en_place_serveur.md` — découpage transport, handshake, jetons, salons et modes ; modèle conceptuel et opérations du salon.
+- `docs/protocol/decisions.md` — objets joueur, connexion, salon, partie ; règles du salon (ancien `protocol/decisions.md`, fusionné).
 - `docs/evolution/server_evolution.md` — séparation serveur de parties / serveur de comptes, distinction salons / parties, scénarios solo et duel, priorités V1 et critères de test.
 - `docs/architecture/client_server.md` — séparation des responsabilités client, serveur et moteur.
 - `docs/protocol/implementation.md` — messages de salon, cycle de vie connexion/session/salon/partie et contrat réseau cible.

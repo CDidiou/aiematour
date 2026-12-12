@@ -24,7 +24,7 @@ Chaque sujet a **un seul document de référence**. Les autres documents qui en 
 | Règles du jeu, niveaux, personnages, IA | `engine/rules.md` | `engine/levels.md`, `engine/characters.md`, `engine/ai.md` |
 | Enveloppe, messages, conventions applicatives | `protocol/specification.md` | `protocol/implementation.md` (modèles, codec, état de l'implémentation) |
 | Règles du protocole : cycle de vie, handshake, reconnexion, séquences, actions, synchronisation | `protocol/decisions.md` | `archive/protocol_decisions_v1.0.md` (principes de départ ; `decisions.md` le complète et, en cas de recouvrement, le remplace) |
-| Mise en place du serveur (découpage, transport, jetons, salons) | `server/mise_en_place_serveur.md` | `server/architecture.md` (composants et état du code) |
+| Composants du serveur, transport WebSocket, modules cibles, état du code | `server/architecture.md` | `protocol/decisions.md` (règles de connexion, jetons, salons) |
 | Salons | `server/lobby_manager.md` | — |
 | Sessions et parties | `server/game_manager.md` | — |
 | Horloge et ticks | `server/simulation_loop.md` | `protocol/websocket_asyncio.md` (modèle de threads : conclusion à rédiger) |
@@ -36,7 +36,7 @@ Documents historiques, à ne pas utiliser comme référence : `archive/resources
 
 ## 3. Numérotation des étapes
 
-Seule celle de `development/roadmap.md` fait foi. Les mentions « étape 4 » ou « sous-étape 4.x » dans `server/mise_en_place_serveur.md`, `server/lobby_manager.md` et `evolution/server_evolution.md` viennent de l'ancien plan de migration (`archive/client_server_v1.md` §13).
+Seule celle de `development/roadmap.md` fait foi. Les mentions « étape 4 » ou « sous-étape 4.x » restantes (notamment dans `server/lobby_manager.md`) viennent de l'ancien plan de migration (`archive/client_server_v1.md` §13). Correspondance : l'ancienne 4.0 (gel du protocole) est l'étape 2 de la roadmap, les anciennes 4.1 à 4.6 sont l'étape 3.
 
 ## 4. Règle de mise à jour
 
