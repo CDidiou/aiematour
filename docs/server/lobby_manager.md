@@ -160,7 +160,7 @@ Les règles exactes de transition ne sont pas encore spécifiées : notamment, l
 
 Le mode solo organise un joueur humain contre l'IA.
 
-Dans l'architecture décrite, le serveur embarqué peut exécuter l'IA dans le contexte de la partie. Le salon doit permettre d'identifier le joueur humain et le camp qui lui est associé, puis de demander la création d'une partie configurée avec l'IA comme adversaire.
+Dans l'architecture décrite, le serveur de parties peut exécuter l'IA dans le contexte de la partie. Le salon doit permettre d'identifier le joueur humain et le camp qui lui est associé, puis de demander la création d'une partie configurée avec l'IA comme adversaire.
 
 Le scénario solo local peut également utiliser le même cœur de gestion sans ouvrir de port réseau : le client peut créer un `GestionnaireParties` en mémoire et appeler directement ses opérations.
 

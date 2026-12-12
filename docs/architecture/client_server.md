@@ -1,522 +1,338 @@
-# Architecture cible : client Pygame + serveur autoritatif
+# Architecture cible : client, moteur et serveurs
 
-> Statut : **architecture retenue**. Elle remplace `archives_old/portage_web_solo.md`, devenu
-> obsolète (choix d'architecture non retenu, conservé comme référence pour un futur
-> jeu à tours en web).
->
-> Périmètre de la **version 1** : jeu sur PC Windows, multijoueur **sur le réseau local
-> de la maison**, serveur sur un Raspberry Pi. L'architecture est conçue pour qu'un
-> passage ultérieur à un serveur distant (VPS) ne demande pas de refonte (§12).
+- **Statut :** Référence (cible validée ; les décisions du §5 sont approuvées)
+- **Domaine :** Architecture
+- **Dernière vérification :** 2026-12-12
+- **Documents associés :** `architecture/overview.md` (organisation du code), `architecture/engine.md` (contrat du moteur), `architecture/cheat_mode.md`, `development/roadmap.md` (étapes et périmètre), `development/status.md` (sujets de protocole à trancher)
+- **Principe directeur :** faire évoluer l'existant sans réécrire le moteur ni dégrader le mode solo.
 
-## 1. Objectif et périmètre
+Ce document est la référence unique pour la répartition des responsabilités entre client, moteur, serveur de parties et serveur de comptes. Il remplace l'ancienne cible « serveur embarqué + Raspberry Pi », conservée dans `archive/client_server_v1.md`.
 
-La Bataille des Tours devient une **application Windows diffusée à des amis**, qui joue soit seule contre l'IA, soit à deux sur le réseau local.
+## 1. Synthèse de la cible
 
-- Le **serveur** fait autorité : il héberge le moteur, fait avancer les parties et valide chaque action.
-- Le **client** (Pygame) affiche, capte les entrées et ne décide d'aucune règle.
-- Une partie oppose **1 ou 2 joueurs humains**. Un joueur peut toujours jouer seul contre l'IA ; l'IA occupe alors le camp laissé libre.
-- **Solo** : le client lance lui-même un serveur local, de façon invisible.
-- **Multijoueur** : le client se connecte au serveur du Raspberry Pi sur le LAN.
-- Le protocole ne dépend pas de Pygame : un autre client reste possible plus tard.
+AieMaTour doit conserver un moteur de jeu indépendant de l'interface graphique et du transport réseau. Le même moteur doit pouvoir être utilisé en solo local, dans une partie hébergée par un joueur ou sur un serveur dédié.
 
-Hors périmètre de la v1 : accès depuis Internet, TLS, comptes et mots de passe, matchmaking public, classement, mobile, spectateurs.
+La cible distingue quatre responsabilités :
 
-## 2. Principes directeurs
+1. **Client de jeu** : interface, contrôles, rendu et présentation de l'état.
+2. **Moteur de simulation** : règles, état d'une partie et résolution des actions.
+3. **Serveur de parties** : connexions, salons, sessions, autorité de simulation et diffusion des états.
+4. **Serveur de comptes** : identité, authentification, profils et statistiques persistantes.
 
-1. **Le serveur fait autorité.** Le client envoie des *intentions* ; le moteur les valide.
-2. **Un seul programme serveur**, utilisé partout : serveur embarqué du mode Solo, serveur du Pi, futur serveur distant. Seule change sa configuration.
-3. **Le moteur est pur.** Aucune dépendance à Pygame, au réseau, au disque ou à l'horloge système. Il avance par pas fixes et reste reproductible avec une graine.
-4. **Deux camps symétriques.** Le moteur ne connaît plus « joueur » et « ennemi », mais deux camps identiques. Qui les pilote (humain, IA) est extérieur au moteur.
-5. **Le protocole est un contrat versionné.** Client et serveur négocient une version au handshake ; un client trop ancien est refusé avec un message clair.
-6. **Le client ne voit que ce qui le concerne** (énergie, main), via une sérialisation par camp.
-7. **Le serveur ne fait pas confiance au client**, même sur le LAN : forme des messages vérifiée, taille bornée, accès contrôlé par jeton. Cela garde le code correct le jour où le serveur sera exposé.
-8. **Préparer sans construire.** Les points d'accroche des évolutions (TLS, comptes) sont dans le protocole et la configuration dès la v1 ; leur implémentation attend.
+Le serveur de comptes est indépendant et facultatif pour les parties qui n'en ont pas besoin. Le mode solo doit continuer à fonctionner sans réseau, sans serveur et sans compte.
 
-## 3. Modes d'utilisation
+### 1.1 Schéma logique
 
 ```text
-                         ┌──────────────────────────────┐
- PC du joueur            │  Client Pygame               │
-                         │                              │
- « Solo »  ─────────────►│  démarre un serveur embarqué │
-                         │  127.0.0.1, sans réseau LAN  │
-                         └──────────────────────────────┘
+                       +-------------------------+
+                       |     Serveur de comptes  |
+                       | Auth / profils / stats  |
+                       +------------^------------+
+                                    |
+                       vérification | résultats validés
+                                    |
++----------------+       +----------+-----------+       +----------------+
+| Client A       |<----->| Serveur de parties   |<----->| Client B       |
+| Pygame         |       | salons / sessions    |       | Pygame         |
+| contrôles      |       | simulation autoritaire|      | contrôles      |
+| rendu          |       | snapshots / réseau   |       | rendu          |
++----------------+       +----------------------+       +----------------+
 
-                         ┌──────────────────────────────┐        ┌─────────────────┐
- « Multijoueur » ───────►│  Client Pygame               │◄──────►│  Raspberry Pi   │
-                         │  adresse du serveur (réglage)│  LAN   │  python -m      │
-                         └──────────────────────────────┘        │  server         │
-                                                                 └─────────────────┘
+Mode solo :
+Client Pygame -> adaptateur local -> GestionnaireParties -> moteur
 ```
 
-| Mode du menu | Serveur utilisé | Écoute sur | Identité |
-| --- | --- | --- | --- |
-| **Solo contre l'IA** | embarqué, lancé et arrêté par le client | `127.0.0.1` | pseudo local |
-| **Multijoueur** | serveur du Raspberry Pi | réseau local | pseudo |
+Le schéma représente les responsabilités logiques. En mode « hébergé par un joueur », le serveur de parties tourne sur la machine de l'hôte. En mode dédié, il tourne dans un processus indépendant.
 
-Les deux chemins sont indépendants : un joueur qui quitte une partie multijoueur peut immédiatement lancer une partie Solo, sans aucune manipulation (son serveur embarqué démarre à la demande).
+## 2. Architecture cible détaillée
 
-Menu cible :
+### 2.1 Client
+
+Le client ne possède pas l'autorité sur une partie réseau. Il collecte les entrées, les transforme en commandes, les transmet au serveur et affiche l'état reçu.
+
+Il conserve deux modes d'accès au jeu derrière une interface commune :
+
+- **Partie locale** : appels directs au gestionnaire local, pour le solo contre l'IA.
+- **Partie réseau** : échanges avec le serveur de parties via le protocole de communication.
+
+Une abstraction de type `PartieClient` doit éviter que l'interface Pygame connaisse les détails du transport :
+
+```python
+class PartieClient:
+    def envoyer_action(self, action):
+        ...
+
+    def obtenir_etat(self):
+        ...
+```
+
+Les implémentations locales et réseau doivent exposer un contrat cohérent. Le client ne doit pas appeler directement les méthodes internes du moteur lorsqu'il joue en réseau.
+
+Le client reste responsable de l'affichage, des contrôles, de la résolution des coordonnées et des retours visuels. Il ne décide pas du résultat officiel d'une action ou d'un match réseau.
+
+### 2.2 Moteur de simulation
+
+Le moteur reste indépendant de Pygame, de Tkinter, du serveur de comptes et du transport réseau.
+
+Il conserve notamment :
+
+- `Partie` et les règles métier ;
+- la validation et l'application des placements ;
+- les camps `Camp.A` et `Camp.B` ;
+- l'IA et ses paramètres ;
+- la simulation à pas fixe de 20 Hz ;
+- les états terminaux et le vainqueur ;
+- la graine aléatoire et les identifiants nécessaires à la simulation.
+
+Le moteur ne doit pas connaître les sockets, les jetons d'authentification, les salons ou les widgets graphiques.
+
+La simulation demeure pilotée par son appelant. Le serveur de parties est responsable de l'horloge de simulation dans les parties hébergées (voir `server/simulation_loop.md`).
+
+### 2.3 Serveur de parties
+
+Le serveur de parties est l'autorité d'une partie réseau. Il regroupe deux domaines distincts.
+
+**Gestion des salons** (`server/lobby_manager.md`) :
+
+- création et fermeture des salons ;
+- entrée et sortie des joueurs ;
+- état du salon et transitions ;
+- présence, disponibilité et préparation des participants ;
+- lancement d'une partie lorsque les conditions sont réunies.
+
+**Gestion des parties** (`server/game_manager.md`) :
+
+- création et destruction des sessions ;
+- association des joueurs aux camps ;
+- réception et validation des commandes ;
+- exécution des ticks ;
+- production et diffusion des snapshots ;
+- gestion des déconnexions, reconnexions et abandons ;
+- détermination du résultat final.
+
+Le salon et la partie ne sont pas le même objet et n'ont pas le même cycle de vie. Un salon peut exister avant la création de la partie. La partie est créée à partir d'un salon lorsque les conditions de démarrage sont remplies.
+
+### 2.4 Modèle de joueurs et de sessions
+
+Le modèle actuel de session, construit autour d'un propriétaire unique, doit évoluer pour le duel.
+
+Cible conceptuelle :
+
+```python
+@dataclass
+class JoueurPartie:
+    joueur_id: str | None
+    camp: Camp
+    token_reconnexion: str
+    connecte: bool = True
+
+@dataclass
+class SessionPartie:
+    partie_id: str
+    partie: Partie
+    joueurs: dict[Camp, JoueurPartie]
+    cheat_mode: bool = False
+```
+
+Ce modèle est illustratif : il devra être adapté aux conventions et aux modèles déjà présents dans le dépôt.
+
+Chaque joueur possède une identité de session distincte, un camp et un état de connexion indépendant. Le serveur vérifie à chaque commande que le jeton de session autorise bien l'action pour le camp concerné.
+
+Il faut distinguer :
+
+- l'identité de compte, si le joueur est authentifié ;
+- le jeton de connexion ou de session ;
+- le jeton de reconnexion propre à une partie ;
+- le secret serveur utilisé pour les opérations de serveur à serveur.
+
+Ces identifiants ont des usages et des durées de vie différents. Ils ne sont pas interchangeables.
+
+### 2.5 Réseau et protocole
+
+Le transport cible peut être un serveur WebSocket. Le protocole applicatif JSON versionné déjà présent doit être la référence des échanges (`protocol/specification.md`, `protocol/decisions.md`).
+
+Les principes à préserver sont :
+
+- enveloppe commune `type` / `payload` ;
+- validation stricte des messages avec les modèles Pydantic ;
+- numéro de séquence `seq` dans le sens serveur vers client, selon la décision de protocole ;
+- distinction entre connexion, session joueur, salon et partie ;
+- messages d'erreur définis pour les messages invalides et les actions refusées ;
+- snapshots et mécanisme de resynchronisation ;
+- compatibilité de version explicitement vérifiée.
+
+La fréquence de simulation reste de 20 Hz (`DT = 0,05 s`). La fréquence d'émission des snapshots est un paramètre distinct à mesurer et à configurer ; elle n'est pas obligatoirement identique à la fréquence de simulation. Une première version peut tester une émission de 10 à 20 snapshots par seconde.
+
+Les commandes reçues doivent être validées puis appliquées selon une règle de séquencement déterministe, au rythme de la simulation. Les clients ne font pas avancer la simulation réseau.
+
+### 2.6 Modes d'hébergement
+
+La même implémentation du serveur de parties doit pouvoir fonctionner selon plusieurs modes.
+
+| Mode | Exécution de la simulation | Compte requis |
+|---|---|---|
+| Solo contre IA | Dans le processus local du client | Non |
+| Duel LAN hébergé | Sur la machine du joueur hôte | Non, mode invité possible |
+| Serveur dédié ouvert | Sur le processus serveur | Selon la politique du serveur |
+| Serveur dédié authentifié / classé | Sur le processus serveur | Oui, si le serveur l'exige |
+
+La première cible multijoueur est le LAN, avec un duel hébergé par le PC d'un joueur. Elle ne nécessite ni VPS ni redirection de port sur la box lorsque les deux joueurs sont sur le même réseau local. Le pare-feu de la machine hôte doit néanmoins autoriser les connexions entrantes sur le port choisi.
+
+Le serveur doit rester exécutable seul (`python -m aiematour.server`) : un serveur dédié, par exemple sur un Raspberry Pi (`evolution/deployment.md`), est alors un autre déploiement du même programme, sans changement d'architecture.
+
+L'hébergement Internet, la traversée NAT, les relais et le déploiement public sont hors périmètre de la première version LAN.
+
+### 2.7 Serveur de comptes
+
+Le serveur de comptes est un service indépendant, fondé sur des requêtes HTTP/REST et une base persistante (SQLite peut convenir au démarrage).
+
+Responsabilités :
+
+- inscription et connexion ;
+- stockage des mots de passe sous forme de hash adapté ;
+- émission et validation des jetons de compte ;
+- consultation des profils ;
+- stockage des statistiques et de l'historique ;
+- mise à jour des résultats transmis par un serveur de parties autorisé.
+
+Le serveur de comptes n'exécute pas la simulation. Le serveur de parties ne stocke pas la source de vérité des comptes.
+
+Pour la V1 LAN, un jeton opaque aléatoire stocké côté serveur est suffisant. Un JWT n'est pas une exigence de la cible initiale.
+
+Les routes et leur contrat précis restent à spécifier. Le minimum envisagé est : connexion/inscription, consultation du profil, vérification de jeton et transmission des résultats.
+
+### 2.8 Résultats et statistiques
+
+Un client ne peut jamais déclarer lui-même une victoire officielle.
+
+Seul le serveur qui a exécuté la simulation peut transmettre le résultat du match au serveur de comptes, avec une authentification serveur à serveur.
+
+Le rapport doit inclure un identifiant unique de match afin de rendre l'enregistrement idempotent et d'éviter les doubles comptages lors d'une nouvelle tentative d'envoi.
+
+Politique cible :
+
+- solo local : résultat local, non vérifié par le service de comptes ;
+- duel invité ou serveur non classé : pas de statistiques officielles, sauf politique explicite ;
+- partie classée authentifiée : résultat transmis par le serveur de parties ;
+- partie en mode triche : jamais intégrée aux statistiques classées.
+
+La politique de conservation éventuelle des statistiques personnelles de parties solo reste une décision produit à prendre ; elle ne doit pas être présentée comme un résultat vérifié par un serveur.
+
+### 2.9 Mode triche
+
+Le mode triche est décrit dans `architecture/cheat_mode.md`. Principe : le serveur de parties est l'autorité qui décide si le mode est autorisé ; un client ne s'accorde jamais un privilège lui-même, et aucun secret partagé n'est embarqué dans le client.
+
+### 2.10 Interface graphique et portage Android
+
+Le jeu utilise actuellement Tkinter pour le menu et Pygame pour la partie. La cible proposée est une interface Pygame unifiée, afin de réduire le nombre de technologies graphiques et de faciliter l'adaptation des interactions tactiles.
+
+Cette évolution implique une réécriture des écrans et composants Tkinter ; elle ne se limite pas à changer le point d'entrée.
+
+Il faut préserver autant que possible :
+
+- le gestionnaire de ressources ;
+- les adaptateurs de ressources lorsque leur abstraction reste utile ;
+- les thèmes et leurs rôles visuels ;
+- la séparation entre règles métier et présentation.
+
+Le portage Android est un objectif à valider par un prototype technique. L'utilisation de Pygame ne garantit pas à elle seule la compatibilité Android. Il faudra vérifier la chaîne de compilation, les dépendances, les ressources, les événements tactiles, le cycle de vie de l'application et les contraintes réseau de la plateforme (`evolution/android_deployment.md`).
+
+### 2.11 Configuration
+
+Le projet utilise déjà des fichiers YAML. La cible est de conserver ce format plutôt que d'introduire TOML uniquement pour les nouvelles fonctionnalités.
+
+Organisation indicative :
 
 ```text
-Jouer
-├── Solo contre l'IA            → serveur embarqué
-└── Multijoueur                 → serveur du Raspberry Pi
-    ├── Créer une partie        (contre un ami ou contre l'IA)
-    ├── Rejoindre une partie    (liste des salons ouverts)
-    └── Connexion : état et adresse du serveur
-Réglages                        → adresse du serveur, pseudo, résolution, volume, touches
-Quitter
+config/
+    config_app.yaml
+    config_user.yaml
+    config_server.yaml
 ```
 
-## 4. Structure du dépôt
+Les secrets ne doivent pas être placés dans une configuration distribuée avec le client. Ils doivent être fournis au processus serveur par un mécanisme local adapté (variables d'environnement ou fichier privé non versionné).
 
-```text
-AieMaTour/
-├── src/
-│   ├── commun/                  # partagé client + serveur
-│   │   ├── protocole.py         # version, types de messages, constantes
-│   │   ├── messages.py          # modèles pydantic des messages
-│   │   └── donnees/             # personnages, niveaux (données pures)
-│   │
-│   ├── server/
-│   │   ├── moteur/              # règles, camps, simulation (aucune dépendance réseau)
-│   │   │   ├── regles.py
-│   │   │   ├── partie.py
-│   │   │   ├── camp.py
-│   │   │   └── personnages.py
-│   │   ├── ia.py                # contrôleur IA
-│   │   ├── game_manager.py      # salons, parties, accès
-│   │   ├── game_loop.py         # pas fixe 20 Hz
-│   │   ├── serializer.py        # état -> message, par camp
-│   │   ├── deserializer.py      # message -> action typée
-│   │   ├── identite.py          # pseudo, jeton de session (comptes plus tard)
-│   │   ├── reseau.py            # transport WebSocket, sessions, limites de débit
-│   │   ├── config.py            # lecture de serveur.yaml
-│   │   ├── embarque.py          # démarrer_local() / arreter_local() pour le client
-│   │   └── __main__.py          # python -m server
-│   │
-│   └── client/
-│       ├── menu.py              # menus, salons, choix du mode
-│       ├── reglages.py          # configuration locale (adresse, pseudo, affichage)
-│       ├── reseau.py            # connexion, reconnexion, files de messages
-│       ├── etat_client.py       # derniers snapshots + interpolation
-│       ├── affichage.py         # rendu Pygame
-│       ├── controles.py         # entrées -> intentions
-│       ├── resolution.py
-│       └── __main__.py
-│
-├── config/
-│   ├── serveur.yaml             # adresse d'écoute, port, limites
-│   └── client.yaml              # adresse du serveur, pseudo, affichage
-├── deploiement/
-│   ├── aiematour-serveur.service  # unité systemd du Raspberry Pi
-│   └── deployer.sh              # copie + redémarrage du serveur
-├── resources/                   # images, sons (client)
-├── tests/
-│   ├── server/
-│   ├── client/
-│   └── commun/
-└── docs/
-```
+## 3. Rationnels des décisions
 
-Règles de dépendance, à faire respecter par un test d'import :
+| Décision cible | Rationnel |
+|---|---|
+| Conserver le moteur indépendant de l'UI | Permet de réutiliser les règles en solo, en réseau et sur serveur dédié. |
+| Conserver le mode solo local | Évite de rendre le jeu dépendant d'un réseau, d'un serveur ou d'un compte. |
+| Introduire un adaptateur client local/réseau | Évite de dupliquer l'interface et de mélanger rendu et transport. |
+| Rendre le serveur autoritaire en duel | Empêche les clients de décider seuls des actions et du résultat. |
+| Séparer salons et parties | Le salon gère l'attente et les participants ; la partie gère la simulation. |
+| Associer un joueur à chaque camp | Permet l'identification et l'autorisation correctes des actions en 1v1. |
+| Distinguer connexion et présence en partie | Une déconnexion temporaire ne doit pas être confondue immédiatement avec un abandon. |
+| Conserver le protocole JSON versionné | Les deux extrémités partagent un contrat explicite et testable. |
+| Séparer fréquence de simulation et fréquence des snapshots | Permet d'ajuster le trafic sans changer les règles du moteur. |
+| Commencer par le LAN | Réduit les contraintes de déploiement, de sécurité Internet et de traversée NAT. |
+| Reporter le serveur de comptes | Le duel LAN invité peut être validé sans construire immédiatement l'authentification. |
+| Utiliser des jetons opaques en V1 | Suffisant pour le périmètre initial et plus simple à révoquer côté serveur. |
+| Réserver l'écriture des résultats au serveur de parties | Évite qu'un client falsifie les statistiques. |
+| Marquer les parties triche comme non classées | Empêche de mélanger des résultats obtenus avec des règles modifiées et les résultats officiels. |
+| Remplacer progressivement Tkinter par Pygame | Réduit la coexistence de deux interfaces et prépare un prototype mobile. |
+| Conserver YAML | Évite d'ajouter un second format de configuration sans bénéfice fonctionnel. |
 
-| Module | Peut importer | Ne doit jamais importer |
-| --- | --- | --- |
-| `commun` | bibliothèque standard, pydantic | `server`, `client`, pygame |
-| `server.moteur` | `commun` | pygame, réseau, identité |
-| `server` (reste) | `commun`, `server.moteur` | `client`, pygame |
-| `client` | `commun`, **`server.embarque` uniquement** | le reste de `server`, `server.moteur` |
+## 4. Risques et mesures de maîtrise
 
-L'exception `server.embarque` est le seul pont du client vers le serveur : elle sert au mode Solo. Le client ne simule rien. Ce qui lui est utile (dimensions du terrain, catalogue des personnages) vit dans `commun` ou lui est envoyé au début de la partie.
+| Risque | Conséquence possible | Mesure |
+|---|---|---|
+| Mélange client / moteur | Clients capables de contourner l'autorité serveur | Passer par l'adaptateur réseau en réseau et ne simuler que côté serveur |
+| Modèle de session à propriétaire unique | Duel fragile ou droits ambigus | Modèle explicite de participants par camp |
+| Protocole incomplet | Désaccord client/serveur et bugs difficiles à diagnostiquer | Tests de contrat avant serveur complet |
+| Reconnexion mal définie | Perte de partie ou reprise par le mauvais joueur | Jeton de reconnexion distinct et cycle de vie spécifié |
+| Secret embarqué dans le client | Mode triche ou privilèges contournables | Secrets uniquement côté serveur |
+| Résultats envoyés par le client | Statistiques falsifiables | Résultats émis par le serveur de simulation |
+| Double enregistrement d'un match | Statistiques erronées | Identifiant unique et traitement idempotent |
+| Réécriture UI trop précoce | Régression du jeu desktop | Terminer et tester le duel LAN avant le chantier UI |
+| Hypothèse de compatibilité Android non vérifiée | Effort de portage sous-estimé | Prototype Android isolé avant engagement complet |
+| Multiplication des formats de configuration | Maintenance et comportements divergents | Conserver YAML |
 
-## 5. Modèle de jeu : deux camps symétriques
+## 5. Décisions validées
 
-### 5.1 Camps
+Les choix suivants sont validés et constituent les décisions de référence pour la suite du développement :
 
-Le moteur manipule deux camps identifiés par une énumération neutre (`Camp.A`, `Camp.B`), sans notion « joueur / ennemi ».
+- [x] Le premier multijoueur livré est bien un duel 1 contre 1 sur LAN, hébergé par le PC d'un joueur.
+- [x] Le mode solo reste autonome et sans serveur.
+- [x] Le serveur de parties est l'autorité de toute partie réseau.
+- [x] Le salon est un objet distinct de la partie.
+- [x] Chaque joueur possède son propre jeton de session/reconnexion.
+- [x] Le protocole JSON V1.0 existant est la base à compléter, pas à remplacer sans décision.
+- [x] Le serveur de comptes est reporté après validation du duel LAN.
+- [x] Les parties triche sont non classées.
+- [x] YAML reste le format de configuration.
+- [x] Le remplacement de Tkinter par Pygame intervient après stabilisation du duel LAN.
+- [x] Android commence par un prototype technique, sans présumer de la compatibilité complète.
 
-Chaque camp possède :
+## 6. Conclusion
 
-- ses tours, son énergie, sa zone de pose (moitié basse ou haute du terrain) ;
-- ses paramètres d'équilibrage (`ParametresCamp`) : PV de tour, dégâts de tour, multiplicateurs de PV, d'attaque et de vitesse, énergie de départ et régénération.
+La cible recommandée est une architecture dans laquelle le moteur reste indépendant, le client peut fonctionner en local ou à travers le réseau, et le serveur de parties devient l'autorité des duels. Les salons gèrent l'attente et les participants ; les sessions gèrent les joueurs et la simulation ; le serveur de comptes apporte ensuite l'identité et les statistiques sans intervenir dans le moteur.
 
-Aujourd'hui `Regles` contient des champs suffixés `_joueur` / `_ennemi` (`pv_tour_joueur`, `multiplicateur_attaque_ennemi`, `pause_ennemi`, etc.). Ils sont remplacés par deux instances de `ParametresCamp`. Un niveau (profil de difficulté) devient : des paramètres **par camp**, plus des paramètres communs (terrain, matrice des forces et faiblesses).
+La trajectoire la moins risquée consiste à consolider le modèle de session, figer le protocole, livrer le duel LAN, puis seulement unifier l'interface, ajouter les comptes et prototyper Android.
 
-La difficulté contre l'IA s'exprime en paramètres donnés au camp piloté par l'IA et en réglages du contrôleur IA, jamais par des règles spéciales dans le moteur.
+Les décisions structurantes de cette cible sont validées. Les détails de protocole et de cycle de vie encore ouverts (`development/status.md`) doivent être spécifiés et testés avant de considérer la V1 réseau comme figée.
 
-### 5.2 Symétrie spatiale
+## 7. Compléments pour le client et le serveur
 
-Le terrain est exprimé dans un repère **absolu** (le camp A en bas, le camp B en haut).
+Points repris de l'ancienne cible (`archive/client_server_v1.md` §7.4, §8.4 et §9) et compatibles avec la cible actuelle. Ils ne figurent dans aucun autre document de référence.
 
-- La validation d'une pose dépend du camp demandeur (zone basse pour A, haute pour B).
-- Le **client du camp B affiche le terrain retourné** (rotation de 180°) pour que chaque joueur se voie en bas. Cette conversion appartient au client (`resolution.py`) : ni le   moteur ni le protocole ne la connaissent. Les coordonnées envoyées au serveur sont reconverties en repère absolu avant l'envoi.
+### 7.1 Client réseau : interpolation
 
-### 5.3 Contrôleurs
+Le client conserve les **deux derniers snapshots** et affiche l'état à un instant légèrement passé (par exemple un snapshot de retard), interpolé linéairement. Le rendu tourne à 60 fps indépendamment des 20 Hz du serveur. Un tir ou un événement ponctuel n'est affiché qu'une fois, grâce au numéro de pas (`tick`). Les entités ont des identifiants stables (déjà en place pour les tours et les soldats), nécessaires à l'interpolation.
 
-Un **contrôleur** décide des actions d'un camp.
+### 7.2 Client réseau : ne jamais bloquer l'affichage
 
-| Contrôleur | Source des actions |
-| --- | --- |
-| `Humain` | messages reçus d'un client connecté |
-| `IA` | `ia.py`, appelée à chaque pas par la boucle |
+- La boucle Pygame ne doit **jamais bloquer** sur le réseau : un thread réseau échange avec la boucle par des files, consommées à chaque image.
+- Le client affiche un état de connexion (connecté, reconnexion, serveur injoignable) et un message clair quand le serveur est injoignable ou que la version est refusée.
+- Une pose peut être refusée par le serveur : le client affiche le motif reçu. Un aperçu visuel de la pose reste possible sans prédiction d'état.
+- Aucune règle n'est dupliquée dans le client. Le coût d'un personnage est affiché d'après le catalogue reçu du serveur.
 
-Le moteur reçoit des actions `(camp, personnage, x, y)` et les valide. L'IA n'a aucun privilège : elle passe par la même validation (énergie, zone de pose) que l'humain.
-
-### 5.4 Modes de partie
-
-Une partie est décrite par une `ConfigurationPartie` :
-
-| Mode | Camp A | Camp B | Cas d'usage |
-| --- | --- | --- | --- |
-| `SOLO_IA` | humain | IA | un joueur contre l'ordinateur (Solo, ou salon contre l'IA) |
-| `DUEL` | humain | humain | deux joueurs sur le LAN |
-| `IA_CONTRE_IA` | IA | IA | tests et simulations d'équilibrage (non exposé aux joueurs) |
-
-Autres paramètres : niveau de difficulté (si une IA est présente), graine. Le créateur d'un salon `DUEL` attend qu'un second joueur le rejoigne ; il peut convertir son salon en `SOLO_IA` tant que la partie n'a pas démarré.
-
-### 5.5 Cycle de vie d'une partie
-
-```text
-CREEE ──► EN_ATTENTE ──► EN_COURS ──► TERMINEE
-              │              │
-              └─ ANNULEE ◄───┘ (abandon, délai dépassé)
-```
-
-- `EN_ATTENTE` : un seul humain présent, partie non démarrée (mode `DUEL`).
-- `EN_COURS` : la boucle fait avancer la partie.
-- `TERMINEE` : victoire d'un camp, ou égalité (destruction simultanée des dernières   tours). Le résultat reste disponible quelques instants pour les clients, puis la   partie est nettoyée.
-- Un joueur déconnecté pendant une partie en cours dispose d'un délai de grâce pour se reconnecter (§8.2). Passé ce délai, il perd par abandon.
-
-## 6. Boucle de simulation : pas fixe à 20 Hz
-
-- Durée d'un pas : `DT = 1/20 s = 0,05 s`, **constante du moteur**, et non plus un paramètre variable.
-- La boucle utilise une horloge monotone et un **accumulateur** :
-
-  ```text
-  accumulateur += temps_ecoule (plafonné à MAX_RATTRAPAGE)
-  tant que accumulateur >= DT :
-      pour chaque partie active : appliquer les actions en attente, puis avancer(DT)
-      accumulateur -= DT
-  diffuser un snapshot (à chaque pas, ou un pas sur deux)
-  ```
-
-- `MAX_RATTRAPAGE` (par exemple 0,25 s) empêche la spirale de rattrapage après un blocage du serveur : on ralentit plutôt que de simuler plusieurs secondes d'un coup. Cela compte sur un Raspberry Pi, dont la charge peut varier.
-- Les actions reçues entre deux pas sont mises en file par partie et appliquées **au début du pas suivant**, dans l'ordre d'arrivée.
-- Un compteur de pas (`tick`) est incrémenté à chaque pas et inclus dans chaque snapshot.
-  Les durées du moteur (énergie, attente d'IA, tirs) sont exprimées en pas ou en multiples de `DT`.
-- **Reproductibilité** : à graine égale et suite d'actions `(tick, camp, action)` égale, la partie évolue de façon identique. Ce point est testé (§11).
-
-Une tâche `asyncio` suffit pour cette charge ; la simulation reste dans la boucle principale, sans thread séparé, sauf si la mesure sur le Pi montre un besoin.
-
-## 7. Réseau
-
-### 7.1 Transport
-
-- **WebSocket** (bibliothèque `websockets`, `asyncio`), sur TCP.
-- En v1, connexion **non chiffrée** (`ws://`), acceptable sur le réseau domestique.
-  Le client déduit le schéma de l'adresse saisie : `ws://…` ou `wss://…`. Le support de `wss://` est donc prévu dans le code client dès la v1, même s'il n'est pas utilisé.
-- Messages **JSON** (lisibles, validés par pydantic). Un passage à MessagePack pourra se décider plus tard sans changer les modèles.
-- Un client = une connexion. Le serveur associe la connexion à un pseudo, puis à un salon.
-
-### 7.2 Messages
-
-Chaque message porte un champ `type` et est validé par un modèle pydantic (`commun/messages.py`) avant tout traitement. Liste de travail :
-
-Client → serveur :
-
-| Type | Contenu | Rôle |
-| --- | --- | --- |
-| `bonjour` | version du protocole, version du client | handshake |
-| `connexion` | pseudo, jeton de reprise (optionnel) | identification |
-| `lister_salons` | | demande la liste des salons ouverts |
-| `creer_salon` | mode, difficulté | crée un salon |
-| `rejoindre_salon` | identifiant du salon | rejoint un salon `DUEL` |
-| `quitter_salon` | | quitte avant le départ |
-| `pret` | | prêt à démarrer |
-| `poser` | personnage, x, y (repère absolu) | intention de poser un soldat |
-| `abandonner` | | abandonne la partie en cours |
-| `ping` | horodatage client | mesure de latence |
-
-Serveur → client :
-
-| Type | Contenu | Rôle |
-| --- | --- | --- |
-| `bienvenue` | version serveur, version acceptée | réponse au handshake |
-| `refus` | code, message | version refusée, pseudo pris, salon plein... |
-| `connecte` | profil, jeton de reprise | identification réussie |
-| `salons` | liste des salons ouverts | réponse à `lister_salons` |
-| `salon` | état du salon (mode, joueurs, prêts) | mise à jour de salon |
-| `debut_partie` | camp attribué, terrain, catalogue, graine | départ de partie |
-| `snapshot` | tick, état de la partie pour ce camp | état courant |
-| `resultat_pose` | accepté ou refusé, motif | retour sur une intention |
-| `fin_partie` | vainqueur ou égalité, statistiques | fin |
-| `pong` | horodatage client | latence |
-
-`resultat_pose` reprend `ResultatAction` du moteur : le client sait pourquoi une pose a
-été refusée (énergie insuffisante, hors zone).
-
-Le message `connexion` contient déjà un champ de jeton : en v1 il sert à reprendre une
-partie après coupure ; avec des comptes, il portera l'authentification (§12).
-
-### 7.3 Snapshots
-
-- **Instantané complet**, 10 à 20 fois par seconde (à régler en essais sur le Pi). Les deltas ne seront étudiés que si la bande passante pose problème.
-- La sérialisation prend un paramètre `pour_camp` : chaque joueur reçoit **son** énergie, pas celle de l'adversaire. Les positions et PV des soldats et des tours sont communs (pas de brouillard de guerre).
-- Les entités ont des identifiants stables (déjà en place : `id` des tours et soldats) pour permettre l'interpolation côté client.
-- Tout champ numérique envoyé est fini (le `deserializer` rejette déjà `NaN` et `inf` entrants ; le `serializer` doit offrir la même garantie en sortie).
-
-### 7.4 Client : interpolation
-
-Le client conserve les **deux derniers snapshots** et affiche l'état à un instant légèrement passé (par exemple un snapshot de retard), interpolé linéairement. Le rendu tourne à 60 fps indépendamment des 20 Hz du serveur. Un tir ou un événement ponctuel n'est affiché qu'une fois, grâce au numéro de pas.
-
-## 8. Serveur
-
-### 8.1 `game_manager`
-
-Évolution du module actuel (déjà : plusieurs parties isolées, `owner_token`, idempotence) :
-
-- gère des **salons** et des **parties** ;
-- associe chaque camp à un contrôleur et, pour un humain, à un jeton de joueur ;
-- vérifie qu'un client n'agit que sur **son** camp de **sa** partie ;
-- nettoie les parties terminées, abandonnées ou inactives (délai d'inactivité) ;
-- plafonne le nombre de parties simultanées.
-
-- associer chaque camp à un contrôleur ;
-- associer chaque joueur humain à son propre jeton ;
-- suivre séparément la connexion et la dernière activité de chaque joueur ;
-- gérer les reconnexions indépendamment ;
-- déclarer forfait le camp humain dont le délai expire ;
-- attribuer immédiatement la victoire au camp adverse en cas d'abandon volontaire.
-
-### 8.2 Identité, déconnexion et reconnexion
-
-**Identité (v1).**
-
-- Le joueur choisit un **pseudo** (réglage du client). Le serveur refuse un pseudo déjà connecté.
-- À la connexion, le serveur remet un **jeton de reprise** aléatoire. Il n'y a ni mot de passe ni stockage durable en v1.
-
-**Reconnexion.**
-
-- Une connexion perdue **ne détruit pas la partie** : le camp reste réservé pendant un délai de grâce (par exemple 60 s).
-- À la reconnexion avec un jeton valide, le client reçoit `debut_partie`, puis le snapshot courant, et reprend la partie.
-- Pendant l'absence, la partie continue (le camp ne pose rien). Une pause à deux joueurs pourra être étudiée plus tard.
-
-### 8.3 Serveur embarqué (mode Solo)
-
-`server.embarque` expose deux fonctions : démarrer un serveur sur `127.0.0.1` (port libre choisi par le système, ou transport en mémoire) et l'arrêter. Le client :
-
-1. appelle `demarrer_local()` quand le joueur choisit Solo ;
-2. se connecte à l'adresse obtenue, avec le même code réseau que pour le Pi ;
-3. appelle `arreter_local()` au retour au menu ou à la fermeture.
-
-Le serveur embarqué n'écoute **jamais** sur le réseau local : aucune boîte de dialogue du pare-feu Windows, aucun risque d'accès par un tiers. Il tourne dans un processus ou un thread séparé de la boucle Pygame, pour que la simulation ne ralentisse pas l'affichage.
-
-### 8.4 Sécurité de base
+### 7.3 Sécurité de base du serveur
 
 - Taille maximale d'un message et limite de débit par connexion (par exemple 20 messages par seconde, déconnexion en cas d'abus répété).
 - Aucune confiance dans les coordonnées ou les noms de personnage reçus : validation par le `deserializer`, puis par le moteur.
-- Le serveur du Pi n'est **pas exposé à Internet** : aucune redirection de port sur la box. Il n'écoute que sur le réseau local.
+- Un serveur LAN n'est pas exposé à Internet : aucune redirection de port sur la box.
 - Journaux sans jeton.
 - Le serveur ne charge ni ne désérialise jamais d'objets Python reçus (pas de `pickle`).
-
-### 8.5 Configuration (`serveur.yaml`)
-
-```yaml
-ecoute:
-  adresse: 0.0.0.0        # 127.0.0.1 pour le serveur embarqué
-  port: 8765
-limites:
-  parties_max: 4
-  messages_par_seconde: 20
-  delai_reconnexion_s: 60
-identite:
-  mode: pseudo            # « comptes » plus tard
-protocole:
-  version_min_client: 1
-```
-
-## 9. Client Pygame
-
-| Module | Responsabilité |
-| --- | --- |
-| `menu.py` | menus : Solo, Multijoueur, liste des salons, état de la connexion |
-| `reglages.py` | adresse du serveur, pseudo, résolution, plein écran, volume, touches |
-| `reseau.py` | connexion WebSocket dans un thread dédié, files de messages, reconnexion |
-| `etat_client.py` | derniers snapshots, interpolation, temps de référence |
-| `affichage.py` | rendu : terrain retourné pour le camp B, entités, panneau d'énergie, écran de fin |
-| `controles.py` | entrées → intentions `poser` (le client ne décrémente jamais l'énergie lui-même) |
-| `resolution.py` | conversion fenêtre ↔ repère logique, y compris l'inversion du camp B |
-
-Points d'attention :
-
-- La boucle Pygame ne doit **jamais bloquer** sur le réseau : le thread réseau échange avec la boucle par des files, consommées à chaque image.
-- Le client affiche un état de connexion (connecté, reconnexion, serveur injoignable) et un message clair quand le Pi est éteint ou que la version est refusée.
-- Une pose peut être refusée par le serveur : le client affiche le motif reçu dans `resultat_pose`. Un aperçu visuel de la pose reste possible sans prédiction d'état.
-- Aucune règle n'est dupliquée dans le client. Le coût d'un personnage est affiché d'après le catalogue reçu du serveur.
-
-## 10. Déploiement
-
-### 10.1 Raspberry Pi (multijoueur sur le LAN)
-
-- Raspberry Pi 4 ou 5, **en filaire**, avec SSD ou carte SD de qualité (les écritures de journaux usent les cartes). Adresse IP fixe (réservation DHCP dans la box) et nom réseau stable (par exemple `aiematour.local`).
-- Python (version cible du projet) dans un environnement virtuel, le paquet installé.
-- Service `systemd` dédié, avec un utilisateur sans droits particuliers :
-
-  ```ini
-  [Unit]
-  Description=Serveur AieMaTour
-  After=network-online.target
-
-  [Service]
-  User=aiematour
-  WorkingDirectory=/opt/aiematour
-  ExecStart=/opt/aiematour/venv/bin/python -m server --config /opt/aiematour/serveur.yaml
-  Restart=always
-
-  [Install]
-  WantedBy=multi-user.target
-  ```
-
-- Un script `deploiement/deployer.sh` copie la nouvelle version, met à jour l'environnement et redémarre le service. Il est exécuté à chaque publication.
-- Aucun port n'est ouvert sur la box : le serveur n'est joignable que depuis la maison.
-
-### 10.2 Client Windows
-
-- Empaquetage avec **PyInstaller** (`--onedir` d'abord, plus simple à diagnostiquer ;
-  `--onefile` ensuite si souhaité). Le serveur embarqué est inclus dans le même exécutable.
-- Les ressources (images, sons, `client.yaml` par défaut) sont retrouvées par un chemin résolu relativement à l'exécutable.
-- **SmartScreen / antivirus** : un exécutable non signé déclenche l'avertissement « Windows a protégé votre ordinateur » et parfois des faux positifs. Pour des amis, la procédure  « Informations complémentaires » → « Exécuter quand même » suffit ; elle est décrite dans un petit guide d'installation. Aucune signature de code n'est nécessaire à ce stade.
-- **Mises à jour** : le client envoie sa version au handshake. Si elle est trop ancienne, le serveur répond `refus` avec la version attendue. Les clients doivent être à jour quand le protocole change ; l'archive de la dernière version est donnée aux amis.
-
-## 11. Stratégie de tests
-
-Les tests existants sont conservés et déplacés avec leurs modules. Ajouts attendus :
-
-| Domaine | Tests |
-| --- | --- |
-| Moteur | symétrie : à paramètres égaux, camps A et B donnent un résultat miroir ; pose refusée hors de sa zone ; victoire, défaite, égalité |
-| Reproductibilité | même graine + mêmes actions `(tick, camp, action)` → même état final |
-| Pas fixe | 1 seconde de temps réel équivaut à exactement 20 pas ; plafond de rattrapage |
-| IA | l'IA agit via les mêmes validations que l'humain ; `IA_CONTRE_IA` termine |
-| Messages | rejet des messages mal formés, hors limites, `NaN`, trop volumineux |
-| Accès | un client ne peut pas agir sur le camp de l'autre ni sur une autre partie |
-| Sérialisation | l'énergie de l'adversaire n'est jamais présente dans le snapshot d'un camp |
-| Réseau | handshake, refus de version, pseudo déjà pris, reconnexion, abandon, débit excessif (serveur de test local) |
-| Embarqué | `demarrer_local()` puis connexion puis `arreter_local()` ; deux démarrages successifs ; serveur injoignable depuis le LAN |
-| Architecture | test d'import qui garantit le tableau de dépendances du §4 |
-| Bout en bout | un client factice (sans Pygame) joue une partie complète contre le serveur |
-
-## 12. Évolutions prévues (hors v1)
-
-L'architecture est construite pour que ces évolutions ajoutent du code sans modifier le moteur ni les messages existants.
-
-| Évolution | Ce qui est déjà prêt | Ce qu'il faudra ajouter |
-| --- | --- | --- |
-| **Serveur distant (VPS)** | même programme serveur ; adresse configurable côté client | installer sur le VPS, service `systemd` |
-| **TLS (`wss://`)** | le client déduit le schéma de l'adresse | reverse proxy (Caddy) devant le serveur, nom de domaine |
-| **Comptes** | message `connexion` et jeton de session ; module `identite.py` | mot de passe haché, stockage (SQLite), invitations, limitation des tentatives |
-| **Hôte = PC d'un joueur** | le serveur est autonome et configurable | écoute sur `0.0.0.0` depuis le client, menu « Héberger » |
-| **Découverte automatique sur le LAN** | liste de salons côté serveur | annonce UDP en broadcast du serveur du Pi ou d'un hôte |
-| **Mise à jour automatique du client** | version au handshake | téléchargement et remplacement de l'exécutable |
-| **Pause et spectateurs** | états de partie explicites | messages et règles dédiés |
-
-Le passage au VPS ne change ni le moteur, ni le protocole, ni le client Pygame : il change l'adresse saisie dans les réglages et ajoute TLS et comptes côté serveur.
-
-## 13. Plan de migration
-
-Chaque étape laisse la suite de tests au vert. Le client Pygame actuel (mode local direct) reste utilisable jusqu'à l'étape 5.
-
-Indication pour git dans l'avancement: 
-- refactor: séparation client, serveur et commun
-- feat: symétrisation des deux camps
-- feat: simulation à pas fixe de 20 Hz
-- feat: file d'actions et compteur de ticks
-- test: couverture de la reproductibilité
-- feat: protocole réseau JSON
-- feat: serveur WebSocket
-
-### Étape 0 : réorganisation des dossiers
-
-- Créer `src/commun`, `src/server`, `src/client` et y déplacer les modules existants :
-  - `moteur/*`, `game_manager`, `game_loop`, `serializer`, `deserializer` → `server`
-  - `desktop/*`, `menu` → `client`
-  - `config` : séparer la configuration serveur et la configuration client.
-- Mettre à jour `pyproject.toml` (paquets, scripts `aiematour` pour le client et
-  `aiematour-serveur` pour le serveur), les imports et la documentation.
-- Ajouter le test d'architecture (§11).
-
-### Étape 1 : deux camps symétriques
-
-- Introduire `Camp`, `ParametresCamp` et la notion de contrôleur.
-- Remplacer les champs `_joueur` / `_ennemi` de `Regles` et le test `camp == "joueur"` dans `Soldat`.
-- Généraliser `valider_placement`, `poser` et l'énergie par camp.
-- Réécrire les profils de niveaux (`docs/engine/levels.md`) en paramètres par camp.
-- Déplacer la décision d'apparition de l'IA vers un contrôleur qui produit des actions pour un camp donné, soumises à la validation commune.
-- Test de non-régression : une partie à graine fixe donne le même résultat avant et après.
-- Mettre à jour `docs/engine/rules.md`, `docs/engine/levels.md`, `docs/engine/ai.md`.
-
-### Étape 2 : pas fixe 20 Hz
-
-- `DT` constant dans le moteur ; accumulateur et plafond de rattrapage dans `game_loop`.
-- File d'actions par partie, appliquées au début du pas, avec compteur de `tick`.
-- Compléter les tests de reproductibilité.
-
-### Étape 3 : protocole réseau
-
-- Écrire `commun/protocole.py` et `commun/messages.py` (version, types, modèles).
-- Étendre `serializer` (`pour_camp`, `tick`) et `deserializer` (nouveaux messages).
-- Documenter le protocole dans `docs/protocol/implementation.md`.
-
-### Étape 4 : serveur
-
-- `reseau.py` : WebSocket, handshake, pseudo et jeton, limites de débit.
-- Salons, modes `SOLO_IA` et `DUEL`, reconnexion dans `game_manager`.
-- `config.py` et `serveur.yaml` ; point d'entrée `python -m server`.
-- `embarque.py` : démarrage et arrêt d'un serveur local.
-- Client factice pour les tests de bout en bout.
-
-### Étape 5 : client réseau
-
-- `reseau.py` (thread, files, reconnexion) et `etat_client.py` (interpolation).
-- Menus Solo, Multijoueur et liste des salons ; réglages (adresse du serveur, pseudo).
-- Rendu du terrain retourné pour le camp B.
-- Le mode Solo passe par le serveur embarqué ; retrait du mode local direct de
-  `desktop/jeu.py`.
-
-### Étape 6 : empaquetage et mise en service
-
-- Spécification PyInstaller, tests sur une machine Windows « propre ».
-- Installation du serveur sur le Raspberry Pi : environnement, `systemd`, IP fixe, `deployer.sh`.
-- Guide d'installation pour les amis (SmartScreen, adresse du serveur, pseudo).
-- Essais de charge et de latence sur le LAN (réglage de la fréquence des snapshots).
-
-## 14. Décisions prises et points ouverts
-
-| Sujet | Décision |
-| --- | --- |
-| Hébergement multijoueur v1 | **Raspberry Pi** sur le LAN |
-| Mode Solo | **serveur embarqué** lancé par le client, sur `127.0.0.1` |
-| Accès Internet, TLS, comptes | **hors v1** ; points d'accroche prévus (§12) |
-| Identité | **pseudo** et jeton de reprise |
-| Pas de simulation | **20 Hz fixe** |
-| Transport | **WebSocket**, JSON |
-| Fréquence des snapshots | à mesurer sur le Pi (10 à 20 par seconde) |
-| Découverte du serveur | adresse saisie dans les réglages ; découverte automatique plus tard |
-| Pause en partie | non en v1 |
-| Spectateurs | non en v1 |
-
-## 15. Risques
-
-| Risque | Parade |
-| --- | --- |
-| La symétrie des camps casse l'équilibrage actuel | profils par camp conservés ; test de non-régression à graine fixe avant et après l'étape 1 |
-| Désynchronisation d'affichage entre les deux joueurs | interpolation avec retard fixe ; aucun état simulé côté client |
-| Latence perçue à la pose | aperçu visuel immédiat, confirmation par `resultat_pose` |
-| Le Pi éteint, planté ou injoignable | message clair côté client ; Solo reste disponible ; `Restart=always` ; SSD plutôt que carte SD |
-| Versions client et serveur désalignées | version de protocole au handshake et refus explicite |
-| Serveur embarqué qui bloque l'affichage | processus ou thread séparé ; boucle réseau non bloquante |
-| Pare-feu Windows qui bloque le client | le serveur embarqué n'écoute que sur `127.0.0.1` ; le client ne fait que des connexions sortantes |
-| Exécutable non signé bloqué par Windows | guide d'installation pour les amis |
-| Évolution vers un VPS plus coûteuse que prévu | point d'accroche déjà prévu pour TLS, comptes et adresse du serveur (§12) |
+- Tout champ numérique envoyé est fini : le `deserializer` rejette déjà `NaN` et `inf` en entrée, et le `serializer` doit offrir la même garantie en sortie.
+- Chaque joueur ne reçoit que ce qui le concerne (par exemple son énergie, pas celle de l'adversaire) : sérialisation par camp.

@@ -290,16 +290,16 @@ Le projet est en cours de migration vers une architecture client/serveur.
 | Gestionnaire de salons | À développer (conception rédigée) |
 | Client multijoueur | À développer |
 | Parties à deux joueurs sur réseau local | À développer |
-| Serveur sur Raspberry Pi | À développer |
+| Duel hébergé par un joueur (bouton « Héberger ») | À développer |
 
 L'architecture cible prévoit :
 
 - Un serveur autoritatif qui valide les actions et fait évoluer les parties.
 - Un client graphique qui envoie des intentions et affiche les états reçus.
-- Un mode Solo utilisant un serveur embarqué local.
-- Un mode multijoueur utilisant un serveur hébergé sur le réseau local, notamment sur Raspberry Pi.
+- Un mode Solo autonome, sans serveur : le client appelle directement le gestionnaire de parties local.
+- Un premier mode multijoueur : un duel sur le réseau local, hébergé par le PC d'un joueur. Un serveur dédié (par exemple sur Raspberry Pi) viendra ensuite, avec le même programme serveur.
 
-Les choix architecturaux et les étapes de migration sont détaillés dans [`docs/architecture/client_server.md`](docs/architecture/client_server.md). L'état réel du serveur est résumé dans [`docs/server/architecture.md`](docs/server/architecture.md).
+Les choix architecturaux sont détaillés dans [`docs/architecture/client_server.md`](docs/architecture/client_server.md) et les étapes dans [`docs/development/roadmap.md`](docs/development/roadmap.md). L'état réel du serveur est résumé dans [`docs/server/architecture.md`](docs/server/architecture.md).
 
 **Important :** le serveur réseau n'est pas encore opérationnel. La commande `aiematour-serveur` existe, mais `servir()` n'est pas implémentée.
 
@@ -361,7 +361,7 @@ Tous les documents se trouvent dans `docs/`, classés par thème.
 
 | Document | Contenu |
 |---|---|
-| [`architecture/client_server.md`](docs/architecture/client_server.md) | Architecture cible et plan de migration |
+| [`architecture/client_server.md`](docs/architecture/client_server.md) | Architecture cible et décisions validées |
 | [`architecture/overview.md`](docs/architecture/overview.md) | Organisation générale du code |
 | [`architecture/engine.md`](docs/architecture/engine.md) | Conception du moteur de simulation |
 

@@ -1,69 +1,56 @@
-Structure cible:
+# Organisation de la documentation
 
-docs/
-│
-├── README.md
-│
-├── architecture/
-│   ├── architecture_generale.md
-│   ├── architecture_moteur.md
-│   └── architecture_client_serveur.md
-│
-├── moteur/
-│   ├── regles.md
-│   ├── personnages.md
-│   ├── niveaux.md
-│   └── intelligence_artificielle.md
-│
-├── client/
-│   ├── affichage.md
-│   ├── interface_utilisateur.md
-│   └── deploiement.md
-│
-├── serveur/
-│   ├── architecture_serveur.md
-│   ├── gestionnaire_parties.md
-│   ├── gestionnaire_salons.md
-│   └── boucle_simulation.md
-│
-├── protocole/
-│   ├── decisions_architecture.md
-│   ├── protocole_communication.md
-│   ├── protocole_reseau.md
-│   └── websocket_asyncio.md
-│
-├── ressources/
-│   ├── architecture.md
-│   └── integration_client.md
-│
-├── tests/
-│   ├── organisation.md
-│   ├── tests_moteur.md
-│   ├── tests_serveur.md
-│   └── tests_client.md
-│
-├── developpement/
-│   ├── feuille_de_route.md
-│   └── suivi.md
-│
-└── archives/
-    ├── architecture_jeu_initiale.md
-    ├── decisions_protocole_v1.0.md
-    ├── notes_ui.md
-    └── anciennes_specifications/
+- **Statut :** Référence (à compléter en D7 : index `docs/README.md` et en-têtes de tous les documents)
+- **Domaine :** Documentation
+- **Dernière vérification :** 2026-12-12
+- **Documents associés :** `development/docs_migration.md` (migration en cours)
 
+## 1. Nommage
 
-## Entête et formalisme
+- Tout ce qui est visible est en anglais : dossiers, noms de fichiers, libellés de navigation. Le contenu reste en français jusqu'à sa traduction.
+- Noms de fichiers en `snake_case`, sans répéter le nom du dossier (le fichier est `rules.md` dans `engine/`, pas `engine_rules.md`).
+- Le code garde ses noms actuels : leur renommage est un chantier séparé.
 
-Titre du document
+## 2. Documents de référence par sujet
+
+Chaque sujet a **un seul document de référence**. Les autres documents qui en parlent le résument ou le citent, et ne le contredisent pas.
+
+| Sujet | Document de référence | Documents liés |
+|---|---|---|
+| Cible, responsabilités client / serveur / moteur, décisions validées | `architecture/client_server.md` | `architecture/overview.md` (modules), `architecture/engine.md` (contrat du moteur) |
+| Périmètre par version, ordre des étapes | `development/roadmap.md` | — |
+| Sujets de protocole encore à trancher | `development/status.md` | — |
+| Mode triche | `architecture/cheat_mode.md` | — |
+| Règles du jeu, niveaux, personnages, IA | `engine/rules.md` | `engine/levels.md`, `engine/characters.md`, `engine/ai.md` |
+| Enveloppe, messages, conventions applicatives | `protocol/specification.md` | `protocol/implementation.md` (modèles, codec, état de l'implémentation) |
+| Règles du protocole : cycle de vie, handshake, reconnexion, séquences, actions, synchronisation | `protocol/decisions.md` | `archive/protocol_decisions_v1.0.md` (principes de départ ; `decisions.md` le complète et, en cas de recouvrement, le remplace) |
+| Mise en place du serveur (découpage, transport, jetons, salons) | `server/mise_en_place_serveur.md` | `server/architecture.md` (composants et état du code) |
+| Salons | `server/lobby_manager.md` | — |
+| Sessions et parties | `server/game_manager.md` | — |
+| Horloge et ticks | `server/simulation_loop.md` | `protocol/websocket_asyncio.md` (modèle de threads : conclusion à rédiger) |
+| Cible serveur et trajectoire | `evolution/server_evolution.md` | `evolution/android_deployment.md` (prototype et stratégie de portage), `evolution/deployment.md` (serveur dédié, empaquetage Windows) |
+| Stratégie de tests | `tests/strategy.md` | `tests/engine_tests.md` (commandes et état de référence) |
+| Client et ressources | `client/display.md` | `resources/architecture.md`, `resources/resource_suivi.md` |
+
+Documents historiques, à ne pas utiliser comme référence : `archive/resources_step2.md`, `archive/tkinter.md`, `archive/client_server_v1.md`, `client/note_ui.md`.
+
+## 3. Numérotation des étapes
+
+Seule celle de `development/roadmap.md` fait foi. Les mentions « étape 4 » ou « sous-étape 4.x » dans `server/mise_en_place_serveur.md`, `server/lobby_manager.md` et `evolution/server_evolution.md` viennent de l'ancien plan de migration (`archive/client_server_v1.md` §13).
+
+## 4. Règle de mise à jour
+
+Une décision est écrite d'abord dans son document de référence, puis reflétée dans les modèles et les tests. Un écart entre une décision et le code est un défaut à corriger, pas une règle à inventer. Éviter de maintenir plusieurs descriptions concurrentes d'une même règle.
+
+## 5. En-tête des documents de référence
+
+```text
+# Titre du document
+
 - Statut : Référence / En cours / Historique
 - Domaine : Moteur / Client / Serveur / Protocole
 - Dernière vérification : AAAA-MM-JJ
-- Document associé : liens éventuels
+- Documents associés : liens éventuels
+```
 
-1 Objectif
-2 Périmètre
-3 Description
-4 État de l'implémentation
-5 Évolutions prévues
-
+Les sections recommandées sont : Objectif, Périmètre, Description, État de l'implémentation, Évolutions prévues. Ce plan s'applique aux documents de référence, pas aux archives ni aux notes de décision.

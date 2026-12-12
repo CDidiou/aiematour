@@ -528,50 +528,7 @@ Ces deux valeurs ne sont pas interchangeables.
 
 ## 10. Mode triche (`cheat_mode`)
 
-Le mode triche doit être une propriété de la session côté serveur. Le
-client ne peut pas décider seul d'activer des règles spéciales ni de
-modifier les droits de la partie.
-
-### 10.1. Politique recommandée
-
--   **Serveur dédié** : le mode triche est activé uniquement par sa
-    configuration ou par une autorisation administrative.
--   **Hôte LAN** : l'hôte peut créer explicitement une partie non
-    classée avec des règles spéciales, selon la politique du serveur.
--   **Client distant** : il ne peut pas imposer l'activation du mode
-    triche.
--   **Serveur de comptes** : une partie marquée comme non classée ne
-    contribue pas aux statistiques officielles.
-
-Le serveur vérifie les droits à chaque commande privilégiée. Il ne
-suffit pas d'avoir autorisé le mode triche au début de la partie.
-
-### 10.2. Ne pas embarquer de secret dans le client
-
-Une clé présente dans un `.env` livré avec le client n'est pas secrète :
-un utilisateur peut inspecter les fichiers et extraire cette clé.
-
-Il ne faut donc pas utiliser une `CHEAT_API_KEY` distribuée à tous les
-clients comme mécanisme de sécurité.
-
-Les autorisations doivent être contrôlées par le serveur lui-même. Dans
-une partie hébergée, l'hôte configure le serveur local ; dans une partie
-dédiée, l'administrateur configure le serveur dédié.
-
-### 10.3. Effet sur les statistiques
-
-Le serveur de parties marque la session comme non classée dès
-l'activation du mode triche.
-
-À la fin de la partie :
-
--   `cheat_mode = false` : le serveur peut transmettre le résultat si
-    toutes les autres conditions d'admissibilité sont réunies ;
--   `cheat_mode = true` : le serveur n'envoie pas le résultat aux
-    statistiques officielles.
-
-Cette décision est prise côté serveur, jamais sur la seule déclaration
-du client.
+Cette section est déplacée dans `architecture/cheat_mode.md`, qui est la référence unique.
 
 ------------------------------------------------------------------------
 

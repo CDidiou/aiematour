@@ -10,7 +10,7 @@ V1.0\
 
 Ce document consigne les décisions d'architecture retenues pour
 stabiliser le protocole de communication entre le client et le serveur
-avant le démarrage du développement serveur (étape 3 de `docs/development/todo.md`, ancienne « étape 4 »).
+avant le démarrage du développement serveur (étape 3 de `docs/development/roadmap.md`, ancienne « étape 4 »).
 
 Il sert de base à la rédaction de la spécification détaillée du
 protocole V1.0. Il ne constitue pas encore la définition exhaustive de
