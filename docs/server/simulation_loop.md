@@ -112,7 +112,7 @@ La valeur par défaut du délai sans connexion est de 10 secondes. Cette règle 
 
 ### 5.2. Ordre interne du moteur
 
-Quand la partie est encore en cours, `Partie.avancer()` réalise les phases décrites dans `architecture_moteur.md` :
+Quand la partie est encore en cours, `Partie.avancer()` réalise les phases décrites dans `architecture/engine.md` :
 
 1. régénération de l'énergie ;
 2. décisions des IA ;
@@ -238,7 +238,7 @@ L'architecture desktop suit le même principe de séparation entre temps réel e
 - dessiner l'état courant ;
 - gérer la fermeture de l'application.
 
-Le document `architecture_jeu.md` décrit `executer_boucle()` comme l'orchestrateur du temps, des événements, de la simulation et de l'affichage. Il indique également que le desktop fait avancer la simulation par `GestionnaireParties.avancer`.
+Le document `architecture/overview.md` décrit `executer_boucle()` comme l'orchestrateur du temps, des événements, de la simulation et de l'affichage. Il indique également que le desktop fait avancer la simulation par `GestionnaireParties.avancer`.
 
 Le moteur `Partie` ne doit pas dépendre de Pygame. La cadence de rendu ne doit pas être confondue avec la cadence logique de 20 Hz. L'archive source examinée pour ce document contient l'accumulateur commun et la boucle serveur ; elle ne permet pas de décrire ici chaque détail d'implémentation de la boucle Pygame.
 
@@ -326,11 +326,11 @@ Ce document identifie les tests présents dans l'archive fournie ; il ne préten
 
 ## 15. Références du projet
 
-- `docs/architecture/architecture_moteur.md` — pas fixe, accumulateur et ordre interne d'un pas.
-- `docs/architecture/architecture_jeu.md` — orchestration desktop et séparation des responsabilités.
+- `docs/architecture/engine.md` — pas fixe, accumulateur et ordre interne d'un pas.
+- `docs/architecture/overview.md` — orchestration desktop et séparation des responsabilités.
 - `src/aiematour/commun/temps.py` — implémentation de `DT`, `MAX_RATTRAPAGE` et `AccumulateurDePas`.
 - `src/aiematour/server/game_loop.py` — implémentation de `BoucleServeur`.
 - `src/aiematour/server/game_manager.py` — gestion des sessions et progression des parties.
 - `tests/commun/test_temps.py` et `tests/server/test_game_loop.py` — tests temporels et d'orchestration identifiés dans l'archive de tests.
 
-**Emplacement recommandé dans le dépôt :** `docs/serveur/boucle_simulation.md`.
+**Emplacement recommandé dans le dépôt :** `docs/server/simulation_loop.md`.

@@ -2,7 +2,7 @@
 
 -   **Version du protocole :** V1.0
 -   **Statut du contrat :** spécification applicative V1.0, à maintenir
-    avec `protocole_communication.md`
+    avec `specification.md`
 -   **Statut de l'implémentation :** modèles et adaptateurs V1.0
     présents ; intégration réseau inachevée
 -   **Transport prévu :** WebSocket
@@ -11,7 +11,7 @@
 
 Ce document décrit les mécanismes techniques du protocole AieMaTour et
 leur état dans les sources Python examinées. Il complète
-`protocole_communication.md` : ce dernier reste la référence
+`specification.md` : ce dernier reste la référence
 fonctionnelle pour les échanges et leur sémantique. Le présent document
 décrit les modèles, le codec, la validation, la sérialisation et les
 limites de l'implémentation.
@@ -143,7 +143,7 @@ création, de liste, de jonction et de sortie. Les sources examinées ne
 fournissent pas un service réseau complet qui orchestre ces opérations.
 
 Le détail fonctionnel du cycle de vie des salons reste à maintenir dans
-`protocole_communication.md` et dans les décisions d'architecture
+`specification.md` et dans les décisions d'architecture
 associées.
 
 ### 2.4. Partie
@@ -791,7 +791,7 @@ pas inclus dans l'archive de sources fournie.
     génériques (`dict[str, Any]` ou liste de dictionnaires).
 -   Les modèles imposent `version_serveur` dans `welcome` et `joueur_id`
     dans le profil de `connecte`. Les exemples de
-    `protocole_communication.md` doivent être alignés sur ces champs.
+    `specification.md` doivent être alignés sur ces champs.
 -   `Snapshot` et `Resync` attendent directement un `EtatPublic` dans
     `payload`. Les exemples qui imbriquent un second objet `etat` dans
     `payload` ne correspondent pas au modèle actuel.
@@ -841,7 +841,7 @@ opérationnelles.
 
 ### Priorité 2 -- Finaliser le contrat
 
--   Aligner les exemples de `protocole_communication.md` sur les
+-   Aligner les exemples de `specification.md` sur les
     payloads réels.
 -   Typiser les structures encore génériques lorsqu'elles sont
     stabilisées.
@@ -899,16 +899,16 @@ Les références et résultats de tests ne peuvent donc pas être certifiés
 
 ## 15. Références documentaires et cohérence
 
--   `docs/protocole/protocole_communication.md` : référence
+-   `docs/protocol/specification.md` : référence
     fonctionnelle des échanges, de leur sémantique et du cycle de
     communication.
--   `docs/protocole/protocole_reseau.md` : présent document ; détails
+-   `docs/protocol/implementation.md` : présent document ; détails
     techniques, modèles, codec et état de l'implémentation.
--   `docs/serveur/decisions_server_v2.0.md` : décisions d'architecture et de
+-   `docs/protocol/decisions.md` : décisions d'architecture et de
     cycle de vie à confronter aux modèles avant toute évolution.
--   `docs/architecture/architecture_client_serveur.md` : répartition des
+-   `docs/architecture/client_server.md` : répartition des
     responsabilités entre client, serveur et moteur.
--   `docs/architecture/architecture_jeu.md` : organisation actuelle des modules
+-   `docs/architecture/overview.md` : organisation actuelle des modules
     Python.
 
 En cas de divergence, ne pas inventer une règle pour rendre les
@@ -934,7 +934,7 @@ Les principaux constats sont :
 4.  `tick` relève de la partie ; `seq` relève de la connexion ;
     `action_id` identifie une demande.
 5.  `snapshot` transporte directement un `EtatPublic` dans son payload
-    (il n'existe pas de type `resync` : voir `decisions_server_v2.0.md`).
+    (il n'existe pas de type `resync` : voir `protocol/decisions.md`).
 6.  La taille maximale du message JSON est de 4 096 octets.
 7.  Le codec conserve des noms historiques dans ses énumérations, mais
     les modèles stricts V1.0 ne les acceptent pas.

@@ -27,9 +27,9 @@ def lire_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 async def servir(config_path: Path) -> None:
-    """Démarre le serveur et tourne jusqu'à l'arrêt (étape 3 de docs/todo/todo.md)."""
+    """Démarre le serveur et tourne jusqu'à l'arrêt (étape 3 de docs/development/todo.md)."""
     raise NotImplementedError(
-        "Serveur réseau : pas encore implémenté (étape 3 de docs/todo/todo.md)."
+        "Serveur réseau : pas encore implémenté (étape 3 de docs/development/todo.md)."
     )
 
 

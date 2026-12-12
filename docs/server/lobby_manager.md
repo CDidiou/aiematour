@@ -11,7 +11,7 @@ Sa responsabilité est distincte de celle de `GestionnaireParties` :
 
 Un salon n'est donc pas une partie. Il peut exister avant qu'une partie soit créée et conserve son propre statut après le lancement.
 
-**État du code fourni :** aucun fichier `server/gestionnaire_salons.py` ni aucune classe `GestionnaireSalons` n'apparaît dans `src.zip`. Ce document décrit donc le composant cible à réaliser à partir des documents d'architecture `docs/serveur/mise_en_place_serveur.md` et `docs/evolutions/evolution_serveurs.md`, et non une implémentation déjà disponible.
+**État du code fourni :** aucun fichier `server/gestionnaire_salons.py` ni aucune classe `GestionnaireSalons` n'apparaît dans `src.zip`. Ce document décrit donc le composant cible à réaliser à partir des documents d'architecture `docs/server/mise_en_place_serveur.md` et `docs/evolution/server_evolution.md`, et non une implémentation déjà disponible.
 
 ## 2. Position dans l'architecture serveur
 
@@ -75,7 +75,7 @@ Les signatures détaillées, les types de retour et les exceptions restent à d�
 
 ## 4. Modèle métier proposé
 
-Le document `docs/serveur/mise_en_place_serveur.md` propose le modèle conceptuel suivant :
+Le document `docs/server/mise_en_place_serveur.md` propose le modèle conceptuel suivant :
 
 ```python
 @dataclass
@@ -507,10 +507,10 @@ Ces décisions doivent être prises avant de considérer le modèle conceptuel c
 
 Documents de conception utilisés :
 
-- `docs/serveur/mise_en_place_serveur.md` — découpage transport, handshake, jetons, salons et modes ; modèle conceptuel et opérations du salon.
-- `docs/evolutions/evolution_serveurs.md` — séparation serveur de parties / serveur de comptes, distinction salons / parties, scénarios solo et duel, priorités V1 et critères de test.
-- `docs/architecture/architecture_client_serveur.md` — séparation des responsabilités client, serveur et moteur.
-- `docs/protocole/protocole_reseau.md` — messages de salon, cycle de vie connexion/session/salon/partie et contrat réseau cible.
+- `docs/server/mise_en_place_serveur.md` — découpage transport, handshake, jetons, salons et modes ; modèle conceptuel et opérations du salon.
+- `docs/evolution/server_evolution.md` — séparation serveur de parties / serveur de comptes, distinction salons / parties, scénarios solo et duel, priorités V1 et critères de test.
+- `docs/architecture/client_server.md` — séparation des responsabilités client, serveur et moteur.
+- `docs/protocol/implementation.md` — messages de salon, cycle de vie connexion/session/salon/partie et contrat réseau cible.
 
 Sources de code vérifiées :
 

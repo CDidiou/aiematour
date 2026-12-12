@@ -19,9 +19,9 @@ Le terrain est divisé en deux moitiés, chacune appartenant à un camp :
 
 Les règles du jeu sont **identiques et symétriques** pour les deux camps. Un camp n'est ni « le joueur » ni « l'ennemi » : ce sont des rôles que prend celui qui le pilote.
 
-En partie solo, l'humain pilote le camp A et l'intelligence artificielle (voir `role_ai.md`) pilote le camp B. Dans la suite de ce document, « le joueur » désigne ce cas habituel (camp A) et « l'adversaire » le camp B.
+En partie solo, l'humain pilote le camp A et l'intelligence artificielle (voir `ai.md`) pilote le camp B. Dans la suite de ce document, « le joueur » désigne ce cas habituel (camp A) et « l'adversaire » le camp B.
 
-Ce qui peut différer d'un camp à l'autre n'est pas une règle mais une **valeur de paramètre** : énergie, PV et dégâts des tours, multiplicateurs de puissance des soldats. Ces valeurs sont décrites dans `niveaux.md`. Le mode `duel` donne exactement les mêmes valeurs aux deux camps.
+Ce qui peut différer d'un camp à l'autre n'est pas une règle mais une **valeur de paramètre** : énergie, PV et dégâts des tours, multiplicateurs de puissance des soldats. Ces valeurs sont décrites dans `levels.md`. Le mode `duel` donne exactement les mêmes valeurs aux deux camps.
 
 ## 3. Objectif de la partie
 
@@ -177,7 +177,7 @@ Chaque personnage a un avantage contre un autre personnage et une faiblesse face
 - Faiblesse : les dégâts sont multipliés par 0,6.
 - Aucune relation : les dégâts restent normaux.
 
-Ces deux coefficients dépendent du profil de difficulté (voir `niveaux.md`) ; les valeurs ci-dessus sont celles du profil Normal.
+Ces deux coefficients dépendent du profil de difficulté (voir `levels.md`) ; les valeurs ci-dessus sont celles du profil Normal.
 
 ## 10. Les tours
 
@@ -200,7 +200,7 @@ Une tour est détruite lorsqu'elle atteint zéro point de vie, sans aucun planch
 
 ## 11. Renforts de l'intelligence artificielle
 
-Un camp piloté par l'IA envoie des renforts en vagues. Son comportement détaillé est décrit dans `role_ai.md`. En résumé :
+Un camp piloté par l'IA envoie des renforts en vagues. Son comportement détaillé est décrit dans `ai.md`. En résumé :
 
 - une vague est tentée toutes les 7 secondes (profil Normal) ;
 - chaque vague contient un personnage (profil Normal) tiré au hasard parmi ceux que le camp peut payer ;
@@ -208,7 +208,7 @@ Un camp piloté par l'IA envoie des renforts en vagues. Son comportement détail
 - la position verticale est à 180 pixels du bord arrière du camp (y = 180 pour le camp B, y = 420 pour le camp A) ;
 - **l'IA paie l'énergie de son camp et subit la même validation qu'un humain** : si elle n'a pas assez d'énergie, elle n'envoie rien et réessaie dès qu'elle le peut.
 
-La puissance de ses soldats est réglée par les multiplicateurs de son camp (PV, attaque, vitesse), voir `niveaux.md`.
+La puissance de ses soldats est réglée par les multiplicateurs de son camp (PV, attaque, vitesse), voir `levels.md`.
 
 ## 12. Destruction des unités
 

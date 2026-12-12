@@ -82,7 +82,7 @@ Le coût effectivement payé pour poser un personnage est `perso.cout * regles.p
 | `x_max` | 420 | Abscisse maximale d'apparition |
 | `distance_fond` | 180 | Distance au bord arrière du camp (y = 180 pour B, y = 420 pour A) |
 
-Ces réglages ne dépendent pas du camp piloté : le même `ParametresIA` sert à toute IA de la partie. Voir `role_ai.md` pour le comportement.
+Ces réglages ne dépendent pas du camp piloté : le même `ParametresIA` sert à toute IA de la partie. Voir `ai.md` pour le comportement.
 
 **L'IA paie son énergie.** Sa cadence n'est donc plus fixée par `pause` seul : une vague n'est envoyée que si l'énergie de son camp (`regles.camp_b.energie_*`) permet de payer au moins un personnage. Avec les valeurs actuelles, le camp B récupère plus d'énergie entre deux vagues que le coût moyen d'un personnage, si bien que `pause` reste le facteur limitant. Si l'on réduit `pause` ou augmente `nombre_par_vague`, c'est `energie_par_seconde` du camp B qui deviendra le facteur limitant.
 

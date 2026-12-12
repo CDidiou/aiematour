@@ -606,4 +606,4 @@ Le protocole présente plusieurs avantages :
 Il reste une seule précaution technique importante : le codec actuel accepte encore les messages historiques sans enveloppe V1. Il faudra supprimer explicitement cette possibilité, et faire en sorte que tous les chemins de réception et d'émission utilisent la validation V1.0 avec une direction obligatoire.
 
 
-Il faut injecter ces choix dans `docs/serveur/mise_en_place_serveur.md`, puis aligner `messages.py` et `protocole.py` sur ce document, sans laisser subsister de compatibilité historique.
+Il faut injecter ces choix dans `docs/server/mise_en_place_serveur.md`, puis aligner `messages.py` et `protocole.py` sur ce document, sans laisser subsister de compatibilité historique.

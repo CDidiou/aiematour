@@ -1,7 +1,7 @@
 """Gestion des connexions réseau et attribution du compteur ``seq`` par connexion.
 
-Conformément au protocole V1.0 (docs/protocole/protocole_reseau.md §2.1 et §4.1,
-docs/serveur/decisions_server_v2.0.md §2 et §6) :
+Conformément au protocole V1.0 (docs/protocol/implementation.md §2.1 et §4.1,
+docs/protocol/decisions.md §2 et §6) :
 
 - chaque connexion possède son propre compteur ``seq_sortant`` ;
 - le premier message serveur porte ``seq = 1`` ;
@@ -26,7 +26,7 @@ from typing import Any
 
 
 class EtatConnexion(StrEnum):
-    """États du cycle de vie d'une connexion (decisions_server_v2.0.md §3)."""
+    """États du cycle de vie d'une connexion (protocol/decisions.md §3)."""
 
     EN_ATTENTE = "en_attente"  # WebSocket ouvert, en attente de hello
     PROTOCOLE_ACCEPTE = "protocole_accepte"  # welcome envoyé, en attente de connexion

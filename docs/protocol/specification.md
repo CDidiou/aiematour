@@ -7,7 +7,7 @@
 
 Ce document définit le contrat applicatif JSON entre le client AieMaTour et le serveur. Il décrit l'enveloppe des messages, les identifiants, les grandes familles d'échanges et les règles de synchronisation.
 
-Le protocole distingue clairement le transport réseau, la session du joueur, le salon et la partie. Il reprend la structure JSON `type` / `payload` de la présente documentation et intègre la notion de salon décrite dans `docs/protocole/protocole_reseau.md`.
+Le protocole distingue clairement le transport réseau, la session du joueur, le salon et la partie. Il reprend la structure JSON `type` / `payload` de la présente documentation et intègre la notion de salon décrite dans `docs/protocol/implementation.md`.
 
 Les schémas détaillés de certains payloads et plusieurs règles de cycle de vie restent à préciser. Les points non encore tranchés sont signalés comme tels plutôt que supposés.
 
@@ -766,7 +766,7 @@ Il est préférable de transmettre une copie/snapshot sérialisable des données
 
 ## 13. Règles de validation et contraintes de transport
 
-Les règles ci-dessous reprennent les contraintes de codec et de validation décrites dans `docs/protocole/protocole_reseau.md`. Elles devront être conservées dans les implémentations du client et du serveur.
+Les règles ci-dessous reprennent les contraintes de codec et de validation décrites dans `docs/protocol/implementation.md`. Elles devront être conservées dans les implémentations du client et du serveur.
 
 - Encodage JSON UTF-8.
 - La racine JSON est un objet, jamais un tableau ou une valeur isolée.
@@ -868,9 +868,9 @@ Ce document est la référence pour :
 - les identifiants et le séquencement ;
 - les échanges de jeu et la synchronisation.
 
-`docs/protocole/protocole_reseau.md` doit être aligné sur cette spécification pour les aspects de validation, modèles et implémentation. Il peut détailler les contraintes du codec et les modèles Python, mais ne doit pas définir une enveloppe ou des noms de messages concurrents.
+`docs/protocol/implementation.md` doit être aligné sur cette spécification pour les aspects de validation, modèles et implémentation. Il peut détailler les contraintes du codec et les modèles Python, mais ne doit pas définir une enveloppe ou des noms de messages concurrents.
 
-`docs/serveur/mise_en_place_serveur.md` doit être adapté après stabilisation des schémas détaillés et des règles de cycle de vie.
+`docs/server/mise_en_place_serveur.md` doit être adapté après stabilisation des schémas détaillés et des règles de cycle de vie.
 
 Les exemples de ce document illustrent les conventions retenues. Lorsqu'un schéma de payload est encore indiqué comme « à spécifier », l'exemple ne doit pas être interprété comme un contrat complet.
 

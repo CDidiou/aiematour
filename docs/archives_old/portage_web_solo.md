@@ -1,4 +1,4 @@
-!! Document obsolète: le jeu passe sur architecture_client_serveur.md !!
+!! Document obsolète: le jeu passe sur architecture/client_server.md !!
 
 # Portage de La Bataille des Tours vers une application web
 

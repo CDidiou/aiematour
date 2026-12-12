@@ -122,7 +122,7 @@ Pour choisir une difficulté :
 python -m aiematour.client.jeu --difficulty normal
 ```
 
-Les niveaux proposés par le menu sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. La ligne de commande accepte en plus des profils de développement (`cheat`, `duel`). Leurs paramètres sont décrits dans [`docs/moteur_jeu/niveaux.md`](docs/moteur_jeu/niveaux.md).
+Les niveaux proposés par le menu sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. La ligne de commande accepte en plus des profils de développement (`cheat`, `duel`). Leurs paramètres sont décrits dans [`docs/engine/levels.md`](docs/engine/levels.md).
 
 ### Serveur (en développement)
 
@@ -164,7 +164,7 @@ Les six personnages disponibles sont :
 | Pirate | 4 |
 | Mage | 4 |
 
-Chaque personnage possède ses propres points de vie, dégâts, vitesse, portée et relations d'avantage ou de faiblesse. Le détail figure dans [`docs/moteur_jeu/personnages.md`](docs/moteur_jeu/personnages.md).
+Chaque personnage possède ses propres points de vie, dégâts, vitesse, portée et relations d'avantage ou de faiblesse. Le détail figure dans [`docs/engine/characters.md`](docs/engine/characters.md).
 
 ### Commandes
 
@@ -178,7 +178,7 @@ Chaque personnage possède ses propres points de vie, dégâts, vitesse, portée
 | `Espace` | Relancer une partie lorsqu'elle est terminée |
 | `Échap` | Quitter la partie |
 
-Pour les règles détaillées, consulter [`docs/moteur_jeu/regles.md`](docs/moteur_jeu/regles.md).
+Pour les règles détaillées, consulter [`docs/engine/rules.md`](docs/engine/rules.md).
 
 ## Configuration
 
@@ -203,7 +203,7 @@ display:
 
 Les journaux se règlent dans la section `logging` de `config_app.yaml` (`level`, `format`, `output: console | file`).
 
-Les ressources se trouvent dans `resources/` : images, polices, sons et thèmes (`resources/themes/classic.toml`). La structure d'un thème est décrite dans [`docs/resources/resource_architecture.md`](docs/resources/resource_architecture.md).
+Les ressources se trouvent dans `resources/` : images, polices, sons et thèmes (`resources/themes/classic.toml`). La structure d'un thème est décrite dans [`docs/resources/architecture.md`](docs/resources/architecture.md).
 
 Les fichiers `client.yaml` et `config_server.yaml`, prévus par l'architecture cible pour l'adresse du serveur et ses limites, n'existent pas encore : ils accompagneront le serveur réseau.
 
@@ -299,7 +299,7 @@ L'architecture cible prévoit :
 - Un mode Solo utilisant un serveur embarqué local.
 - Un mode multijoueur utilisant un serveur hébergé sur le réseau local, notamment sur Raspberry Pi.
 
-Les choix architecturaux et les étapes de migration sont détaillés dans [`docs/architecture/architecture_client_serveur.md`](docs/architecture/architecture_client_serveur.md). L'état réel du serveur est résumé dans [`docs/serveur/architecture_serveur.md`](docs/serveur/architecture_serveur.md).
+Les choix architecturaux et les étapes de migration sont détaillés dans [`docs/architecture/client_server.md`](docs/architecture/client_server.md). L'état réel du serveur est résumé dans [`docs/server/architecture.md`](docs/server/architecture.md).
 
 **Important :** le serveur réseau n'est pas encore opérationnel. La commande `aiematour-serveur` existe, mais `servir()` n'est pas implémentée.
 
@@ -351,7 +351,7 @@ Les tests couvrent notamment :
 
 Certains tests de ressources s'appuient sur Tkinter : ils nécessitent un Python qui l'inclut.
 
-Consulter [`docs/tests/tests_unitaires.md`](docs/tests/tests_unitaires.md) et [`docs/tests/vision_globale_tests.md`](docs/tests/vision_globale_tests.md) pour davantage de détails.
+Consulter [`docs/tests/engine_tests.md`](docs/tests/engine_tests.md) et [`docs/tests/strategy.md`](docs/tests/strategy.md) pour davantage de détails.
 
 ## Documentation
 
@@ -361,58 +361,58 @@ Tous les documents se trouvent dans `docs/`, classés par thème.
 
 | Document | Contenu |
 |---|---|
-| [`architecture_client_serveur.md`](docs/architecture/architecture_client_serveur.md) | Architecture cible et plan de migration |
-| [`architecture_jeu.md`](docs/architecture/architecture_jeu.md) | Organisation générale du code |
-| [`architecture_moteur.md`](docs/architecture/architecture_moteur.md) | Conception du moteur de simulation |
+| [`architecture/client_server.md`](docs/architecture/client_server.md) | Architecture cible et plan de migration |
+| [`architecture/overview.md`](docs/architecture/overview.md) | Organisation générale du code |
+| [`architecture/engine.md`](docs/architecture/engine.md) | Conception du moteur de simulation |
 
 ### Règles et moteur de jeu
 
 | Document | Contenu |
 |---|---|
-| [`regles.md`](docs/moteur_jeu/regles.md) | Règles détaillées du jeu |
-| [`personnages.md`](docs/moteur_jeu/personnages.md) | Caractéristiques des personnages |
-| [`niveaux.md`](docs/moteur_jeu/niveaux.md) | Paramètres et difficultés |
-| [`role_ai.md`](docs/moteur_jeu/role_ai.md) | Fonctionnement de l'intelligence artificielle |
+| [`engine/rules.md`](docs/engine/rules.md) | Règles détaillées du jeu |
+| [`engine/characters.md`](docs/engine/characters.md) | Caractéristiques des personnages |
+| [`engine/levels.md`](docs/engine/levels.md) | Paramètres et difficultés |
+| [`engine/ai.md`](docs/engine/ai.md) | Fonctionnement de l'intelligence artificielle |
 
 ### Serveur
 
 | Document | Contenu |
 |---|---|
-| [`architecture_serveur.md`](docs/serveur/architecture_serveur.md) | Vue d'ensemble et état d'implémentation du serveur |
-| [`gestionnaire_parties.md`](docs/serveur/gestionnaire_parties.md) | Gestion des parties |
-| [`gestionnaire_salons.md`](docs/serveur/gestionnaire_salons.md) | Conception des salons (non implémentés) |
-| [`boucle_simulation.md`](docs/serveur/boucle_simulation.md) | Boucle de simulation à pas fixe |
-| [`decisions_server_v2.0.md`](docs/serveur/decisions_server_v2.0.md) | Décisions de conception du serveur |
-| [`mise_en_place_serveur.md`](docs/serveur/mise_en_place_serveur.md) | Mise en place du serveur (ancienne « étape 4 », étapes 1 à 3 du todo) |
+| [`server/architecture.md`](docs/server/architecture.md) | Vue d'ensemble et état d'implémentation du serveur |
+| [`server/game_manager.md`](docs/server/game_manager.md) | Gestion des parties |
+| [`server/lobby_manager.md`](docs/server/lobby_manager.md) | Conception des salons (non implémentés) |
+| [`server/simulation_loop.md`](docs/server/simulation_loop.md) | Boucle de simulation à pas fixe |
+| [`protocol/decisions.md`](docs/protocol/decisions.md) | Décisions de conception du serveur |
+| [`server/mise_en_place_serveur.md`](docs/server/mise_en_place_serveur.md) | Mise en place du serveur (ancienne « étape 4 », étapes 1 à 3 du todo) |
 
 ### Protocole
 
 | Document | Contenu |
 |---|---|
-| [`protocole_communication.md`](docs/protocole/protocole_communication.md) | Spécification des échanges |
-| [`protocole_reseau.md`](docs/protocole/protocole_reseau.md) | Modèles de messages et état d'implémentation |
-| [`decisions_protocole_v1.0.md`](docs/protocole/decisions_protocole_v1.0.md) | Décisions du protocole V1.0 |
-| [`threads_asyncio_websocket.md`](docs/protocole/threads_asyncio_websocket.md) | Thread de simulation et boucle `asyncio` |
+| [`protocol/specification.md`](docs/protocol/specification.md) | Spécification des échanges |
+| [`protocol/implementation.md`](docs/protocol/implementation.md) | Modèles de messages et état d'implémentation |
+| [`archive/protocol_decisions_v1.0.md`](docs/archive/protocol_decisions_v1.0.md) | Décisions du protocole V1.0 |
+| [`protocol/websocket_asyncio.md`](docs/protocol/websocket_asyncio.md) | Thread de simulation et boucle `asyncio` |
 
 ### Client et ressources
 
 | Document | Contenu |
 |---|---|
-| [`affichage_jeu.md`](docs/client/affichage_jeu.md) | Affichage et interface graphique |
-| [`note_ui.md`](docs/client/note_ui.md) | Notes sur le thème et l'interface |
-| [`tkinter.md`](docs/client/tkinter.md) | Différences entre `tk` et `ttk` |
-| [`resource_architecture.md`](docs/resources/resource_architecture.md) | Architecture des ressources et des thèmes |
-| [`resource_suivi.md`](docs/resources/resource_suivi.md) | Suivi de la gestion des ressources |
-| [`etape2.md`](docs/resources/etape2.md) | Étape 2 : gestionnaire central des ressources |
+| [`client/display.md`](docs/client/display.md) | Affichage et interface graphique |
+| [`client/note_ui.md`](docs/client/note_ui.md) | Notes sur le thème et l'interface |
+| [`archive/tkinter.md`](docs/archive/tkinter.md) | Différences entre `tk` et `ttk` |
+| [`resources/architecture.md`](docs/resources/architecture.md) | Architecture des ressources et des thèmes |
+| [`resources/resource_suivi.md`](docs/resources/resource_suivi.md) | Suivi de la gestion des ressources |
+| [`archive/resources_step2.md`](docs/archive/resources_step2.md) | Étape 2 : gestionnaire central des ressources |
 
 ### Tests et évolutions
 
 | Document | Contenu |
 |---|---|
-| [`tests_unitaires.md`](docs/tests/tests_unitaires.md) | Tests unitaires de l'IA et du moteur |
-| [`vision_globale_tests.md`](docs/tests/vision_globale_tests.md) | Stratégie globale de test |
-| [`evolution_serveurs.md`](docs/evolutions/evolution_serveurs.md) | Architecture des serveurs : évolutions possibles |
-| [`deploiement_android.md`](docs/evolutions/deploiement_android.md) | Feuille de route : déploiement sur Android |
+| [`tests/engine_tests.md`](docs/tests/engine_tests.md) | Tests unitaires de l'IA et du moteur |
+| [`tests/strategy.md`](docs/tests/strategy.md) | Stratégie globale de test |
+| [`evolution/server_evolution.md`](docs/evolution/server_evolution.md) | Architecture des serveurs : évolutions possibles |
+| [`evolution/android_deployment.md`](docs/evolution/android_deployment.md) | Feuille de route : déploiement sur Android |
 
 ## Technologies
 

@@ -1,4 +1,4 @@
-!! Document obsolète: le jeu passe sur architecture_client_serveur.md !!
+!! Document obsolète: le jeu passe sur architecture/client_server.md !!
 
 # Couche serveur : `game_manager`, `game_loop`, `serializer`, `deserializer`
 

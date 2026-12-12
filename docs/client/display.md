@@ -346,7 +346,7 @@ resteront sous l'autorité du serveur.
 
 Cette séparation est un objectif de migration et non une fonctionnalité
 déjà achevée. Le suivi des étapes est décrit dans
-`architecture_client_serveur.md`.
+`architecture/client_server.md`.
 
 ## 14. Synthèse
 

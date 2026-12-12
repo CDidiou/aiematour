@@ -8,8 +8,8 @@
 -   Domaine : Architecture client / Gestion des ressources
 -   Étape : 2 --- Gestionnaire central
 -   Document de conception associé :
-    [`resource_architecture.md`](resource_architecture.md)
--   Document de suivi associé : [`resource_suivi.md`](resource_suivi.md)
+    [`../resources/architecture.md`](../resources/architecture.md)
+-   Document de suivi associé : [`../resources/resource_suivi.md`](../resources/resource_suivi.md)
 -   Statut : Spécification de référence pour l'implémentation de l'étape
     2
 
@@ -772,9 +772,9 @@ sont toutes remplies :
 9.  Ajouter les tests unitaires au fur et à mesure.
 10. Ajouter les tests d'intégration des contextes lorsque
     l'environnement le permet.
-11. Mettre à jour `resource_architecture.md` si une décision
+11. Mettre à jour `../resources/architecture.md` si une décision
     d'implémentation diffère de cette spécification.
-12. Mettre à jour `resource_suivi.md` uniquement après vérification
+12. Mettre à jour `../resources/resource_suivi.md` uniquement après vérification
     effective du code et des tests.
 
 **Règle de validation :** aucune tâche ne doit être cochée dans le suivi

@@ -4,7 +4,7 @@
 
 - Projet : AieMaTour
 - Domaine : Architecture client / Gestion des ressources
-- Document de conception associé : [`resource_architecture.md`](resource_architecture.md)
+- Document de conception associé : [`architecture.md`](architecture.md)
 - Rôle : suivre l’état réel du code, les validations et les prochaines étapes.
 
 ---
@@ -14,7 +14,7 @@
 - Mettre à jour ce document au fil des modifications du code.
 - Ne cocher une tâche que lorsque son implémentation est présente et vérifiée.
 - Indiquer les tests exécutés, leur résultat et, si nécessaire, les limites de l’environnement.
-- Conserver les décisions d’architecture dans `resource_architecture.md` ; consigner ici leur état d’application.
+- Conserver les décisions d’architecture dans `architecture.md` ; consigner ici leur état d’application.
 - Distinguer « implémenté », « testé » et « validé » : ces états ne sont pas équivalents.
 
 ## 2. État courant
@@ -196,4 +196,4 @@ La première livraison porte exclusivement sur le modèle `Theme`, le chargement
 
 ---
 
-Référence de conception : [`resource_architecture.md`](resource_architecture.md).
+Référence de conception : [`architecture.md`](architecture.md).

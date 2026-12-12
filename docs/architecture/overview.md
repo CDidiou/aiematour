@@ -558,16 +558,16 @@ serveur réseau reste une coquille non implémentée.
 
 À maintenir en cohérence avec ce document :
 
--   `architecture_client_serveur.md` : architecture cible et répartition
+-   `client_server.md` : architecture cible et répartition
     des responsabilités client/serveur ;
--   `moteur_jeu/regles.md` (ou son futur emplacement) : règles métier ;
--   `moteur_jeu/personnages.md` : caractéristiques des personnages ;
--   `moteur_jeu/niveaux.md` : profils de difficulté ;
--   `moteur_jeu/role_ai.md` : comportement de l'intelligence
+-   `engine/rules.md` (ou son futur emplacement) : règles métier ;
+-   `engine/characters.md` : caractéristiques des personnages ;
+-   `engine/levels.md` : profils de difficulté ;
+-   `engine/ai.md` : comportement de l'intelligence
     artificielle ;
--   `protocole/protocole_communication.md` : contrat des messages ;
--   `protocole/protocole_reseau.md` : mécanismes réseau et transport ;
--   `tests_unitaires.md` : stratégie et organisation des tests.
+-   `protocol/specification.md` : contrat des messages ;
+-   `protocol/implementation.md` : mécanismes réseau et transport ;
+-   `tests/engine_tests.md` : stratégie et organisation des tests.
 
 Les chemins de cette liste sont ceux de la documentation antérieure et
 devront être adaptés si l'arborescence documentaire est réorganisée.

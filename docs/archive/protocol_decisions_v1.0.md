@@ -10,7 +10,7 @@ V1.0\
 
 Ce document consigne les décisions d'architecture retenues pour
 stabiliser le protocole de communication entre le client et le serveur
-avant le démarrage du développement serveur (étape 3 de `docs/todo/todo.md`, ancienne « étape 4 »).
+avant le démarrage du développement serveur (étape 3 de `docs/development/todo.md`, ancienne « étape 4 »).
 
 Il sert de base à la rédaction de la spécification détaillée du
 protocole V1.0. Il ne constitue pas encore la définition exhaustive de
@@ -22,7 +22,7 @@ tous les messages, champs, erreurs et règles métier.
 
 Tous les messages échangés entre le client et le serveur utilisent une
 enveloppe JSON commune, inspirée de
-`docs/protocole/protocole_communication.md`.
+`docs/protocol/specification.md`.
 
 Structure de référence :
 
@@ -418,12 +418,12 @@ suivants nécessitent encore une définition détaillée :
 La spécification détaillée devra être consolidée dans les documents du
 projet en suivant cette ligne :
 
--   `docs/protocole/protocole_communication.md` devient la référence
+-   `docs/protocol/specification.md` devient la référence
     pour l'enveloppe commune, les conventions des messages et les règles
     de communication.
--   `docs/protocole/protocole_reseau.md` est aligné sur cette référence
+-   `docs/protocol/implementation.md` est aligné sur cette référence
     et décrit les connexions, sessions, salons, participants et parties.
--   `docs/serveur/mise_en_place_serveur.md` est ensuite adapté au protocole stabilisé.
+-   `docs/server/mise_en_place_serveur.md` est ensuite adapté au protocole stabilisé.
 
 Avant de développer l'ensemble du serveur WebSocket, il est recommandé
 de mettre à jour les modèles communs, puis d'écrire des tests de contrat
