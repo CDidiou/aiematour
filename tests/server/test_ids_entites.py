@@ -1,10 +1,9 @@
 """Tests des identifiants entiers stables des tours et des soldats."""
 
 from aiematour.commun.camp import Camp
-from aiematour.server.ai import ActionPose
-from aiematour.commun.personnages import PAR_NOM
 from aiematour.commun.terrain import MILIEU
-from aiematour.server.moteur.regles import Partie, REGLES_NORMAL
+from aiematour.server.ai import ActionPose
+from aiematour.server.moteur.regles import REGLES_NORMAL, Partie
 
 
 def _poser_trois_soldats(partie, camp=Camp.A):

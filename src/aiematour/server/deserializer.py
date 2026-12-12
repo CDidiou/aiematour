@@ -1,52 +1,46 @@
-"""Désérialisation des messages entrants (navigateur -> serveur).
+"""Désérialisation des messages entrants client -> serveur V1.0.
 
-Pendant de ``serializer.py`` : ce module est la frontière d'entrée du moteur.
-Il transforme un message JSON non fiable en action typée, ou lève
-``MessageInvalide``. Il ne dépend ni de Pygame ni d'un framework web.
-
-Périmètre volontairement étroit :
-
-- il valide la **forme** du message (type, champs, types JSON, nombres
-  finis, tailles) ;
-- il ne valide **pas** les règles du jeu (zone de pose, énergie,
-  personnage existant) : elles restent dans ``Partie.valider_placement`` ;
-- il ne gère **pas** l'authentification : le ``owner_token`` est rattaché à
-  la connexion et vérifié par ``GestionnaireParties.autoriser``.
-
-Le navigateur n'envoie que des intentions ; il ne peut rien imposer d'autre.
+Ce module valide exclusivement les enveloppes documentées et adapte les
+actions réseau aux commandes attendues par le moteur. Il ne dépend ni de
+Pygame ni du transport WebSocket.
 """
 
 from __future__ import annotations
 
-import json
-import math
 from dataclasses import dataclass
-from typing import Any, Dict, Optional, Union
+from typing import cast
 
-TYPE_POSER_PERSONNAGE = "poser_personnage"
+from pydantic import BaseModel, ValidationError
 
-TAILLE_MAX_MESSAGE = 4096  # octets
+from aiematour.commun.json_types import JSONObject
+from aiematour.commun.messages import Action as MessageAction
+from aiematour.commun.messages import (
+    EnveloppeClient,
+    valider_message,
+)
+from aiematour.commun.messages import MessageInvalide as MessageCommunInvalide
+from aiematour.commun.protocole import (
+    TAILLE_MAX_MESSAGE,
+    ErreurProtocole,
+    decoder_json,
+)
+
 LONGUEUR_MAX_IDENTIFIANT = 64
 LONGUEUR_MAX_NOM = 32
 
 
 class MessageInvalide(ValueError):
-    """Message entrant mal formé.
+    """Message entrant mal formé, avec un code d'erreur stable."""
 
-    ``code`` est stable et destiné aux clients et aux tests ; ``champ``
-    désigne le champ fautif quand il y en a un.
-    """
-
-    def __init__(self, code: str, message: str, champ: Optional[str] = None):
+    def __init__(self, code: str, message: str, champ: str | None = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.champ = champ
 
-    def vers_dict(self) -> Dict[str, Any]:
-        """Représentation JSON prête à être renvoyée au client."""
-        resultat: Dict[str, Any] = {
-            "type": "erreur",
+    def vers_dict(self) -> JSONObject:
+        """Retourne un objet d'erreur applicative ; l'enveloppe error est créée ailleurs."""
+        resultat: JSONObject = {
             "code": self.code,
             "message": self.message,
         }
@@ -57,152 +51,172 @@ class MessageInvalide(ValueError):
 
 @dataclass(frozen=True)
 class ActionPoser:
-    """Intention du joueur : poser un personnage en (x, y).
-
-    ``partie_id`` est facultatif : la connexion est déjà associée à sa
-    partie, la couche réseau compare simplement les deux si le client l'envoie.
-    """
+    """Commande moteur correspondant à ``action_type=poser_personnage``."""
 
     personnage: str
-    x: int | float
-    y: int | float
-    client_action_id: Optional[str] = None
-    partie_id: Optional[str] = None
+    x: float
+    y: float
+    client_action_id: str
+    partie_id: str
+
+    @property
+    def action_id(self) -> str:
+        return self.client_action_id
 
 
-Action = Union[ActionPoser]
+Action = ActionPoser
 
 
-# ----------------------------------------------------------------------
-# Validation des champs
-# ----------------------------------------------------------------------
+# Valeurs possibles du discriminant ``action_type`` (variantes de l'action).
+_VARIANTES_ACTION = frozenset({"poser_personnage"})
 
 
-def _refuser_constante(nom: str) -> Any:
-    raise MessageInvalide(
-        "json_invalide", f"Valeur JSON non autorisée : {nom}"
-    )
+def _erreur_depuis_validation(erreur: ValidationError) -> MessageInvalide:
+    detail = erreur.errors(include_url=False)[0]
+    loc = list(detail.get("loc", ()))
+    type_erreur = detail.get("type", "")
 
+    # Selon la version de pydantic, un champ du payload est localisé sous le
+    # nom de la variante de l'union discriminée (``payload.poser_personnage.x``)
+    # et sous le type testé (``...x.int``). On ramène le chemin à
+    # ``payload.<champ>`` : le client ne connaît pas ces détails internes.
+    if len(loc) >= 2 and loc[0] == "payload" and loc[1] in _VARIANTES_ACTION:
+        del loc[1]
+    if len(loc) > 2 and loc[0] == "payload":
+        loc = loc[:2]
 
-def _texte(
-    donnees: Dict[str, Any], champ: str, longueur_max: int, *, obligatoire: bool
-) -> Optional[str]:
-    if champ not in donnees:
-        if obligatoire:
-            raise MessageInvalide(
-                "champ_manquant", f"Champ obligatoire absent : {champ}", champ
-            )
-        return None
-    valeur = donnees[champ]
-    if not isinstance(valeur, str):
-        raise MessageInvalide(
-            "champ_invalide", f"{champ} doit être une chaîne.", champ
-        )
-    if not valeur or len(valeur) > longueur_max:
-        raise MessageInvalide(
-            "champ_invalide",
-            f"{champ} doit contenir entre 1 et {longueur_max} caractères.",
-            champ,
-        )
-    return valeur
-
-
-def _nombre(donnees: Dict[str, Any], champ: str) -> int | float:
-    if champ not in donnees:
-        raise MessageInvalide(
+    if type_erreur == "union_tag_not_found":
+        discriminant = detail.get("ctx", {}).get("discriminator", "").strip("'")
+        champ = ".".join([*map(str, loc), discriminant]) if discriminant else None
+        return MessageInvalide(
             "champ_manquant", f"Champ obligatoire absent : {champ}", champ
         )
-    valeur = donnees[champ]
-    # bool est un sous-type de int : à refuser explicitement.
-    if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
-        raise MessageInvalide(
-            "champ_invalide", f"{champ} doit être un nombre.", champ
+
+    champ = ".".join(str(partie) for partie in loc) if loc else None
+
+    if type_erreur == "missing":
+        return MessageInvalide(
+            "champ_manquant", f"Champ obligatoire absent : {champ}", champ
         )
-    if isinstance(valeur, float) and not math.isfinite(valeur):
-        raise MessageInvalide(
-            "champ_invalide", f"{champ} doit être un nombre fini.", champ
+    if type_erreur == "extra_forbidden":
+        return MessageInvalide("champ_inconnu", f"Champ non reconnu : {champ}", champ)
+    if champ in {"payload.x", "payload.y"}:
+        nom = champ.removeprefix("payload.")
+        return MessageInvalide("champ_invalide", f"{nom} doit être un nombre.", champ)
+    if champ == "type":
+        return MessageInvalide("champ_invalide", "type doit être une chaîne.", champ)
+    if champ == "version_protocole":
+        return MessageInvalide(
+            "version_incompatible", "Version de protocole incompatible.", champ
         )
-    return valeur
-
-
-def _refuser_champs_inconnus(donnees: Dict[str, Any], autorises: set[str]) -> None:
-    for champ in donnees:
-        if champ not in autorises:
-            raise MessageInvalide(
-                "champ_inconnu", f"Champ non reconnu : {champ}", str(champ)[:LONGUEUR_MAX_NOM]
-            )
-
-
-def _action_poser(donnees: Dict[str, Any]) -> ActionPoser:
-    _refuser_champs_inconnus(
-        donnees,
-        {"type", "personnage", "x", "y", "client_action_id", "partie_id"},
-    )
-    return ActionPoser(
-        personnage=_texte(donnees, "personnage", LONGUEUR_MAX_NOM, obligatoire=True),
-        x=_nombre(donnees, "x"),
-        y=_nombre(donnees, "y"),
-        client_action_id=_texte(
-            donnees, "client_action_id", LONGUEUR_MAX_IDENTIFIANT, obligatoire=False
-        ),
-        partie_id=_texte(
-            donnees, "partie_id", LONGUEUR_MAX_IDENTIFIANT, obligatoire=False
-        ),
+    return MessageInvalide(
+        "champ_invalide", f"{champ or 'message'} est invalide.", champ
     )
 
 
-_PARSEURS = {
-    TYPE_POSER_PERSONNAGE: _action_poser,
-}
+def _erreur_depuis_message_commun(erreur: MessageCommunInvalide) -> MessageInvalide:
+    cause = erreur.__cause__
+    if isinstance(cause, ValidationError):
+        return _erreur_depuis_validation(cause)
+    if erreur.type_message is not None:
+        return MessageInvalide(
+            "type_inconnu", "Type de message inconnu ou interdit dans ce sens.", "type"
+        )
+    return MessageInvalide("message_invalide", str(erreur))
 
 
-# ----------------------------------------------------------------------
-# API publique
-# ----------------------------------------------------------------------
-
-
-def action_depuis_dict(donnees: Any) -> Action:
-    """Convertit un message déjà décodé (dict) en action typée.
-
-    Lève ``MessageInvalide`` si le message n'est pas un objet, si son type
-    est absent ou inconnu, ou si l'un de ses champs est invalide.
-    """
+def message_depuis_dict(donnees: object) -> EnveloppeClient:
+    """Valide un message client enveloppé V1.0 ; aucun format historique n'est admis."""
     if not isinstance(donnees, dict):
         raise MessageInvalide("message_invalide", "Le message doit être un objet JSON.")
-
+    type_message = donnees.get("type")
     if "type" not in donnees:
-        raise MessageInvalide("champ_manquant", "Champ obligatoire absent : type", "type")
-    type_message = donnees["type"]
+        raise MessageInvalide(
+            "champ_manquant", "Champ obligatoire absent : type", "type"
+        )
     if not isinstance(type_message, str):
         raise MessageInvalide("champ_invalide", "type doit être une chaîne.", "type")
-
-    parseur = _PARSEURS.get(type_message)
-    if parseur is None:
+    if not type_message:
         raise MessageInvalide("type_inconnu", "Type de message inconnu.", "type")
-    return parseur(donnees)
-
-
-def action_depuis_json(texte: Union[str, bytes]) -> Action:
-    """Décode une chaîne JSON puis la convertit en action typée.
-
-    Refuse les messages trop gros, le JSON invalide et les littéraux
-    ``NaN`` / ``Infinity``, que ``json.loads`` accepterait par défaut.
-    """
-    if not isinstance(texte, (str, bytes)):
-        raise MessageInvalide("message_invalide", "Le message doit être du texte JSON.")
-
-    taille = len(texte.encode("utf-8")) if isinstance(texte, str) else len(texte)
-    if taille > TAILLE_MAX_MESSAGE:
-        raise MessageInvalide(
-            "message_trop_gros",
-            f"Le message dépasse {TAILLE_MAX_MESSAGE} octets.",
-        )
-
     try:
-        donnees = json.loads(texte, parse_constant=_refuser_constante)
-    except MessageInvalide:
-        raise
-    except (ValueError, RecursionError) as erreur:
-        raise MessageInvalide("json_invalide", "JSON invalide.") from erreur
+        # direction="client" : l'enveloppe validée est forcément une EnveloppeClient.
+        return cast(
+            EnveloppeClient,
+            valider_message(cast(JSONObject, donnees), direction="client"),
+        )
+    except MessageCommunInvalide as erreur:
+        raise _erreur_depuis_message_commun(erreur) from erreur
+    except ValueError as erreur:
+        raise MessageInvalide("message_invalide", str(erreur)) from erreur
 
-    return action_depuis_dict(donnees)
+
+def message_depuis_json(texte: str | bytes) -> EnveloppeClient:
+    """Décode puis valide une enveloppe client V1.0."""
+    try:
+        donnees = decoder_json(texte)
+    except ErreurProtocole as erreur:
+        message = str(erreur)
+        if "limite" in message or "dépasse" in message:
+            raise MessageInvalide(
+                "message_trop_gros", f"Le message dépasse {TAILLE_MAX_MESSAGE} octets."
+            ) from erreur
+        if "objet JSON" in message or "racine" in message:
+            raise MessageInvalide(
+                "message_invalide", "Le message doit être un objet JSON."
+            ) from erreur
+        if not isinstance(texte, (str, bytes)):
+            raise MessageInvalide(
+                "message_invalide", "Le message doit être du texte JSON."
+            ) from erreur
+        raise MessageInvalide("json_invalide", "JSON invalide.") from erreur
+    return message_depuis_dict(donnees)
+
+
+def _action_depuis_message(message: BaseModel) -> Action:
+    """Convertit une action réseau V1.0 en commande moteur."""
+    if not isinstance(message, MessageAction):
+        type_message = getattr(message, "type", "inconnu")
+        raise MessageInvalide(
+            "action_non_supportee",
+            f"Le message '{type_message}' ne représente pas une action de jeu.",
+            "type",
+        )
+    payload = message.payload
+    if payload.action_type != "poser_personnage":
+        raise MessageInvalide(
+            "action_non_supportee",
+            f"Le type d'action '{payload.action_type}' n'est pas pris en charge.",
+            "payload.action_type",
+        )
+    return ActionPoser(
+        personnage=payload.personnage,
+        x=payload.x,
+        y=payload.y,
+        client_action_id=payload.action_id,
+        partie_id=message.partie_id,
+    )
+
+
+def action_depuis_dict(donnees: object) -> Action:
+    """Valide une enveloppe action V1.0 et la convertit en commande moteur."""
+    message = message_depuis_dict(donnees)
+    return _action_depuis_message(message)
+
+
+def action_depuis_json(texte: str | bytes) -> Action:
+    """Décode une enveloppe action V1.0 et la convertit en commande moteur."""
+    return _action_depuis_message(message_depuis_json(texte))
+
+
+__all__ = [
+    "LONGUEUR_MAX_IDENTIFIANT",
+    "LONGUEUR_MAX_NOM",
+    "TAILLE_MAX_MESSAGE",
+    "Action",
+    "ActionPoser",
+    "MessageInvalide",
+    "action_depuis_dict",
+    "action_depuis_json",
+    "message_depuis_dict",
+    "message_depuis_json",
+]

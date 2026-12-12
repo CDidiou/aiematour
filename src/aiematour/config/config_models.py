@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from pathlib import Path
 from typing import Literal
 
@@ -14,7 +16,7 @@ class ConfigModel(BaseModel):
 class AppSettings(ConfigModel):
     name: Literal["aiematour"]
     version: str
-    base_dir: Path
+    root_dir: Path
 
 
 class LoggingSettings(ConfigModel):
@@ -30,40 +32,66 @@ class CheatKeys(ConfigModel):
 
 
 class Resources(ConfigModel):
-    resource_dir: Path = Path("resources")
+    subdir: Path = Path("resources")
+
+
+class WindowSettings(ConfigModel):
+    mode: Literal["windowed", "fullscreen", "borderless"] = "windowed"
+    width: int = Field(default=1280, gt=0)
+    height: int = Field(default=720, gt=0)
+    resizable: bool = True
+
+
+class DisplaySettings(ConfigModel):
+    theme: str = "classic"
+    window: WindowSettings = Field(default_factory=WindowSettings)
+
+
+class GameSettings(ConfigModel):
+    difficulty: Literal["decouverte", "facile", "normal", "difficile", "expert"] = (
+        "normal"
+    )
+
+
+class NetworkSettings(ConfigModel):
+    # Le mode réseau n'est pas encore implémenté ; seul le mode local est actif.
+    server: Literal["local"] = "local"
 
 
 class AppConfig(ConfigModel):
     app: AppSettings
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
     cheat_keys: CheatKeys = Field(default_factory=CheatKeys)
-    resource: Resources = Field(default_factory=Resources)
+    resources: Resources = Field(default_factory=Resources)
+    display: DisplaySettings = Field(default_factory=DisplaySettings)
+    game: GameSettings = Field(default_factory=GameSettings)
+    network: NetworkSettings = Field(default_factory=NetworkSettings)
 
     @model_validator(mode="after")
-    def resolve_paths(self):
-        base_dir = self.app.base_dir
+    def resolve_paths(self) -> AppConfig:
+        root_dir = self.app.root_dir
 
-        if not base_dir.is_absolute():
-            raise ValueError("app.base_dir doit être un chemin absolu.")
+        if not root_dir.is_absolute():
+            raise ValueError("app.root_dir doit être un chemin absolu.")
 
-        base_dir = base_dir.resolve()
+        root_dir = root_dir.resolve()
 
         def absolute_path(path: Path) -> Path:
             if not path.is_absolute():
-                path = base_dir / path
+                path = root_dir / path
             return path.resolve()
 
         object.__setattr__(
             self,
             "app",
-            self.app.model_copy(update={"base_dir": base_dir}),
+            self.app.model_copy(update={"root_dir": root_dir}),
         )
 
         object.__setattr__(
             self,
-            "resource",
-            self.resource.model_copy(
-                update={"resource_dir": absolute_path(self.resource.resource_dir)}
+            "resources",
+            self.resources.model_copy(
+                update={"subdir": absolute_path(self.resources.subdir)}
             ),
         )
 

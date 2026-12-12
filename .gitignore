@@ -5,5 +5,14 @@ __pycache__/
 *.pyc
 *.py.bak
 *.md.bak
+.vscode/
+# ruff, just, pytest
 .ruff_cache/
+justfile
 .pytest_cache/
+# mkdocs
+site/
+mkdocs.yml
+# PyInstaller build artifacts
+build/
+dist/

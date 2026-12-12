@@ -1,5 +1,7 @@
 """Le moteur avance par pas fixes : il ne reçoit plus de durée."""
 
+from itertools import pairwise
+
 import pytest
 
 from aiematour.commun.camp import Camp
@@ -59,7 +61,7 @@ def test_un_soldat_attaque_toutes_les_20_pas():
     coups = _pas_des_coups(partie, b, 100)
 
     assert len(coups) >= 4
-    assert {y - x for x, y in zip(coups, coups[1:])} == {20}
+    assert {y - x for x, y in pairwise(coups)} == {20}
 
 
 def test_une_tour_tire_toutes_les_24_pas():
@@ -76,4 +78,4 @@ def test_une_tour_tire_toutes_les_24_pas():
     coups = _pas_des_coups(partie, cible, 150)
 
     assert len(coups) >= 4
-    assert {y - x for x, y in zip(coups, coups[1:])} == {24}
+    assert {y - x for x, y in pairwise(coups)} == {24}

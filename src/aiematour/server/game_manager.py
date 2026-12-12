@@ -11,18 +11,20 @@ import secrets
 import threading
 import time
 import uuid
+from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Optional
 
 from aiematour.commun.camp import Camp
+from aiematour.commun.json_types import JSONObject
 from aiematour.server.moteur.regles import (
     NIVEAUX,
-    Partie,
     REGLES_NORMAL,
+    Partie,
     Regles,
     ResultatAction,
 )
-from aiematour.server.serializer import serialiser_partie
+from aiematour.server.serializer import serialiser_snapshot
 
 
 def _nouveau_id() -> str:
@@ -31,6 +33,16 @@ def _nouveau_id() -> str:
 
 def _nouveau_token() -> str:
     return secrets.token_urlsafe(32)
+
+
+@dataclass(frozen=True)
+class ActionPose:  # action: Poser. Plus tard: abandonner, changer_controleur, ...
+    """Intention de poser un personnage."""
+
+    nom: str
+    x: float
+    y: float
+    client_action_id: str | None = None
 
 
 @dataclass
@@ -42,12 +54,12 @@ class SessionPartie:
     partie: Partie
     difficulte: str
     camp: Camp = Camp.A
-    seq: int = 0
     connecte: bool = True
     cree_a: float = field(default_factory=time.monotonic)
     derniere_activite: float = field(default_factory=time.monotonic)
-    _actions_vues: Dict[str, ResultatAction] = field(default_factory=dict)
+    _actions_vues: dict[str, ResultatAction] = field(default_factory=dict)
     _actions_ordre: list[str] = field(default_factory=list)
+    en_pause: bool = False
     # Verrou propre à la partie : la boucle de simulation et les handlers
     # réseau s'exécutent dans des threads différents. Tout accès à `partie`
     # (avancer, poser, recommencer, sérialisation) doit le prendre. Réentrant
@@ -57,14 +69,14 @@ class SessionPartie:
         default_factory=threading.RLock, repr=False, compare=False
     )
 
-    def toucher(self, maintenant: Optional[float] = None) -> None:
+    tick: int = 0
+    file_actions: deque[ActionPose] = field(default_factory=deque)
+    _actions_en_attente: set[str] = field(default_factory=set)
+
+    def toucher(self, maintenant: float | None = None) -> None:
         self.derniere_activite = (
             maintenant if maintenant is not None else time.monotonic()
         )
-
-    def prochaine_seq(self) -> int:
-        self.seq += 1
-        return self.seq
 
     def memoriser_action(
         self, client_action_id: str, resultat: ResultatAction, limite: int = 64
@@ -77,7 +89,7 @@ class SessionPartie:
             ancien = self._actions_ordre.pop(0)
             self._actions_vues.pop(ancien, None)
 
-    def action_connue(self, client_action_id: str) -> Optional[ResultatAction]:
+    def action_connue(self, client_action_id: str) -> ResultatAction | None:
         return self._actions_vues.get(client_action_id)
 
 
@@ -95,18 +107,21 @@ class GestionnaireParties:
     Chaque partie possède :
     - un ``partie_id`` non devinable ;
     - un ``owner_token`` secret (ne doit pas être diffusé dans les états) ;
-    - un compteur ``seq`` pour ordonner les snapshots émis ;
-    - un historique court des ``client_action_id`` pour l'idempotence.
+    - un compteur ``tick`` propre à la simulation ;
+    - un historique court des identifiants d'action pour l'idempotence.
+
+    Le compteur réseau ``seq`` n'appartient pas à une session de partie :
+    il est fourni par la connexion destinataire lors de chaque émission.
     """
 
     def __init__(
         self,
         *,
-        ttl_abandon_secondes: float = 300.0,
-        pause_sans_connexion_secondes: float = 10.0,
-        horloge: Optional[Callable[[], float]] = None,
-    ):
-        self._parties: Dict[str, SessionPartie] = {}
+        ttl_abandon_secondes: float = 300.0,  # Supprime une partie après une longue période d'inactivité.
+        pause_sans_connexion_secondes: float = 10.0,  # Détermine combien de temps la simulation peut rester active après une déconnexion.
+        horloge: Callable[[], float] | None = None,
+    ) -> None:
+        self._parties: dict[str, SessionPartie] = {}
         self._verrou = threading.RLock()
         self.ttl_abandon_secondes = ttl_abandon_secondes
         self.pause_sans_connexion_secondes = pause_sans_connexion_secondes
@@ -120,8 +135,8 @@ class GestionnaireParties:
         self,
         difficulte: str = "normal",
         *,
-        regles: Optional[Regles] = None,
-        seed: Optional[int] = None,
+        regles: Regles | None = None,
+        seed: int | None = None,
     ) -> SessionPartie:
         """Crée une partie isolée et renvoie sa session (avec owner_token).
 
@@ -156,7 +171,7 @@ class GestionnaireParties:
             self._parties.pop(partie_id, None)
 
     def recommencer(
-        self, partie_id: str, owner_token: str, *, seed: Optional[int] = None
+        self, partie_id: str, owner_token: str, *, seed: int | None = None
     ) -> SessionPartie:
         """Remplace la partie par une nouvelle instance, même id et token.
 
@@ -166,7 +181,9 @@ class GestionnaireParties:
         session = self._exiger(partie_id, owner_token)
         with session.verrou:
             session.partie = Partie(regles=session.partie.regles, seed=seed)
-            session.seq = 0
+            session.tick = 0
+            session.file_actions.clear()
+            session._actions_en_attente.clear()
             session._actions_vues.clear()
             session._actions_ordre.clear()
             session.toucher(self._horloge())
@@ -222,7 +239,7 @@ class GestionnaireParties:
         x: float,
         y: float,
         *,
-        client_action_id: Optional[str] = None,
+        client_action_id: str | None = None,
     ) -> ResultatAction:
         """Valide et applique une pose ; idempotent si ``client_action_id`` est fourni."""
         session = self._exiger(partie_id, owner_token)
@@ -244,6 +261,19 @@ class GestionnaireParties:
 
             return resultat
 
+    def definir_pause(
+        self,
+        partie_id: str,
+        owner_token: str,
+        pause_value: bool,
+    ) -> None:
+        # Mode de triche !
+        # necessité de renvoyer un ResultatAction ? (true avec msg?)
+        session = self._exiger(partie_id, owner_token)
+        with session.verrou:
+            session.en_pause = pause_value
+            session.toucher(self._horloge())
+
     # ------------------------------------------------------------------
     # Simulation
     # ------------------------------------------------------------------
@@ -252,19 +282,24 @@ class GestionnaireParties:
         """La simulation progresse seulement si un propriétaire est présent
         ou si la pause sans connexion n'est pas encore écoulée.
         """
+        if session.en_pause:
+            return False
         if session.partie.etat != "en_cours":
             return False
         if session.connecte:
             return True
+
         inactif = self._horloge() - session.derniere_activite
         return inactif < self.pause_sans_connexion_secondes
 
     def avancer(self, partie_id: str) -> SessionPartie:
-        """Fait avancer une partie d'un pas, si elle n'est pas en pause / terminée."""
+        """Exécute un tick complet pour une partie."""
         session = self.obtenir(partie_id)
         with session.verrou:
             if self.doit_avancer(session):
+                self.appliquer_actions(session)
                 session.partie.avancer()
+                session.tick += 1
         return session
 
     def avancer_toutes(self) -> None:
@@ -278,13 +313,28 @@ class GestionnaireParties:
     # Snapshots et séquence
     # ------------------------------------------------------------------
 
-    def snapshot(self, partie_id: str, owner_token: str) -> Dict[str, Any]:
-        """État sérialisable + numéro de séquence (incrémenté à chaque émission)."""
+    def snapshot(
+        self,
+        partie_id: str,
+        owner_token: str,
+        *,
+        seq: int,
+        pour_camp: Camp | None = None,
+    ) -> JSONObject:
+        """Construit un snapshot V1.0 pour une connexion destinataire.
+
+        ``seq`` est attribué par la couche de connexion. Il est obligatoire :
+        le gestionnaire de parties ne possède et ne calcule aucun compteur
+        de séquence réseau. Le ``tick`` provient exclusivement de la session.
+        """
         session = self._exiger(partie_id, owner_token)
         with session.verrou:
             session.toucher(self._horloge())
-            seq = session.prochaine_seq()
-            return serialiser_partie(session, seq)
+            return serialiser_snapshot(
+                session,
+                seq=seq,
+                pour_camp=pour_camp,
+            )
 
     # ------------------------------------------------------------------
     # Nettoyage
@@ -301,3 +351,74 @@ class GestionnaireParties:
             for partie_id in a_supprimer:
                 self._parties.pop(partie_id, None)
         return len(a_supprimer)
+
+    # ------------------------------------------------------------------
+    # File d'actions
+    # ------------------------------------------------------------------
+    def programmer_poser(
+        self,
+        partie_id: str,
+        owner_token: str,
+        nom: str,
+        x: float,
+        y: float,
+        *,
+        client_action_id: str | None = None,
+    ) -> int:
+        """Place une intention de pose dans la file.
+
+        L'action sera exécutée au début du prochain tick.
+        Retourne le tick auquel elle sera traitée.
+        """
+        session = self._exiger(partie_id, owner_token)
+
+        with session.verrou:
+            session.toucher(self._horloge())
+
+            if client_action_id:
+                # Action déjà exécutée.
+                if session.action_connue(client_action_id):
+                    return session.tick + 1
+
+                # Action déjà en attente : ne pas la dupliquer.
+                if client_action_id in session._actions_en_attente:
+                    return session.tick + 1
+
+                session._actions_en_attente.add(client_action_id)
+
+            session.file_actions.append(
+                ActionPose(
+                    nom=nom,
+                    x=x,
+                    y=y,
+                    client_action_id=client_action_id,
+                )
+            )
+
+            return session.tick + 1
+
+    def appliquer_actions(self, session: SessionPartie) -> None:
+        """Vide la file et applique les actions dans leur ordre d'arrivée."""
+
+        while session.file_actions:
+            action = session.file_actions.popleft()
+
+            if action.client_action_id:
+                session._actions_en_attente.discard(action.client_action_id)
+
+                connu = session.action_connue(action.client_action_id)
+                if connu is not None:
+                    continue
+
+            resultat = session.partie.poser_avec_resultat(
+                session.camp,
+                action.nom,
+                action.x,
+                action.y,
+            )
+
+            if action.client_action_id:
+                session.memoriser_action(
+                    action.client_action_id,
+                    resultat,
+                )

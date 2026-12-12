@@ -283,6 +283,13 @@ Le client conserve les **deux derniers snapshots** et affiche l'état à un inst
 - nettoie les parties terminées, abandonnées ou inactives (délai d'inactivité) ;
 - plafonne le nombre de parties simultanées.
 
+- associer chaque camp à un contrôleur ;
+- associer chaque joueur humain à son propre jeton ;
+- suivre séparément la connexion et la dernière activité de chaque joueur ;
+- gérer les reconnexions indépendamment ;
+- déclarer forfait le camp humain dont le délai expire ;
+- attribuer immédiatement la victoire au camp adverse en cas d'abandon volontaire.
+
 ### 8.2 Identité, déconnexion et reconnexion
 
 **Identité (v1).**
@@ -420,6 +427,15 @@ Le passage au VPS ne change ni le moteur, ni le protocole, ni le client Pygame :
 ## 13. Plan de migration
 
 Chaque étape laisse la suite de tests au vert. Le client Pygame actuel (mode local direct) reste utilisable jusqu'à l'étape 5.
+
+Indication pour git dans l'avancement: 
+- refactor: séparation client, serveur et commun
+- feat: symétrisation des deux camps
+- feat: simulation à pas fixe de 20 Hz
+- feat: file d'actions et compteur de ticks
+- test: couverture de la reproductibilité
+- feat: protocole réseau JSON
+- feat: serveur WebSocket
 
 ### Étape 0 : réorganisation des dossiers
 

@@ -5,13 +5,28 @@ des ``ActionPose`` ; le moteur les soumet à la même validation que celles d'un
 humain (énergie, zone de pose). L'IA n'a donc aucun privilège.
 """
 
-import random
-from dataclasses import dataclass
+from __future__ import annotations
 
-from aiematour.commun.personnages import PERSONNAGES
+import random
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Protocol, TypeVar
+
 from aiematour.commun.camp import Camp
-from aiematour.server.moteur.parametres import ParametresIA
+from aiematour.commun.personnages import PERSONNAGES, Personnage
 from aiematour.commun.terrain import y_depuis_le_fond
+from aiematour.server.moteur.parametres import ParametresIA
+
+_T = TypeVar("_T")
+
+
+class Aleatoire(Protocol):
+    """Sous-ensemble du générateur aléatoire utilisé par l'IA."""
+
+    def choice(self, sequence: Sequence[_T]) -> _T: ...
+
+    def randint(self, a: int, b: int) -> int: ...
+
 
 # Tolérance d'arrondi : 140 pas de 0,05 s retirés à 7 s laissent un reste de
 # l'ordre de 1e-15, qui ne doit pas retarder la vague d'un pas entier.
@@ -23,8 +38,8 @@ class ActionPose:
     """Intention de poser un personnage (par son nom) à une position absolue."""
 
     personnage: str
-    x: int
-    y: int
+    x: float
+    y: float
 
 
 class IntelligenceArtificielle:
@@ -36,12 +51,16 @@ class IntelligenceArtificielle:
     réessaie dès qu'elle peut payer.
     """
 
-    def __init__(self, params: ParametresIA, camp: Camp, rng=None):
+    def __init__(
+        self, params: ParametresIA, camp: Camp, rng: Aleatoire | None = None
+    ) -> None:
         self.params, self.camp = params, camp
         self.attente = params.pause
         self._rng = rng if rng is not None else random
 
-    def decider(self, dt, energie, cout_de):
+    def decider(
+        self, dt: float, energie: float, cout_de: Callable[[Personnage], float]
+    ) -> list[ActionPose]:
         """Retourne les poses à tenter pendant ce pas de simulation.
 
         ``energie`` est l'énergie actuelle du camp et ``cout_de(personnage)``

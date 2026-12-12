@@ -1,3 +1,5 @@
+!! Document obsolète: le jeu passe sur architecture_client_serveur.md !!
+
 # Couche serveur : `game_manager`, `game_loop`, `serializer`, `deserializer`
 
 Ce document décrit les quatre modules qui séparent le moteur de jeu
@@ -64,9 +66,9 @@ Répartition des responsabilités de validation :
 
 ```python
 GestionnaireParties(
-    ttl_abandon_secondes=300.0,           # purge après 5 min sans activité
-    pause_sans_connexion_secondes=10.0,   # gel de la simulation sans propriétaire
-    horloge=None,                         # injectable pour les tests (défaut : time.monotonic)
+    ttl_abandon_secondes=300.0,  # purge après 5 min sans activité
+    pause_sans_connexion_secondes=10.0,  # gel de la simulation sans propriétaire
+    horloge=None,  # injectable pour les tests (défaut : time.monotonic)
 )
 ```
 
@@ -111,8 +113,7 @@ différents. Chaque `SessionPartie` possède donc un verrou propre, pris par
 ### 2.5 Poser un personnage
 
 ```python
-resultat = gm.poser(partie_id, owner_token, "Golem", x, y,
-                    client_action_id="a-42")
+resultat = gm.poser(partie_id, owner_token, "Golem", x, y, client_action_id="a-42")
 ```
 
 Étapes, dans une seule section critique :
@@ -155,14 +156,14 @@ les états.
 ```python
 boucle = BoucleServeur(
     gm,
-    intervalle=0.05,   # cadence visée : 20 ticks par seconde
-    dt_max=0.05,       # plafond du pas de simulation
-    sur_tick=None,     # callback(gestionnaire, dt) appelé après chaque tick
-    horloge=None,      # injectable pour les tests
+    intervalle=0.05,  # cadence visée : 20 ticks par seconde
+    dt_max=0.05,  # plafond du pas de simulation
+    sur_tick=None,  # callback(gestionnaire, dt) appelé après chaque tick
+    horloge=None,  # injectable pour les tests
 )
-boucle.demarrer()      # thread daemon "aiematour-game-loop" (sans effet si déjà actif)
+boucle.demarrer()  # thread daemon "aiematour-game-loop" (sans effet si déjà actif)
 ...
-boucle.arreter()       # demande l'arrêt et attend la fin du thread
+boucle.arreter()  # demande l'arrêt et attend la fin du thread
 ```
 
 ### 3.1 Un tick
@@ -357,27 +358,35 @@ Squelette du futur backend, hors transport (pseudo-code simplifié) :
 ```python
 gm = GestionnaireParties()
 
+
 def emettre(gestionnaire, dt):
     # exécuté dans le thread de la boucle, après chaque tick
-    for session in gestionnaire.sessions():            # n'existe pas encore, voir §8
+    for session in gestionnaire.sessions():  # n'existe pas encore, voir §8
         with session.verrou:
             etat = serialiser_partie(session, session.prochaine_seq())
         envoyer(session.partie_id, etat)
 
+
 boucle = BoucleServeur(gm, sur_tick=emettre)
 boucle.demarrer()
+
 
 def sur_message(connexion, texte):
     try:
         action = action_depuis_json(texte)
-        resultat = gm.poser(connexion.partie_id, connexion.owner_token,
-                            action.personnage, action.x, action.y,
-                            client_action_id=action.client_action_id)
+        resultat = gm.poser(
+            connexion.partie_id,
+            connexion.owner_token,
+            action.personnage,
+            action.x,
+            action.y,
+            client_action_id=action.client_action_id,
+        )
     except MessageInvalide as e:
         return e.vers_dict()
     except (PartieInconnue, AccesRefuse):
         return {"type": "erreur", "code": "acces_refuse"}
-    return resultat_vers_dict(resultat)                # n'existe pas encore, voir §8
+    return resultat_vers_dict(resultat)  # n'existe pas encore, voir §8
 ```
 
 ---

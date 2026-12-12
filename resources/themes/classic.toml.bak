@@ -1,0 +1,51 @@
+[nom]
+valeur = "Classique"
+description = "Thème original AieMaTour"
+
+[general]
+fond = "#FFFFFF"
+texte = "#141414"
+texte_secondaire = "#505050"
+
+[terrain]
+fond = "#5AA050"
+riviere = "#4696D2"
+
+[camps]
+bleu = "#326EE6"
+rouge = "#DC3C3C"
+neutre = "#505050"
+
+[interface]
+fond_panneau = "#282837"
+selection = "#FFE600"
+barre_energie = "#C846D2"
+fond_carte = "#465064"
+
+[resultats]
+victoire = "#64EB82"
+defaite = "#FF7373"
+egalite = "#DCDCDC"
+
+[effets]
+portee_alpha = 45
+contour_portee_alpha = 120
+
+[polices]
+normale = "polices/arial.ttf"
+titre = "polices/calibri.ttf"
+
+[images]
+golem = "images/personnages/golem.png"
+ninja = "images/personnages/ninja.png"
+archer = "images/personnages/archer.png"
+dragon = "images/personnages/dragon.png"
+pirate = "images/personnages/pirate.png"
+mage = "images/personnages/mage.png"
+
+[sons]
+#musique_menu = "sounds/musics/menu.ogg"
+musique_jeu = "sounds/musics/aiematour.ogg"
+#clic = "sounds/effects/clic.wav"
+victoire = "sounds/effects/victory.wav"
+#defaite = "sounds/effects/defaite.wav"

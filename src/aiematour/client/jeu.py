@@ -5,19 +5,26 @@ Les fonctions de dessin et la traduction des événements vivent dans leurs
 modules dédiés.
 """
 
+from __future__ import annotations
+
 import argparse
 import logging
+from typing import cast
 
 import pygame
 
-from aiematour.client.affichage import dessiner, charger_images
+from aiematour.client.affichage import dessiner
 from aiematour.client.controles import traiter_evenements
-from aiematour.config import app_config, logging_setup
-from aiematour.commun.temps import AccumulateurDePas
-from aiematour.commun.terrain import LARGEUR_TERRAIN, HAUTEUR_TERRAIN, HAUTEUR_PANNEAU
-from aiematour.server.moteur.regles import REGLES_CHEAT, REGLES_NORMAL, NIVEAUX
-from aiematour.server.game_manager import GestionnaireParties, SessionPartie
 from aiematour.client.resolution import Resolution
+from aiematour.commun.temps import AccumulateurDePas
+from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.config import app_config, logging_setup
+from aiematour.config.config_models import AppConfig
+from aiematour.resources.adaptateurs.audio_pygame import AdaptateurAudioPygame
+from aiematour.resources.adaptateurs.pygame import AdaptateurPygame
+from aiematour.resources.gestionnaire import GestionnaireRessources
+from aiematour.server.game_manager import GestionnaireParties, SessionPartie
+from aiematour.server.moteur.regles import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Regles
 
 log = logging.getLogger(__name__)
 
@@ -26,11 +33,16 @@ HAUTEUR_MIN = 600
 HAUTEUR_FENETRE_BASE = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
 
 
-def selectionner_regles(difficulte, config):
-    """Sélectionne le profil de règles, en tenant compte du mode triche."""
+def is_cheat_mode(config: AppConfig) -> bool:
     cheat_actif = (
         config.cheat_keys.cheatkey is not None and config.cheat_keys.cheatkey == "Domi"
     )
+    return cheat_actif
+
+
+def selectionner_regles(difficulte: str, config: AppConfig) -> Regles:
+    """Sélectionne le profil de règles, en tenant compte du mode triche."""
+    cheat_actif = is_cheat_mode(config)
     if cheat_actif:
         log.warning("Mode triche activé")
         return REGLES_CHEAT
@@ -39,7 +51,7 @@ def selectionner_regles(difficulte, config):
     return NIVEAUX.get(difficulte, REGLES_NORMAL)
 
 
-def creer_fenetre():
+def creer_fenetre() -> pygame.Surface:
     """Initialise la fenêtre Pygame aux dimensions logiques de base."""
     largeur = max(LARGEUR_TERRAIN, LARGEUR_MIN)
     hauteur = max(HAUTEUR_FENETRE_BASE, HAUTEUR_MIN)
@@ -49,11 +61,20 @@ def creer_fenetre():
 
 
 def executer_boucle(
-    ecran, surface_jeu, polices, images, session: SessionPartie, regles, gestionnaire
-):
+    ecran: pygame.Surface,
+    surface_jeu: pygame.Surface,
+    polices: tuple[pygame.font.Font, pygame.font.Font],
+    images: dict[str, pygame.Surface],
+    session: SessionPartie,
+    regles: Regles,
+    gestionnaire: GestionnaireParties,
+    ressources: GestionnaireRessources,
+    cheat_mode: bool,
+) -> None:
     """Exécute la boucle interactive jusqu'à la fermeture de la fenêtre."""
     affichage_resolution = Resolution(LARGEUR_TERRAIN, HAUTEUR_FENETRE_BASE)
     choisi = 0
+    afficher_portee = True
     horloge = pygame.time.Clock()
     accumulateur = AccumulateurDePas()  # le moteur avance par pas fixes de 20 Hz
 
@@ -61,24 +82,38 @@ def executer_boucle(
     resultat_action = None
     partie = session.partie
     dessiner(
-        surface_jeu, polices, partie, choisi, images, resultat_action, session.camp
+        surface_jeu,
+        polices,
+        partie,
+        choisi,
+        images,
+        resultat_action,
+        session.camp,
+        ressources.theme,
+        afficher_portee=afficher_portee,
     )
     affichage_resolution.afficher(ecran, surface_jeu)
     pygame.display.flip()
     log.info("Début de la partie")
 
     en_cours = True
+    issue_precedente = partie.issue_pour(session.camp)
     while en_cours:
         pas_a_faire = accumulateur.pas_dus(horloge.tick(60) / 1000)
-        en_cours, partie, choisi, nouveau_resultat = traiter_evenements(
-            pygame.event.get(),
-            session.partie,
-            affichage_resolution,
-            choisi,
-            regles,
-            ecran,
-            gestionnaire=gestionnaire,
-            session=session,
+        en_cours, partie, choisi, nouveau_resultat, afficher_portee = (
+            traiter_evenements(
+                pygame.event.get(),
+                session.partie,
+                affichage_resolution,
+                choisi,
+                regles,
+                ecran,
+                gestionnaire=gestionnaire,
+                session=session,
+                ressources=ressources,
+                afficher_portee=afficher_portee,
+                cheat_mode=cheat_mode,
+            )
         )
         # Un redémarrage remplace l'instance de Partie dans la session.
         partie = session.partie
@@ -88,8 +123,25 @@ def executer_boucle(
         for _ in range(pas_a_faire):
             gestionnaire.avancer(session.partie_id)
         partie = session.partie
+        issue = partie.issue_pour(session.camp)
+        if issue in ("victoire", "defaite") and issue_precedente is None:
+            nom_son = "victoire" if issue == "victoire" else "defaite"
+            if nom_son in ressources.theme.sons:
+                try:
+                    ressources.son(nom_son).play()
+                except Exception:
+                    log.debug("Effet sonore %s indisponible", nom_son, exc_info=True)
+        issue_precedente = issue
         dessiner(
-            surface_jeu, polices, partie, choisi, images, resultat_action, session.camp
+            surface_jeu,
+            polices,
+            partie,
+            choisi,
+            images,
+            resultat_action,
+            session.camp,
+            ressources.theme,
+            afficher_portee=afficher_portee,
         )
         affichage_resolution.actualiser(ecran)
         affichage_resolution.afficher(ecran, surface_jeu)
@@ -98,7 +150,7 @@ def executer_boucle(
     log.info("Fin du jeu")
 
 
-def main(difficulte="normal"):
+def main(difficulte: str = "normal") -> None:
     """Configure puis lance une partie Pygame."""
     log.info("Difficulté reçue : %s", difficulte)
     config = app_config.load_config()
@@ -107,16 +159,64 @@ def main(difficulte="normal"):
 
     gestionnaire = None
     session = None
+    ressources = None
     try:
         pygame.init()
         ecran = creer_fenetre()
         surface_jeu = pygame.Surface((LARGEUR_TERRAIN, HAUTEUR_FENETRE_BASE))
-        polices = (pygame.font.Font(None, 20), pygame.font.Font(None, 36))
-        images = charger_images(config.resource.resource_dir)
+
+        # Les adaptateurs Pygame sont propres à ce processus client.
+        adaptateur_graphique = AdaptateurPygame()
+        adaptateur_audio = AdaptateurAudioPygame()
+        try:
+            ressources = GestionnaireRessources(
+                config.resources.subdir,
+                config.display.theme,
+                adaptateur_graphique,
+                adaptateur_audio,
+            )
+        except Exception:
+            # Le gestionnaire n'est propriétaire des adaptateurs qu'après
+            # une construction réussie (notamment si le TOML est invalide).
+            adaptateur_audio.fermer()
+            adaptateur_graphique.fermer()
+            raise
+        theme = ressources.theme
+        taille_hud = getattr(
+            getattr(getattr(theme, "game", None), "hud", None), "taille_police", 16
+        )
+        polices = (
+            cast(pygame.font.Font, ressources.police("normale", taille_hud)),
+            cast(pygame.font.Font, ressources.police("titre", 36)),
+        )
+        noms_personnages = ("golem", "ninja", "archer", "dragon", "pirate", "mage")
+        ressources.precharger("images", (*noms_personnages, "tour"))
+        images = {
+            nom.capitalize(): cast(pygame.Surface, ressources.image(nom))
+            for nom in noms_personnages
+        }
+        if "tour" in ressources.theme.images:
+            images["tour"] = cast(pygame.Surface, ressources.image("tour"))
+
+        if "musique_jeu" in theme.sons:
+            try:
+                ressources.son("musique_jeu").play(-1)
+            except Exception:
+                log.warning("Musique du jeu indisponible", exc_info=True)
+
         gestionnaire = GestionnaireParties()
         session = gestionnaire.creer(difficulte, regles=regles)
+        cheat_mode = is_cheat_mode(config)
         executer_boucle(
-            ecran, surface_jeu, polices, images, session, regles, gestionnaire
+            ecran,
+            surface_jeu,
+            polices,
+            images,
+            session,
+            regles,
+            gestionnaire,
+            ressources,
+            cheat_mode,
         )
 
     except Exception:
@@ -126,6 +226,8 @@ def main(difficulte="normal"):
     finally:
         if gestionnaire is not None and session is not None:
             gestionnaire.detruire(session.partie_id)
+        if ressources is not None:
+            ressources.fermer()
         log.info("Fermeture de Pygame")
         pygame.display.quit()
         pygame.quit()

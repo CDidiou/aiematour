@@ -83,15 +83,15 @@ Dépendances : `regles.py` importe `ai.py`, et `ai.py` importe `moteur/parametre
 ```python
 @dataclass(frozen=True)
 class ActionPose:
-    personnage: str   # nom du personnage
-    x: int
-    y: int
+    personnage: str  # nom du personnage
+    x: float
+    y: float
 
 
 class IntelligenceArtificielle:
     def __init__(self, params: ParametresIA, camp: Camp, rng=None): ...
 
-    attente: float    # temps restant avant la prochaine vague
+    attente: float  # temps restant avant la prochaine vague
 
     def decider(self, dt, energie, cout_de) -> list[ActionPose]:
         """Poses à tenter pendant ce pas de simulation."""

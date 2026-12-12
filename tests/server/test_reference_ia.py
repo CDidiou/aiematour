@@ -13,6 +13,8 @@ inchangées. Un changement volontaire de l'algorithme de l'IA ou de ses
 paramètres doit mettre à jour ces valeurs, en connaissance de cause.
 """
 
+from itertools import pairwise
+
 import pytest
 
 from aiematour.commun.camp import Camp
@@ -116,4 +118,4 @@ def test_les_vagues_arrivent_a_intervalle_regulier(niveau):
     pas = [t[0] for t in REFERENCE[niveau]]
 
     assert pas[0] * DT == pytest.approx(pause)
-    assert [b - a for a, b in zip(pas, pas[1:])] == [round(pause / DT)] * (len(pas) - 1)
+    assert [b - a for a, b in pairwise(pas)] == [round(pause / DT)] * (len(pas) - 1)

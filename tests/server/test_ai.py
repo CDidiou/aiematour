@@ -4,10 +4,9 @@ import random
 
 import pytest
 
-from aiematour.server.ai import IntelligenceArtificielle, ParametresIA
-from aiematour.commun.personnages import PERSONNAGES
 from aiematour.commun.camp import Camp
-
+from aiematour.commun.personnages import PERSONNAGES
+from aiematour.server.ai import IntelligenceArtificielle, ParametresIA
 
 ENERGIE = 100  # largement suffisante : ces tests ignorent l'économie
 

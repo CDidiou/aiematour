@@ -6,8 +6,8 @@ from aiematour.server.game_manager import (
     AccesRefuse,
     GestionnaireParties,
     PartieInconnue,
-    serialiser_partie,
 )
+from aiematour.server.serializer import serialiser_partie
 
 
 def test_creer_attribue_id_et_token_uniques():
@@ -53,19 +53,20 @@ def test_partie_inconnue():
         gm.obtenir("inconnu")
 
 
-def test_snapshot_incremente_seq_sans_exposer_le_token():
+def test_snapshot_v1_utilise_le_seq_fourni_sans_exposer_le_token():
     gm = GestionnaireParties()
     session = gm.creer("normal")
 
-    s1 = gm.snapshot(session.partie_id, session.owner_token)
-    s2 = gm.snapshot(session.partie_id, session.owner_token)
+    s1 = gm.snapshot(session.partie_id, session.owner_token, seq=1)
+    s2 = gm.snapshot(session.partie_id, session.owner_token, seq=2)
 
-    assert s1["seq"] == 1
-    assert s2["seq"] == 2
+    assert (s1["seq"], s2["seq"]) == (1, 2)
+    assert s1["type"] == "snapshot"
     assert s1["partie_id"] == session.partie_id
-    assert s1["etat"] == "en_cours"
-    assert "owner_token" not in s1
-    assert "tours" in s1 and len(s1["tours"]) == session.partie.regles.nombre_tours * 2
+    assert s1["tick"] == session.tick
+    assert s1["payload"]["etat"] == "en_cours"
+    assert "owner_token" not in str(s1)
+    assert len(s1["payload"]["tours"]) == session.partie.regles.nombre_tours * 2
 
 
 def test_poser_idempotent_avec_client_action_id():
@@ -154,17 +155,17 @@ def test_recommencer_conserve_id_et_token():
     assert nouvelle.partie_id == session.partie_id
     assert nouvelle.owner_token == session.owner_token
     assert nouvelle.partie.soldats == []
-    assert nouvelle.seq == 0
     assert nouvelle.difficulte == "facile"
 
 
 def test_serialiser_partie_structure_minimale():
     gm = GestionnaireParties()
     session = gm.creer("normal")
-    etat = serialiser_partie(session, seq=3)
+    msg = serialiser_partie(session, seq=3)
 
-    assert etat["type"] == "etat_partie"
-    assert etat["seq"] == 3
+    assert msg["type"] == "snapshot"
+    assert msg["seq"] == 3
+    etat = msg["payload"]
     assert etat["etat"] in ("en_cours", "victoire", "defaite")
     assert isinstance(etat["energie"], (int, float))
     assert all("id" in t and "camp" in t for t in etat["tours"])
@@ -275,6 +276,19 @@ def test_simulation_et_poses_concurrentes_gardent_une_energie_coherente():
     max_energie = session.partie.regles.pour(session.camp).energie_max
     arret = threading.Event()
     anomalies = []
+    # Une exception levée dans un thread ne fait pas échouer le test : on la
+    # collecte pour l'asserter, sinon le test passerait sans rien vérifier.
+    erreurs: list[BaseException] = []
+
+    def surveiller(cible):
+        def executer():
+            try:
+                cible()
+            except BaseException as exc:  # noqa: BLE001
+                erreurs.append(exc)
+                arret.set()
+
+        return executer
 
     def simuler():
         while not arret.is_set():
@@ -286,11 +300,11 @@ def test_simulation_et_poses_concurrentes_gardent_une_energie_coherente():
     def poser():
         for i in range(200):
             gm.poser(session.partie_id, session.owner_token, "Ninja", 100, 450)
-            gm.snapshot(session.partie_id, session.owner_token)
+            gm.snapshot(session.partie_id, session.owner_token, seq=i + 1)
 
-    simulateur = threading.Thread(target=simuler)
+    simulateur = threading.Thread(target=surveiller(simuler))
     simulateur.start()
-    poseurs = [threading.Thread(target=poser) for _ in range(3)]
+    poseurs = [threading.Thread(target=surveiller(poser)) for _ in range(3)]
     for t in poseurs:
         t.start()
     for t in poseurs:
@@ -298,6 +312,7 @@ def test_simulation_et_poses_concurrentes_gardent_une_energie_coherente():
     arret.set()
     simulateur.join()
 
+    assert erreurs == []
     assert anomalies == []
 
 
@@ -322,3 +337,114 @@ def test_recommencer_prend_le_verrou_de_la_session():
     assert fini.wait(timeout=2.0)
     thread.join()
     assert session.partie is not ancienne
+
+
+def test_programmer_poser_ne_pose_pas_immediatement():
+    gm = GestionnaireParties()
+    session = gm.creer("cheat")
+
+    gm.programmer_poser(
+        session.partie_id,
+        session.owner_token,
+        "Golem",
+        100,
+        450,
+    )
+
+    assert len(session.partie.soldats) == 0
+    assert len(session.file_actions) == 1
+    assert session.tick == 0
+
+
+def test_action_executee_au_debut_du_tick():
+    gm = GestionnaireParties()
+    session = gm.creer("cheat")
+
+    gm.programmer_poser(
+        session.partie_id,
+        session.owner_token,
+        "Golem",
+        100,
+        450,
+    )
+
+    gm.avancer(session.partie_id)
+
+    assert len(session.partie.soldats) == 1
+    assert len(session.file_actions) == 0
+    assert session.tick == 1
+
+
+def test_plusieurs_actions_sont_executees_dans_l_ordre():
+    gm = GestionnaireParties()
+    session = gm.creer("cheat")
+    session.partie.energie[session.camp] = 1000
+    for nom, x in [
+        ("Golem", 100),
+        ("Archer", 150),
+        ("Ninja", 200),
+    ]:
+        gm.programmer_poser(
+            session.partie_id,
+            session.owner_token,
+            nom,
+            x,
+            450,
+        )
+
+    assert len(session.partie.soldats) == 0
+
+    gm.avancer(session.partie_id)
+
+    assert len(session.partie.soldats) == 3
+    assert [s.perso.nom for s in session.partie.soldats] == [
+        "Golem",
+        "Archer",
+        "Ninja",
+    ]
+
+
+def test_compteur_tick_independant_par_partie():
+    gm = GestionnaireParties()
+
+    a = gm.creer("normal")
+    b = gm.creer("normal")
+
+    gm.avancer(a.partie_id)
+    gm.avancer(a.partie_id)
+    gm.avancer(b.partie_id)
+
+    assert a.tick == 2
+    assert b.tick == 1
+
+
+def test_recommencer_reinitialise_file_et_tick():
+    gm = GestionnaireParties()
+    session = gm.creer("cheat")
+
+    gm.programmer_poser(
+        session.partie_id,
+        session.owner_token,
+        "Golem",
+        100,
+        450,
+    )
+
+    gm.avancer(session.partie_id)
+
+    gm.programmer_poser(
+        session.partie_id,
+        session.owner_token,
+        "Archer",
+        150,
+        450,
+    )
+
+    gm.recommencer(
+        session.partie_id,
+        session.owner_token,
+    )
+
+    assert session.tick == 0
+    assert len(session.file_actions) == 0
+    assert len(session.partie.soldats) == 0

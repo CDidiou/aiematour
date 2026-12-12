@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Callable, Optional
+from collections.abc import Callable
 
 from aiematour.commun.temps import DT, MAX_RATTRAPAGE, AccumulateurDePas
 from aiematour.server.game_manager import GestionnaireParties
@@ -36,15 +36,15 @@ class BoucleServeur:
         gestionnaire: GestionnaireParties,
         *,
         max_rattrapage: float = MAX_RATTRAPAGE,
-        sur_tick: Optional[TickCallback] = None,
-        horloge: Optional[Callable[[], float]] = None,
-    ):
+        sur_tick: TickCallback | None = None,
+        horloge: Callable[[], float] | None = None,
+    ) -> None:
         self.gestionnaire = gestionnaire
         self.sur_tick = sur_tick
         self._horloge = horloge or time.monotonic
         self._accumulateur = AccumulateurDePas(DT, max_rattrapage)
 
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._verrou = threading.Lock()
         self.ticks = 0

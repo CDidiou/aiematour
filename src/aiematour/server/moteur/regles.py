@@ -1,19 +1,30 @@
 """La logique du jeu (aucun dessin ici)."""
 
+from __future__ import annotations
+
 import logging
 import math
 import random
 import secrets
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from functools import partial
+from typing import Literal, Protocol
 
-from dataclasses import dataclass
-
-
-from aiematour.server.moteur.parametres import ParametresCamp, ParametresIA
-from aiematour.server.ai import IntelligenceArtificielle
-from aiematour.commun.personnages import PAR_NOM
-from aiematour.commun.terrain import positions_tours, en_zone_de_pose
 from aiematour.commun.camp import Camp
+from aiematour.commun.personnages import PAR_NOM, Personnage
 from aiematour.commun.temps import DT
+from aiematour.commun.terrain import en_zone_de_pose, positions_tours
+from aiematour.server.ai import IntelligenceArtificielle
+from aiematour.server.moteur.parametres import ParametresCamp, ParametresIA
+
+
+class Positionnable(Protocol):
+    """Objet du moteur possédant une position dans le plan."""
+
+    x: float
+    y: float
+
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +32,10 @@ logger = logging.getLogger(__name__)
 # ============================================================
 # RÈGLES ET DIFFICULTÉ
 # ============================================================
+Position2D = tuple[float, float]
+PositionTir = tuple[Position2D, Position2D, float, Camp]
+
+
 @dataclass(frozen=True)
 class ResultatAction:
     """Résultat explicite de la validation d'une action du joueur."""
@@ -33,9 +48,14 @@ class ResultatAction:
 
 @dataclass(frozen=True)
 class Regles:
-    camp_a: ParametresCamp = ParametresCamp()
-    camp_b: ParametresCamp = ParametresCamp(pv_tour=1500, degats_tour=8)
-    ia: ParametresIA = ParametresIA()
+    camp_a: ParametresCamp = field(default_factory=ParametresCamp)
+    camp_b: ParametresCamp = field(
+        default_factory=lambda: ParametresCamp(
+            pv_tour=1500,
+            degats_tour=8,
+        )
+    )
+    ia: ParametresIA = field(default_factory=ParametresIA)
 
     # Communs aux deux camps
     portee_tour: int = 130
@@ -158,7 +178,9 @@ NIVEAUX = {
 
 
 class Tour:
-    def __init__(self, x, y, camp, pv, regles, *, id=0):
+    def __init__(
+        self, x: float, y: float, camp: Camp, pv: float, regles: Regles, *, id: int = 0
+    ) -> None:
         self.regles = regles
         # Identifiant entier unique dans la partie, attribué par `Partie`.
         self.id = id
@@ -169,10 +191,10 @@ class Tour:
         self.recharge = 0.0
 
     @property
-    def vivant(self):
+    def vivant(self) -> bool:
         return self.pv > 0
 
-    def blesser(self, degats):
+    def blesser(self, degats: float) -> None:
         """Applique les dégâts sans permettre aux PV de devenir négatifs."""
         self.pv = max(0, self.pv - degats)
 
@@ -183,7 +205,16 @@ class Tour:
 
 
 class Soldat:
-    def __init__(self, perso, x, y, camp: Camp, regles, *, id=0):
+    def __init__(
+        self,
+        perso: Personnage,
+        x: float,
+        y: float,
+        camp: Camp,
+        regles: Regles,
+        *,
+        id: int = 0,
+    ) -> None:
         p = regles.pour(camp)
         # Identifiant entier unique dans la partie, attribué par `Partie`.
         # Il n'est jamais réutilisé, même après la mort du soldat.
@@ -200,10 +231,10 @@ class Soldat:
         self.recharge = 0.0
 
     @property
-    def vivant(self):
+    def vivant(self) -> bool:
         return self.pv > 0
 
-    def blesser(self, degats):
+    def blesser(self, degats: float) -> None:
         self.pv -= degats
 
 
@@ -212,7 +243,7 @@ class Soldat:
 # ---------------------------------------------------------------------------
 
 
-def distance(a, b):
+def distance(a: Positionnable, b: Positionnable) -> float:
     return math.hypot(a.x - b.x, a.y - b.y)
 
 
@@ -222,7 +253,18 @@ def distance(a, b):
 
 
 class Partie:
-    def __init__(self, regles=REGLES_NORMAL, *, seed=None, camps_ia=(Camp.B,)):
+    soldats: list[Soldat]
+    tirs: list[PositionTir]
+    tours: list[Tour]
+    _prochain_id_soldat: int
+
+    def __init__(
+        self,
+        regles: Regles = REGLES_NORMAL,
+        *,
+        seed: int | None = None,
+        camps_ia: Iterable[Camp] = (Camp.B,),
+    ) -> None:
         """Crée une partie.
 
         ``seed`` initialise le générateur aléatoire propre à la partie (celui
@@ -246,7 +288,6 @@ class Partie:
         self.soldats = []
         self.tirs = []
         self._prochain_id_soldat = 0
-
         self.tours = []
 
         for camp in (Camp.B, Camp.A):  # même ordre qu'avant : ids des tours inchangés
@@ -263,10 +304,12 @@ class Partie:
                 )
 
         self.vainqueur: Camp | None = None
-        self.etat = "en_cours"  # "en_cours" | "terminee"
+        self.etat: Literal["en_cours", "terminee"] = "en_cours"
         self.actualiser_etat()
 
-    def issue_pour(self, camp):
+    def issue_pour(
+        self, camp: Camp
+    ) -> Literal["en_cours", "victoire", "defaite", "egalite"]:
         """'en_cours', 'victoire', 'defaite' ou 'egalite' selon le camp."""
         if self.etat == "en_cours":
             return "en_cours"
@@ -274,7 +317,7 @@ class Partie:
             return "egalite"
         return "victoire" if self.vainqueur is camp else "defaite"
 
-    def actualiser_etat(self):
+    def actualiser_etat(self) -> Literal["en_cours", "terminee"]:
         if self.etat != "en_cours":
             return self.etat
         vivants = {c: any(t.vivant for t in self.tours if t.camp is c) for c in Camp}
@@ -284,7 +327,9 @@ class Partie:
         self.vainqueur = next((c for c in Camp if vivants[c]), None)  # None = égalité
         return self.etat
 
-    def valider_placement(self, camp, nom, x, y):
+    def valider_placement(
+        self, camp: Camp, nom: str, x: float, y: float
+    ) -> ResultatAction:
         """Valide un placement sans modifier l'état de la partie.
 
         Cette méthode est l'unique endroit où sont décidées les conditions
@@ -315,7 +360,9 @@ class Partie:
 
         return ResultatAction(True, "ok", "Placement autorisé.", cout)
 
-    def poser_avec_resultat(self, camp, nom, x, y):
+    def poser_avec_resultat(
+        self, camp: Camp, nom: str, x: float, y: float
+    ) -> ResultatAction:
         """Tente un placement et renvoie son résultat métier détaillé.
 
         Le résultat est identique à celui de la validation en cas de refus.
@@ -331,17 +378,19 @@ class Partie:
         self._ajouter_soldat(perso, x, y, camp)
         return resultat
 
-    def cout_personnage(self, camp, perso):
+    def cout_personnage(self, camp: Camp, perso: Personnage) -> float:
         return perso.cout * self.regles.pour(camp).cout_personnages
 
-    def _ajouter_soldat(self, perso, x, y, camp):
+    def _ajouter_soldat(
+        self, perso: Personnage, x: float, y: float, camp: Camp
+    ) -> Soldat:
         """Crée un soldat avec un identifiant unique et l'ajoute à la partie."""
         soldat = Soldat(perso, x, y, camp, self.regles, id=self._prochain_id_soldat)
         self._prochain_id_soldat += 1
         self.soldats.append(soldat)
         return soldat
 
-    def avancer(self):
+    def avancer(self) -> None:
         """Fait avancer le jeu d'un pas de simulation, soit ``DT`` secondes.
 
         Le pas est constant (20 Hz) : le moteur ne connaît pas l'horloge.
@@ -365,7 +414,7 @@ class Partie:
             actions = ia.decider(
                 DT,
                 self.energie[camp],
-                lambda perso, camp=camp: self.cout_personnage(camp, perso),
+                partial(self.cout_personnage, camp),
             )
             for action in actions:
                 resultat = self.poser_avec_resultat(
@@ -392,16 +441,20 @@ class Partie:
         # La fin de partie est déterminée une fois le cycle entièrement résolu.
         self.actualiser_etat()
 
-    def _agir(self, soldat, dt):
+    def _agir(self, soldat: Soldat, dt: float) -> None:
         soldat.recharge -= dt
 
-        ennemis = [e for e in self.soldats if e.camp != soldat.camp and e.vivant]
+        ennemis: list[Soldat | Tour] = [
+            e for e in self.soldats if e.camp != soldat.camp and e.vivant
+        ]
 
-        proches = [
+        proches: list[Soldat | Tour] = [
             e for e in ennemis if distance(soldat, e) < self.regles.rayon_detection
         ]
 
-        tours = [t for t in self.tours if t.camp != soldat.camp and t.vivant]
+        tours: list[Soldat | Tour] = [
+            t for t in self.tours if t.camp != soldat.camp and t.vivant
+        ]
 
         choix = proches or tours
 
@@ -435,7 +488,7 @@ class Partie:
                 ((soldat.x, soldat.y), (cible.x, cible.y), 0.15, soldat.camp)
             )
 
-    def _tirer(self, tour, dt):
+    def _tirer(self, tour: Tour, dt: float) -> None:
         tour.recharge -= dt
 
         if tour.recharge > 0:

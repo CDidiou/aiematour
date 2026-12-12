@@ -6,10 +6,10 @@ import pytest
 
 pygame = pytest.importorskip("pygame")
 
-from aiematour.commun.camp import Camp
 from aiematour.client.controles import traiter_evenements
 from aiematour.client.jeu import selectionner_regles
-from aiematour.server.moteur.regles import REGLES_CHEAT, REGLES_NORMAL, NIVEAUX, Partie
+from aiematour.commun.camp import Camp
+from aiematour.server.moteur.regles import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Partie
 
 
 @pytest.mark.parametrize("difficulte", list(NIVEAUX))
@@ -35,7 +35,7 @@ def test_touche_numerique_change_le_personnage_selectionne():
     partie = Partie(regles=REGLES_NORMAL)
     evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2)
 
-    en_cours, partie_retour, choisi, resultat_action = traiter_evenements(
+    en_cours, partie_retour, choisi, resultat_action, _ = traiter_evenements(
         [evenement], partie, None, 0, REGLES_NORMAL, None
     )
 
@@ -49,7 +49,7 @@ def test_echap_demande_la_fermeture():
     partie = Partie(regles=REGLES_NORMAL)
     evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)
 
-    en_cours, partie_retour, choisi, resultat_action = traiter_evenements(
+    en_cours, partie_retour, choisi, resultat_action, _ = traiter_evenements(
         [evenement], partie, None, 0, REGLES_NORMAL, None
     )
 
@@ -64,7 +64,7 @@ def test_quitter_est_transmis_par_le_controleur():
     partie = Partie(regles=REGLES_NORMAL)
     evenement = pygame.event.Event(pygame.QUIT)
 
-    en_cours, _, _, resultat_action = traiter_evenements(
+    en_cours, _, _, _, _ = traiter_evenements(
         [evenement], partie, None, 0, REGLES_NORMAL, None
     )
 
@@ -76,7 +76,7 @@ def test_clic_de_placement_remonte_le_resultat_du_moteur():
     resolution = SimpleNamespace(souris=lambda position: (100, 450))
     evenement = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(100, 450))
 
-    en_cours, partie_retour, choisi, resultat = traiter_evenements(
+    en_cours, partie_retour, _, resultat, _ = traiter_evenements(
         [evenement], partie, resolution, 0, REGLES_NORMAL, None
     )
 
@@ -95,7 +95,7 @@ def test_espace_recommence_une_partie_terminee():
     resolution = SimpleNamespace(souris=lambda position: None)
     evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
 
-    _, nouvelle_partie, _, _ = traiter_evenements(
+    _, nouvelle_partie, _, _, _ = traiter_evenements(
         [evenement], partie, resolution, 0, REGLES_NORMAL, None
     )
 
@@ -108,7 +108,7 @@ def test_clic_de_placement_remonte_aussi_les_refus():
     resolution = SimpleNamespace(souris=lambda position: (100, 300))
     evenement = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(100, 300))
 
-    _, _, _, resultat = traiter_evenements(
+    _, _, _, resultat, _ = traiter_evenements(
         [evenement], partie, resolution, 0, REGLES_NORMAL, None
     )
 
@@ -125,7 +125,7 @@ def test_espace_relance_apres_fin_de_partie(vainqueur):
     partie.vainqueur = vainqueur
     evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
 
-    en_cours, partie_retour, choisi, resultat_action = traiter_evenements(
+    en_cours, partie_retour, _, resultat_action, _ = traiter_evenements(
         [evenement], partie, None, 0, REGLES_NORMAL, None
     )
 
@@ -140,7 +140,7 @@ def test_espace_ne_relance_pas_une_partie_en_cours():
     partie = Partie(regles=REGLES_NORMAL)
     evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
 
-    _, partie_retour, _, _ = traiter_evenements(
+    _, partie_retour, _, _, _ = traiter_evenements(
         [evenement], partie, None, 0, REGLES_NORMAL, None
     )
 
@@ -151,7 +151,7 @@ def test_espace_ne_fait_rien_pendant_la_partie():
     partie = Partie(regles=REGLES_NORMAL)
     evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
 
-    en_cours, partie_retour, choisi, resultat_action = traiter_evenements(
+    en_cours, partie_retour, _, resultat_action, _ = traiter_evenements(
         [evenement], partie, None, 0, REGLES_NORMAL, None
     )
 

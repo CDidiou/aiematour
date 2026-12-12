@@ -9,6 +9,8 @@ Un pas constant rend le jeu reproductible : à graine et actions égales, une
 partie évolue à l'identique, sur un PC comme sur un Raspberry Pi.
 """
 
+from __future__ import annotations
+
 FREQUENCE_SIMULATION = 20  # pas par seconde
 DT = 1 / FREQUENCE_SIMULATION  # durée d'un pas : 0,05 s
 
@@ -27,7 +29,7 @@ class AccumulateurDePas:
     le nombre de pas suit exactement le temps réel, sans dérive.
     """
 
-    def __init__(self, dt: float = DT, max_rattrapage: float = MAX_RATTRAPAGE):
+    def __init__(self, dt: float = DT, max_rattrapage: float = MAX_RATTRAPAGE) -> None:
         if dt <= 0:
             raise ValueError("dt doit être strictement positif")
         if max_rattrapage < dt:

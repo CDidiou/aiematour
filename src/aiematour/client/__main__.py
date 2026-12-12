@@ -5,13 +5,16 @@ Dans l'exécutable PyInstaller, le menu relance ce même exécutable avec
 aiguillage, le programme rouvrirait un menu à la place du jeu.
 """
 
+from __future__ import annotations
+
 import argparse
 import sys
+from collections.abc import Sequence
 
 MARQUEUR_JEU = "--aiematour-jeu"
 
 
-def _lancer_jeu(arguments):
+def _lancer_jeu(arguments: Sequence[str]) -> None:
     from aiematour.client.jeu import main as lancer_partie
     from aiematour.server.moteur.regles import NIVEAUX
 
@@ -21,13 +24,13 @@ def _lancer_jeu(arguments):
     lancer_partie(difficulte=options.difficulty)
 
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
 
     if MARQUEUR_JEU in argv:
         _lancer_jeu([a for a in argv if a != MARQUEUR_JEU])
     else:
-        from aiematour.client.menu import main as lancer_menu
+        from aiematour.client.menu.menu import main as lancer_menu
 
         lancer_menu()
 

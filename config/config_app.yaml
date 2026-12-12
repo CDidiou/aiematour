@@ -1,14 +1,22 @@
 app:
   name: aiematour
   version: 1.0.0
-  base_dir: . # '\\NAS_SB\\home\\Documents\\domi\\DevSoftware\\git_projects\\Game\\AieMaTour'
+  root_dir: . # '\\NAS_SB\\home\\Documents\\domi\\DevSoftware\\git_projects\\Game\\AieMaTour'
+  # attention: root_dir est injecté automatiquement par le loader (chemin absolu)
 
 logging:
   enabled: true # true - false
   level: INFO # DEBUG - INFO - WARNING - ERROR - CRITICAL
   format: standard # simple - standard - detailed
   output: console # console - file
-  file: aiematour.log # Path to log file if output is 'file' (defaults to 'logs/app.log' if null)
+  file: logs/aiematour.log # Path to log file if output is 'file' (defaults to 'logs/app.log' if null)
 
-resource:
-  resource_dir: resources
+resources:
+  subdir: resources
+
+display:
+  window:
+    mode: windowed  # windowed, fullscreen, borderless
+    width: 500
+    height: 900
+    resizable: true  

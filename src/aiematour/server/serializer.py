@@ -1,25 +1,32 @@
-"""Sérialisation du moteur AieMaTour vers des structures JSON.
+"""Sérialisation du moteur AieMaTour vers les enveloppes réseau V1.0.
 
-Ce module est la frontière entre le moteur Python et les consommateurs
-externes (desktop, API HTTP, WebSocket, sauvegarde...). Il ne dépend ni de
-Pygame ni d'un framework web.
-
-Le format produit est volontairement composé de types JSON natifs : dict,
-list, str, int, float, bool et None.
+Le moteur ne connaît ni le transport ni le compteur de séquence. ``seq``
+est fourni par la connexion destinataire et ne doit pas être tiré de la
+session de partie.
 """
 
 from __future__ import annotations
 
 import json
 import math
-from typing import Any, Dict, Optional
+from typing import TYPE_CHECKING
 
 from aiematour.commun.camp import Camp
+from aiematour.commun.json_types import JSONObject
+from aiematour.commun.messages import (
+    VERSION_PROTOCOLE,
+    EtatPublic,
+    Snapshot,
+)
+from aiematour.commun.protocole import encoder_message
 from aiematour.server.moteur.regles import Partie
 
+if TYPE_CHECKING:
+    from aiematour.server.game_manager import SessionPartie
 
-def _nombre_json(valeur: Any) -> int | float:
-    """Retourne un nombre JSON fini et refuse NaN/infini."""
+
+def _nombre_json(valeur: object) -> int | float:
+    """Retourne un nombre JSON fini et refuse bool, NaN et infini."""
     if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
         raise TypeError(f"Valeur numérique attendue, reçu : {type(valeur).__name__}")
     if isinstance(valeur, float) and not math.isfinite(valeur):
@@ -27,32 +34,25 @@ def _nombre_json(valeur: Any) -> int | float:
     return valeur
 
 
-def partie_vers_dict(
+def _valider_seq(seq: int) -> int:
+    if isinstance(seq, bool) or not isinstance(seq, int) or seq < 1:
+        raise ValueError("seq doit être fourni par la connexion et être un entier >= 1")
+    return seq
+
+
+def _etat_public_brut(
     partie: Partie,
     *,
-    pour_camp: Camp = Camp.A,
-    partie_id: Optional[str] = None,
-    seq: Optional[int] = None,
-    difficulte: Optional[str] = None,
-) -> Dict[str, Any]:
-    """Convertit l'état courant du moteur en dictionnaire JSON-compatible.
-
-    ``partie_id``, ``seq`` et ``difficulte`` sont des métadonnées facultatives
-    fournies par le gestionnaire central. Aucun objet moteur (Tour, Soldat,
-    Personnage, Regles...) n'est exposé directement.
-
-    Les ``id`` des tours et des soldats sont les identifiants entiers stables
-    attribués par le moteur : un même soldat garde son id d'un snapshot à
-    l'autre, même si d'autres soldats disparaissent.
-    """
+    pour_camp: Camp,
+    difficulte: str | None = None,
+    raison_fin: str | None = None,
+) -> JSONObject:
+    """Construit l'état public, sans métadonnées de transport ni secret."""
     if not isinstance(partie, Partie):
         raise TypeError("partie doit être une instance de moteur.regles.Partie")
 
-    resultat: Dict[str, Any] = {
-        "type": "etat_partie",
-        "etat": partie.issue_pour(
-            pour_camp
-        ),  # "en_cours", "victoire", "defaite", "egalite"
+    resultat: JSONObject = {
+        "etat": partie.issue_pour(pour_camp),
         "mon_camp": pour_camp.value,
         "energie": _nombre_json(partie.energie[pour_camp]),
         "energie_max": _nombre_json(partie.regles.pour(pour_camp).energie_max),
@@ -84,80 +84,157 @@ def partie_vers_dict(
         ],
         "tirs": [
             {
-                "depart": [
-                    _nombre_json(depart[0]),
-                    _nombre_json(depart[1]),
-                ],
-                "arrivee": [
-                    _nombre_json(arrivee[0]),
-                    _nombre_json(arrivee[1]),
-                ],
+                "depart": [_nombre_json(depart[0]), _nombre_json(depart[1])],
+                "arrivee": [_nombre_json(arrivee[0]), _nombre_json(arrivee[1])],
                 "duree": _nombre_json(duree),
                 "camp": camp.value,
             }
             for depart, arrivee, duree, camp in partie.tirs
         ],
     }
-
-    # Métadonnées de session : le jeton propriétaire n'est jamais sérialisé.
-    if partie_id is not None:
-        resultat["partie_id"] = str(partie_id)
-    if seq is not None:
-        if isinstance(seq, bool) or not isinstance(seq, int) or seq < 0:
-            raise ValueError("seq doit être un entier positif ou nul")
-        resultat["seq"] = seq
     if difficulte is not None:
         resultat["difficulte"] = str(difficulte)
+    if raison_fin is not None:
+        resultat["raison_fin"] = str(raison_fin)
+    return EtatPublic.model_validate(resultat).model_dump(
+        mode="json", exclude_none=True
+    )
 
-    return resultat
+
+def snapshot_vers_dict(
+    partie: Partie,
+    *,
+    tick: int,
+    seq: int,
+    partie_id: str,
+    pour_camp: Camp = Camp.A,
+    difficulte: str | None = None,
+    raison_fin: str | None = None,
+) -> JSONObject:
+    """Construit une enveloppe ``snapshot`` strictement V1.0.
+
+    Il n'existe pas de message ``resync`` : une resynchronisation (demandée par
+    ``resync_request``) est servie par un ``snapshot`` ordinaire.
+    """
+    if isinstance(tick, bool) or not isinstance(tick, int) or tick < 0:
+        raise ValueError("tick doit être un entier positif ou nul")
+    seq = _valider_seq(seq)
+    if not isinstance(partie_id, str) or not partie_id.strip():
+        raise ValueError("partie_id doit être une chaîne non vide")
+
+    enveloppe = {
+        "version_protocole": VERSION_PROTOCOLE,
+        "type": "snapshot",
+        "partie_id": partie_id,
+        "tick": tick,
+        "seq": seq,
+        "payload": _etat_public_brut(
+            partie,
+            pour_camp=pour_camp,
+            difficulte=difficulte,
+            raison_fin=raison_fin,
+        ),
+    }
+    return Snapshot.model_validate(enveloppe).model_dump(mode="json", exclude_none=True)
 
 
-def serialiser_partie(session: Any, seq: Optional[int] = None) -> Dict[str, Any]:
-    """Sérialise une ``SessionPartie`` du gestionnaire central.
+def serialiser_snapshot(
+    session: SessionPartie,
+    seq: int,
+    *,
+    pour_camp: Camp | None = None,
+) -> JSONObject:
+    """Sérialise une session en snapshot V1.0.
 
-    L'import de SessionPartie est volontairement évité pour ne pas créer de
-    dépendance circulaire entre le sérialiseur et game_manager.py.
+    ``seq`` est obligatoire et doit être attribué par la connexion qui
+    recevra le message ; le compteur de la session de partie n'est pas utilisé.
     """
     if not hasattr(session, "partie") or not hasattr(session, "partie_id"):
         raise TypeError("session doit contenir partie et partie_id")
-
-    if seq is None:
-        seq = getattr(session, "seq", None)
-
-    return partie_vers_dict(
+    return snapshot_vers_dict(
         session.partie,
-        pour_camp=getattr(session, "camp", Camp.A),
-        partie_id=session.partie_id,
+        tick=getattr(session, "tick", 0),
         seq=seq,
+        partie_id=session.partie_id,
+        pour_camp=pour_camp
+        if pour_camp is not None
+        else getattr(session, "camp", Camp.A),
         difficulte=getattr(session, "difficulte", None),
+        raison_fin=getattr(session, "raison_fin", None),
     )
+
+
+def serialiser_partie(
+    session: SessionPartie,
+    seq: int,
+    *,
+    pour_camp: Camp | None = None,
+) -> JSONObject:
+    """Alias historique d'API conservé, mais produisant désormais un snapshot V1.0."""
+    return serialiser_snapshot(session, seq, pour_camp=pour_camp)
+
+
+def snapshot_vers_json(
+    session: SessionPartie,
+    seq: int,
+    *,
+    pour_camp: Camp | None = None,
+    indent: int | None = None,
+) -> str:
+    """Sérialise une session en JSON V1.0 validé."""
+    donnees = serialiser_snapshot(session, seq=seq, pour_camp=pour_camp)
+    if indent is not None:
+        texte = json.dumps(donnees, ensure_ascii=False, allow_nan=False, indent=indent)
+        encoder_message(donnees, direction="serveur")
+        return texte
+    return encoder_message(donnees, direction="serveur")
+
+
+def session_vers_json(
+    session: SessionPartie,
+    seq: int,
+    *,
+    pour_camp: Camp | None = None,
+    indent: int | None = None,
+) -> str:
+    """Alias d'API : encode un snapshot V1.0, avec seq fourni par la connexion."""
+    donnees = serialiser_snapshot(session, seq=seq, pour_camp=pour_camp)
+    if indent is not None:
+        encoder_message(donnees, direction="serveur")
+        return json.dumps(donnees, ensure_ascii=False, allow_nan=False, indent=indent)
+    return encoder_message(donnees, direction="serveur")
 
 
 def partie_vers_json(
     partie: Partie,
     *,
-    partie_id: Optional[str] = None,
-    seq: Optional[int] = None,
-    difficulte: Optional[str] = None,
-    indent: Optional[int] = None,
+    tick: int,
+    seq: int,
+    partie_id: str,
+    pour_camp: Camp = Camp.A,
+    difficulte: str | None = None,
+    indent: int | None = None,
 ) -> str:
-    """Convertit directement une partie moteur en chaîne JSON UTF-8."""
-    donnees = partie_vers_dict(
+    """Encode directement une partie sous forme d'enveloppe snapshot V1.0."""
+    donnees = snapshot_vers_dict(
         partie,
-        partie_id=partie_id,
+        tick=tick,
         seq=seq,
+        partie_id=partie_id,
+        pour_camp=pour_camp,
         difficulte=difficulte,
     )
-    return json.dumps(donnees, ensure_ascii=False, allow_nan=False, indent=indent)
+    if indent is not None:
+        encoder_message(donnees, direction="serveur")
+        return json.dumps(donnees, ensure_ascii=False, allow_nan=False, indent=indent)
+    return encoder_message(donnees, direction="serveur")
 
 
-def session_vers_json(
-    session: Any, seq: Optional[int] = None, *, indent: Optional[int] = None
-) -> str:
-    """Convertit une session du gestionnaire central en chaîne JSON."""
-    return json.dumps(
-        serialiser_partie(session, seq=seq),
-        ensure_ascii=False,
-        allow_nan=False,
-        indent=indent,
-    )
+__all__ = [
+    "partie_vers_json",
+    "serialiser_partie",
+    "serialiser_snapshot",
+    "session_vers_json",
+    "snapshot_vers_dict",
+    "snapshot_vers_json",
+]

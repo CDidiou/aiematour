@@ -5,7 +5,7 @@ import pytest
 from aiematour.commun.camp import Camp
 from aiematour.commun.personnages import PERSONNAGES
 from aiematour.commun.terrain import HAUTEUR_TERRAIN, LARGEUR_TERRAIN, MILIEU
-from aiematour.server.moteur.regles import Partie, REGLES_NORMAL, ResultatAction
+from aiematour.server.moteur.regles import REGLES_NORMAL, Partie, ResultatAction
 
 
 @pytest.fixture

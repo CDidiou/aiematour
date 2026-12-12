@@ -123,9 +123,10 @@ def test_la_graine_n_est_jamais_envoyee_au_client():
     gm = GestionnaireParties()
     session = gm.creer("normal", seed=31337)
 
-    assert "31337" not in session_vers_json(session)
-    assert "seed" not in partie_vers_json(session.partie)
-    assert "graine" not in partie_vers_json(session.partie)
+    assert "31337" not in session_vers_json(session, seq=1)
+    kw = {"tick": 0, "seq": 1, "partie_id": session.partie_id}
+    assert "seed" not in partie_vers_json(session.partie, **kw)
+    assert "graine" not in partie_vers_json(session.partie, **kw)
 
 
 @pytest.mark.parametrize("difficulte", ["facile", "normal", "difficile"])

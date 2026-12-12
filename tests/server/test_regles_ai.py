@@ -3,10 +3,10 @@
 import pytest
 
 from aiematour.commun.camp import Camp
+from aiematour.commun.personnages import PAR_NOM
 from aiematour.commun.temps import DT
 from aiematour.commun.terrain import en_zone_de_pose
 from aiematour.server.ai import ActionPose
-from aiematour.commun.personnages import PAR_NOM
 from aiematour.server.moteur.regles import NIVEAUX, Partie, Regles, Soldat
 
 

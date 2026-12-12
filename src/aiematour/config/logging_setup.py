@@ -1,8 +1,9 @@
+from __future__ import annotations
+
 import logging
 import sys
 
 from aiematour.config.config_models import LoggingSettings
-
 
 FORMATS = {
     "simple": "%(levelname)s: %(message)s",

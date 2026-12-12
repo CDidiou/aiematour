@@ -31,8 +31,8 @@ uv run pytest -q
 Pour lancer un seul fichier :
 
 ```bash
-uv run pytest -q tests/test_ai.py
-uv run pytest -q tests/test_regles_ai.py
+uv run pytest -q tests/server/test_ai.py
+uv run pytest -q tests/server/test_regles_ai.py
 ```
 
 Pour obtenir le détail de chaque test :
@@ -52,6 +52,23 @@ Le paquet `aiematour` doit alors être installé dans cet environnement
 (par exemple avec `python -m pip install -e ".[dev]"` si la configuration
 de packaging utilisée prend en charge cet extra ; sinon installer le projet
 et `pytest` séparément).
+
+### 2.1. État de référence (étape 0)
+
+Résultat attendu de `python -m pytest -q` à la fin de la phase 1 :
+
+| Élément | Valeur attendue |
+|---|---|
+| Tests réussis | 596 |
+| Tests ignorés | 1 si Pygame n'est pas installé (`tests/client/test_jeu.py` utilise `importorskip`), 0 sinon |
+| Échecs | 0 |
+| Avertissements | 0 avec les dépendances de développement complètes |
+
+Un test qui lève une exception dans un thread échoue désormais : `pyproject.toml`
+transforme `PytestUnhandledThreadExceptionWarning` en erreur. Les tests qui
+lancent des threads doivent en outre collecter les exceptions et les asserter
+vides (voir `test_simulation_et_poses_concurrentes_gardent_une_energie_coherente`),
+car un thread qui plante avant la fin de la boucle ne vérifie plus rien.
 
 ## 3. Organisation des tests
 

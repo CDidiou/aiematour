@@ -4,8 +4,9 @@ Partagées par le moteur (règles, placement) et le client (affichage).
 Ces valeurs ne dépendent ni du niveau ni de l'interface.
 """
 
-from aiematour.commun.camp import Camp
+from __future__ import annotations
 
+from aiematour.commun.camp import Camp
 
 # ============================================================
 # DIMENSIONS DU JEU
@@ -30,7 +31,7 @@ def zone_de_pose(camp: Camp) -> tuple[float, float]:
     return (MILIEU, HAUTEUR_TERRAIN) if camp is Camp.A else (0, MILIEU)
 
 
-def en_zone_de_pose(camp: Camp, x, y) -> bool:
+def en_zone_de_pose(camp: Camp, x: float, y: float) -> bool:
     y_min, y_max = zone_de_pose(camp)
     return 0 <= x < LARGEUR_TERRAIN and y_min < y < y_max
 
