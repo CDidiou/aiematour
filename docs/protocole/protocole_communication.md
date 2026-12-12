@@ -870,7 +870,7 @@ Ce document est la référence pour :
 
 `docs/protocole/protocole_reseau.md` doit être aligné sur cette spécification pour les aspects de validation, modèles et implémentation. Il peut détailler les contraintes du codec et les modèles Python, mais ne doit pas définir une enveloppe ou des noms de messages concurrents.
 
-`docs/serveur/etape4.md` doit être adapté après stabilisation des schémas détaillés et des règles de cycle de vie.
+`docs/serveur/mise_en_place_serveur.md` doit être adapté après stabilisation des schémas détaillés et des règles de cycle de vie.
 
 Les exemples de ce document illustrent les conventions retenues. Lorsqu'un schéma de payload est encore indiqué comme « à spécifier », l'exemple ne doit pas être interprété comme un contrat complet.
 

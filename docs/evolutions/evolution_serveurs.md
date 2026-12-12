@@ -55,7 +55,7 @@ permet de se retrouver ; la partie porte l'état du jeu et sa simulation.
 ### 1.1. Le moteur reste indépendant
 
 `GestionnaireParties` et le moteur ne doivent avoir aucune dépendance à
-Pygame, Flask, FastAPI ou WebSocket.
+Pygame, un framework web ou WebSocket.
 
 Le même cœur de jeu doit pouvoir être utilisé dans les trois situations
 suivantes :

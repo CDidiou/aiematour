@@ -5,10 +5,9 @@ Les fonctions de dessin et la traduction des événements vivent dans leurs
 modules dédiés.
 """
 
-from __future__ import annotations
-
 import argparse
 import logging
+from collections.abc import Mapping
 from typing import cast
 
 import pygame
@@ -34,10 +33,12 @@ HAUTEUR_FENETRE_BASE = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
 
 
 def is_cheat_mode(config: AppConfig) -> bool:
-    cheat_actif = (
-        config.cheat_keys.cheatkey is not None and config.cheat_keys.cheatkey == "Domi"
-    )
-    return cheat_actif
+    """Interrupteur de triche du solo local (`game.cheat` ou AIEMATOUR_CHEAT).
+
+    Ne protège rien : l'autorisation réelle est vérifiée par le gestionnaire
+    de parties (`session.cheat_mode`), pas par le client.
+    """
+    return bool(config.game.cheat)
 
 
 def selectionner_regles(difficulte: str, config: AppConfig) -> Regles:
@@ -64,13 +65,12 @@ def executer_boucle(
     ecran: pygame.Surface,
     surface_jeu: pygame.Surface,
     polices: tuple[pygame.font.Font, pygame.font.Font],
-    images: dict[str, pygame.Surface],
+    images: Mapping[str, pygame.Surface],
     session: SessionPartie,
     regles: Regles,
     gestionnaire: GestionnaireParties,
     ressources: GestionnaireRessources,
-    cheat_mode: bool,
-) -> None:
+)-> None:
     """Exécute la boucle interactive jusqu'à la fermeture de la fenêtre."""
     affichage_resolution = Resolution(LARGEUR_TERRAIN, HAUTEUR_FENETRE_BASE)
     choisi = 0
@@ -112,7 +112,6 @@ def executer_boucle(
                 session=session,
                 ressources=ressources,
                 afficher_portee=afficher_portee,
-                cheat_mode=cheat_mode,
             )
         )
         # Un redémarrage remplace l'instance de Partie dans la session.
@@ -185,13 +184,18 @@ def main(difficulte: str = "normal") -> None:
         taille_hud = getattr(
             getattr(getattr(theme, "game", None), "hud", None), "taille_police", 16
         )
-        polices = (
-            cast(pygame.font.Font, ressources.police("normale", taille_hud)),
-            cast(pygame.font.Font, ressources.police("titre", 36)),
+        # Le gestionnaire renvoie `object` : l'adaptateur Pygame de ce processus
+        # produit des `pygame.font.Font` et des `pygame.Surface`.
+        polices = cast(
+            tuple[pygame.font.Font, pygame.font.Font],
+            (
+                ressources.police("normale", taille_hud),
+                ressources.police("titre", 36),
+            ),
         )
         noms_personnages = ("golem", "ninja", "archer", "dragon", "pirate", "mage")
         ressources.precharger("images", (*noms_personnages, "tour"))
-        images = {
+        images: dict[str, pygame.Surface] = {
             nom.capitalize(): cast(pygame.Surface, ressources.image(nom))
             for nom in noms_personnages
         }
@@ -205,8 +209,10 @@ def main(difficulte: str = "normal") -> None:
                 log.warning("Musique du jeu indisponible", exc_info=True)
 
         gestionnaire = GestionnaireParties()
+        # Le mode triche se déduit du profil de règles : `selectionner_regles`
+        # renvoie REGLES_CHEAT si l'interrupteur est actif, et le gestionnaire
+        # en fait alors une session de triche.
         session = gestionnaire.creer(difficulte, regles=regles)
-        cheat_mode = is_cheat_mode(config)
         executer_boucle(
             ecran,
             surface_jeu,
@@ -216,7 +222,6 @@ def main(difficulte: str = "normal") -> None:
             regles,
             gestionnaire,
             ressources,
-            cheat_mode,
         )
 
     except Exception:

@@ -1,10 +1,7 @@
 """Traduction des événements Pygame en actions de jeu."""
 
-from __future__ import annotations
-
 import logging
 from collections.abc import Iterable
-
 import pygame
 
 from aiematour.client.affichage import rectangle_carte
@@ -12,7 +9,11 @@ from aiematour.client.resolution import Resolution
 from aiematour.commun.camp import Camp
 from aiematour.commun.personnages import PERSONNAGES
 from aiematour.resources.gestionnaire import GestionnaireRessources
-from aiematour.server.game_manager import GestionnaireParties, SessionPartie
+from aiematour.server.game_manager import (
+    GestionnaireParties,
+    PrivilegeRefuse,
+    SessionPartie,
+)
 from aiematour.server.moteur.regles import Partie, Regles, ResultatAction
 
 logger = logging.getLogger(__name__)
@@ -31,24 +32,23 @@ def traiter_evenements(
     ressources: GestionnaireRessources | None = None,
     camp: Camp = Camp.A,
     afficher_portee: bool = True,
-    cheat_mode: bool = False,
 ) -> tuple[bool, Partie, int, ResultatAction | None, bool]:
     """Traite les événements et renvoie l'état et le résultat d'action.
 
-    Retourne ``(continuer, partie, sélection, résultat_action)``. Le résultat
+    Retourne ``(continuer, partie, sélection, résultat_action, afficher_portee)``. Le résultat
     vaut ``None`` lorsqu'aucune tentative de placement n'a eu lieu. Ce module
     ne dessine rien et ne fait pas progresser la simulation.
     """
     en_cours = True
-    resultat_action = None
+    resultat_action: ResultatAction | None = None
 
     def jouer_clic() -> None:
         if ressources is not None and "clic" in ressources.theme.sons:
             try:
                 ressources.son("clic").play()
-            except (pygame.error, OSError, RuntimeError):
+            except Exception:
                 # Un effet d'interface ne doit jamais interrompre le jeu.
-                logger.debug("Lecture du son de clic impossible", exc_info=True)
+                pass
 
     for evenement in evenements:
         if evenement.type == pygame.QUIT:
@@ -62,13 +62,15 @@ def traiter_evenements(
                 evenement.mod & pygame.KMOD_CTRL
             ):  # à placer avant le pygame.K_p simple
                 if gestionnaire is not None and session is not None:
-                    # rajouter un if mode triche actif (via lecture du .env)
-                    if cheat_mode:
+                    # L'autorisation est vérifiée par le gestionnaire, pas ici.
+                    try:
                         gestionnaire.definir_pause(
                             session.partie_id, session.owner_token, not session.en_pause
                         )
-                    else:
-                        logger.info("Désolé tu n'as pas le droit de mettre en pause")
+                    except PrivilegeRefuse:
+                        logger.info(
+                            "Pause refusée : la partie n'est pas en mode triche"
+                        )
 
             elif evenement.key == pygame.K_p:
                 afficher_portee = not afficher_portee

@@ -9,24 +9,25 @@ pygame = pytest.importorskip("pygame")
 from aiematour.client.controles import traiter_evenements
 from aiematour.client.jeu import selectionner_regles
 from aiematour.commun.camp import Camp
+from aiematour.server.game_manager import GestionnaireParties
 from aiematour.server.moteur.regles import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Partie
 
 
 @pytest.mark.parametrize("difficulte", list(NIVEAUX))
 def test_selectionner_regles_retourne_le_profil_demande(difficulte):
-    config = SimpleNamespace(cheat_keys=SimpleNamespace(cheatkey=None))
+    config = SimpleNamespace(game=SimpleNamespace(cheat=False))
 
     assert selectionner_regles(difficulte, config) is NIVEAUX[difficulte]
 
 
 def test_selectionner_regles_utilise_normal_si_niveau_inconnu():
-    config = SimpleNamespace(cheat_keys=SimpleNamespace(cheatkey=None))
+    config = SimpleNamespace(game=SimpleNamespace(cheat=False))
 
     assert selectionner_regles("inconnu", config) is REGLES_NORMAL
 
 
 def test_selectionner_regles_active_le_mode_triche():
-    config = SimpleNamespace(cheat_keys=SimpleNamespace(cheatkey="Domi"))
+    config = SimpleNamespace(game=SimpleNamespace(cheat=True))
 
     assert selectionner_regles("facile", config) is REGLES_CHEAT
 
@@ -159,3 +160,43 @@ def test_espace_ne_fait_rien_pendant_la_partie():
     assert partie_retour is partie
     assert partie_retour.etat == "en_cours"
     assert resultat_action is None
+
+
+def _ctrl_p():
+    return pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p, mod=pygame.KMOD_CTRL)
+
+
+def test_ctrl_p_refuse_hors_mode_triche_sans_planter():
+    gestionnaire = GestionnaireParties()
+    session = gestionnaire.creer("normal")
+
+    traiter_evenements(
+        [_ctrl_p()],
+        session.partie,
+        None,
+        0,
+        REGLES_NORMAL,
+        None,
+        gestionnaire=gestionnaire,
+        session=session,
+    )
+
+    assert session.en_pause is False
+
+
+def test_ctrl_p_bascule_la_pause_en_mode_triche():
+    gestionnaire = GestionnaireParties()
+    session = gestionnaire.creer("normal", regles=REGLES_CHEAT)
+
+    for attendu in (True, False):
+        traiter_evenements(
+            [_ctrl_p()],
+            session.partie,
+            None,
+            0,
+            REGLES_CHEAT,
+            None,
+            gestionnaire=gestionnaire,
+            session=session,
+        )
+        assert session.en_pause is attendu

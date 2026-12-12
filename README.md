@@ -132,7 +132,7 @@ aiematour-serveur
 python -m aiematour.server
 ```
 
-Le point d'entrée existe et accepte `--config <fichier.yaml>`, mais le démarrage du serveur n'est pas encore implémenté : la commande s'arrête avec une erreur `NotImplementedError`. Voir [État du développement](#état-du-développement).
+Le point d'entrée existe et accepte `--config <fichier.yaml>`, mais le démarrage du serveur n'est pas encore implémenté : la commande journalise une erreur explicite et se termine avec le code de sortie 2. Voir [État du développement](#état-du-développement).
 
 ## Règles du jeu
 
@@ -174,6 +174,7 @@ Chaque personnage possède ses propres points de vie, dégâts, vitesse, portée
 | Touches `1` à `6` | Sélectionner un personnage |
 | Clic dans sa zone | Déployer le personnage sélectionné |
 | `P` | Afficher ou masquer les portées d'attaque |
+| `Ctrl` + `P` | Mettre la partie en pause ou la relancer (mode triche uniquement) |
 | `Espace` | Relancer une partie lorsqu'elle est terminée |
 | `Échap` | Quitter la partie |
 
@@ -191,6 +192,8 @@ Les fichiers de configuration sont regroupés dans `config/`.
 
 `config_user.yaml` est fusionné avec `config_app.yaml` : les valeurs de l'utilisateur l'emportent. Le chargement est assuré par le module `aiematour.config`.
 
+Le mode triche du solo local s'active avec `game.cheat: true` dans `config_user.yaml`, ou avec la variable d'environnement `AIEMATOUR_CHEAT=1` (par exemple dans `.env`), qui l'emporte sur le YAML. Ce n'est pas un secret : il ne sert qu'en solo. En réseau, seul le serveur décidera. L'ancienne variable `CHEAT_KEY` est ignorée.
+
 Exemple de `config_user.yaml` :
 
 ```yaml
@@ -202,7 +205,7 @@ Les journaux se règlent dans la section `logging` de `config_app.yaml` (`level`
 
 Les ressources se trouvent dans `resources/` : images, polices, sons et thèmes (`resources/themes/classic.toml`). La structure d'un thème est décrite dans [`docs/resources/resource_architecture.md`](docs/resources/resource_architecture.md).
 
-Les fichiers `client.yaml` et `serveur.yaml`, prévus par l'architecture cible pour l'adresse du serveur et ses limites, n'existent pas encore : ils accompagneront le serveur réseau.
+Les fichiers `client.yaml` et `config_server.yaml`, prévus par l'architecture cible pour l'adresse du serveur et ses limites, n'existent pas encore : ils accompagneront le serveur réseau.
 
 ## Architecture du projet
 
@@ -380,7 +383,7 @@ Tous les documents se trouvent dans `docs/`, classés par thème.
 | [`gestionnaire_salons.md`](docs/serveur/gestionnaire_salons.md) | Conception des salons (non implémentés) |
 | [`boucle_simulation.md`](docs/serveur/boucle_simulation.md) | Boucle de simulation à pas fixe |
 | [`decisions_server_v2.0.md`](docs/serveur/decisions_server_v2.0.md) | Décisions de conception du serveur |
-| [`etape4.md`](docs/serveur/etape4.md) | Étape 4 : mise en place du serveur |
+| [`mise_en_place_serveur.md`](docs/serveur/mise_en_place_serveur.md) | Mise en place du serveur (ancienne « étape 4 », étapes 1 à 3 du todo) |
 
 ### Protocole
 

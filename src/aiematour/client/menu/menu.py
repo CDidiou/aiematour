@@ -91,12 +91,15 @@ def _creer_gestionnaire(
 def lancer_jeu(fenetre: tk.Tk, difficulte: str) -> None:
     logger.info("Lancement du jeu - difficulté : %s", difficulte)
     if getattr(sys, "frozen", False):
+        # Exécutable PyInstaller
         commande = [sys.executable, "--aiematour-jeu", "--difficulty", difficulte]
     else:
+        # Python / Poetry / VS Code
         commande = [
             sys.executable,
             "-m",
-            "aiematour.client.jeu",
+            "aiematour.client",
+            "--aiematour-jeu",
             "--difficulty",
             difficulte,
         ]

@@ -10,7 +10,7 @@ V1.0\
 
 Ce document consigne les décisions d'architecture retenues pour
 stabiliser le protocole de communication entre le client et le serveur
-avant le démarrage de l'étape 4 du développement serveur.
+avant le démarrage du développement serveur (étape 3 de `docs/todo/todo.md`, ancienne « étape 4 »).
 
 Il sert de base à la rédaction de la spécification détaillée du
 protocole V1.0. Il ne constitue pas encore la définition exhaustive de
@@ -423,7 +423,7 @@ projet en suivant cette ligne :
     de communication.
 -   `docs/protocole/protocole_reseau.md` est aligné sur cette référence
     et décrit les connexions, sessions, salons, participants et parties.
--   `docs/serveur/etape4.md` est ensuite adapté au protocole stabilisé.
+-   `docs/serveur/mise_en_place_serveur.md` est ensuite adapté au protocole stabilisé.
 
 Avant de développer l'ensemble du serveur WebSocket, il est recommandé
 de mettre à jour les modèles communs, puis d'écrire des tests de contrat

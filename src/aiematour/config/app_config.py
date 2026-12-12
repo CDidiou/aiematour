@@ -1,15 +1,15 @@
-from __future__ import annotations
-
+import logging
 import os
 import sys
 from pathlib import Path
-from typing import cast
+from typing import Any
 
 import yaml
 from dotenv import load_dotenv
 
-from aiematour.commun.json_types import JSONObject
 from aiematour.config.config_models import AppConfig
+
+logger = logging.getLogger(__name__)
 
 
 def get_application_dir() -> Path:
@@ -18,28 +18,19 @@ def get_application_dir() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
-def _load_yaml(path: Path) -> JSONObject:
+def _load_yaml(path: Path) -> dict[str, Any]:
     if not path.exists():
         return {}
     with path.open(encoding="utf-8") as f:
-        donnees = yaml.safe_load(f)
-    if donnees is None:
-        return {}
-    if not isinstance(donnees, dict) or not all(
-        isinstance(cle, str) for cle in donnees
-    ):
-        raise ValueError(f"La configuration YAML doit contenir un objet : {path}")
-    return cast(JSONObject, donnees)
+        return yaml.safe_load(f) or {}
 
 
-def _deep_merge(base: JSONObject, override: JSONObject) -> JSONObject:
+def _deep_merge(base: dict, override: dict) -> dict:
     """Fusion récursive : override gagne."""
     result = base.copy()
     for key, value in override.items():
         if key in result and isinstance(result[key], dict) and isinstance(value, dict):
-            result[key] = _deep_merge(
-                cast(JSONObject, result[key]), cast(JSONObject, value)
-            )
+            result[key] = _deep_merge(result[key], value)
         else:
             result[key] = value
     return result
@@ -52,6 +43,26 @@ def _ensure_user_config(path: Path) -> None:
             "display:\n  theme: classic\n",
             encoding="utf-8",
         )
+
+
+VARIABLE_TRICHE = "AIEMATOUR_CHEAT"
+_VALEURS_VRAIES = {"1", "true", "yes", "on", "oui"}
+
+
+def _appliquer_variable_triche(data: dict[str, Any]) -> None:
+    """Applique ``AIEMATOUR_CHEAT`` (prioritaire sur le YAML) à ``game.cheat``.
+
+    L'ancienne variable ``CHEAT_KEY`` (clé secrète comparée dans le client)
+    n'a plus d'effet : un secret embarqué dans un client est extractible.
+    """
+    if os.getenv("CHEAT_KEY") is not None:
+        logger.warning(
+            "CHEAT_KEY est ignorée ; utilisez %s=1 pour le mode triche solo.",
+            VARIABLE_TRICHE,
+        )
+    valeur = os.getenv(VARIABLE_TRICHE)
+    if valeur is not None:
+        data.setdefault("game", {})["cheat"] = valeur.strip().lower() in _VALEURS_VRAIES
 
 
 def load_config(path: str | Path | None = None) -> AppConfig:
@@ -84,13 +95,11 @@ def load_config(path: str | Path | None = None) -> AppConfig:
 
     # .env toujours chargé depuis la racine de l'application
     load_dotenv(app_root / ".env")
-    data["cheat_keys"] = {"cheatkey": os.getenv("CHEAT_KEY")}
+    _appliquer_variable_triche(data)
 
     # Injection de base_dir (chemin absolu de l'application)
     # → utilisé pour résoudre resources, logs, etc.
-    app_settings = data.setdefault("app", {})
-    if not isinstance(app_settings, dict):
-        raise TypeError("La section 'app' de la configuration doit être un objet.")
-    cast(JSONObject, app_settings)["root_dir"] = str(app_root)
+    data.setdefault("app", {})
+    data["app"]["root_dir"] = str(app_root)
 
     return AppConfig.model_validate(data)

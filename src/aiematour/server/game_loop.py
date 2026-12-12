@@ -1,6 +1,6 @@
 """Boucle serveur de simulation pour les parties hébergées.
 
-Indépendante de Flask et de Socket.IO : elle fait avancer les parties via
+Indépendante du transport réseau (WebSocket) : elle fait avancer les parties via
 ``GestionnaireParties`` et invoque un callback optionnel après chaque pas
 (par exemple pour émettre des snapshots).
 
@@ -26,8 +26,8 @@ TickCallback = Callable[[GestionnaireParties], None]
 class BoucleServeur:
     """Fait progresser périodiquement toutes les parties éligibles.
 
-    Typiquement lancée dans un thread dédié par le backend web. Le callback
-    ``sur_tick`` permet d'émettre les états (Socket.IO, files, etc.) sans
+    Typiquement lancée dans un thread dédié par le serveur de parties. Le
+    callback ``sur_tick`` permet d'émettre les états (WebSocket, files, etc.) sans
     coupler cette boucle au transport.
     """
 
@@ -38,7 +38,7 @@ class BoucleServeur:
         max_rattrapage: float = MAX_RATTRAPAGE,
         sur_tick: TickCallback | None = None,
         horloge: Callable[[], float] | None = None,
-    ) -> None:
+    ):
         self.gestionnaire = gestionnaire
         self.sur_tick = sur_tick
         self._horloge = horloge or time.monotonic

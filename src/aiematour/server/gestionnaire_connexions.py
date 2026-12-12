@@ -1,7 +1,7 @@
 """Gestion des connexions réseau et attribution du compteur ``seq`` par connexion.
 
 Conformément au protocole V1.0 (docs/protocole/protocole_reseau.md §2.1 et §4.1,
-docs/protocole/decisions_v2.0.md §2 et §6) :
+docs/serveur/decisions_server_v2.0.md §2 et §6) :
 
 - chaque connexion possède son propre compteur ``seq_sortant`` ;
 - le premier message serveur porte ``seq = 1`` ;
@@ -22,12 +22,11 @@ import threading
 import time
 from dataclasses import dataclass, field
 from enum import StrEnum
-
-from aiematour.commun.json_types import JSONObject
+from typing import Any
 
 
 class EtatConnexion(StrEnum):
-    """États du cycle de vie d'une connexion (decisions_v2.0.md §3)."""
+    """États du cycle de vie d'une connexion (decisions_server_v2.0.md §3)."""
 
     EN_ATTENTE = "en_attente"  # WebSocket ouvert, en attente de hello
     PROTOCOLE_ACCEPTE = "protocole_accepte"  # welcome envoyé, en attente de connexion
@@ -167,20 +166,20 @@ class GestionnaireConnexions:
 
 def preparer_enveloppe_serveur(
     type_message: str,
-    payload: JSONObject,
+    payload: dict[str, Any],
     *,
     connexion: Connexion,
     partie_id: str | None = None,
     tick: int | None = None,
     version_protocole: str = "1.0",
-) -> JSONObject:
+) -> dict[str, Any]:
     """Construit une enveloppe serveur V1.0 en attribuant le ``seq`` de la connexion.
 
     C'est le point d'entrée recommandé pour toute émission serveur :
     le ``seq`` est obtenu atomiquement juste avant la construction du message.
     """
     seq = connexion.prochain_seq()
-    message: JSONObject = {
+    message: dict[str, Any] = {
         "version_protocole": version_protocole,
         "type": type_message,
         "seq": seq,

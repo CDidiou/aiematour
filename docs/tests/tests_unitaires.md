@@ -59,8 +59,8 @@ Résultat attendu de `python -m pytest -q` à la fin de la phase 1 :
 
 | Élément | Valeur attendue |
 |---|---|
-| Tests réussis | 596 |
-| Tests ignorés | 1 si Pygame n'est pas installé (`tests/client/test_jeu.py` utilise `importorskip`), 0 sinon |
+| Tests réussis | 643 avec Pygame et les dépendances de développement (616 à la fin de la phase 1, plus 27 ajoutés en phase 2) |
+| Tests ignorés | 0 ; sans Pygame, `tests/client/test_jeu.py` est ignoré (`importorskip`) et le total baisse d'autant |
 | Échecs | 0 |
 | Avertissements | 0 avec les dépendances de développement complètes |
 
@@ -202,7 +202,7 @@ Elle ne teste pas encore :
 - les tirs et la destruction des tours ;
 - la consommation et la régénération de l'énergie ;
 - le placement des personnages par le joueur ;
-- la sérialisation JSON destinée au futur backend web ;
+- la sérialisation JSON destinée au serveur WebSocket ;
 - la concurrence ou l'isolation de plusieurs parties dans un serveur.
 
 Ces sujets pourront être couverts par des suites complémentaires, sans

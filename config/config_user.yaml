@@ -1,3 +1,6 @@
 # user preferences
 display:
   theme: classic
+
+game:
+  cheat: false  

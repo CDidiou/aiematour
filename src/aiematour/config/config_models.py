@@ -1,7 +1,5 @@
-from __future__ import annotations
-
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -27,10 +25,6 @@ class LoggingSettings(ConfigModel):
     file: Path = Path("logs/app.log")
 
 
-class CheatKeys(ConfigModel):
-    cheatkey: str | None = Field(default=None, repr=False)
-
-
 class Resources(ConfigModel):
     subdir: Path = Path("resources")
 
@@ -51,6 +45,10 @@ class GameSettings(ConfigModel):
     difficulty: Literal["decouverte", "facile", "normal", "difficile", "expert"] = (
         "normal"
     )
+    # Interrupteur de triche pour le solo local uniquement. Ce n'est pas un
+    # secret : le joueur contrôle sa machine. En réseau, le serveur décide
+    # seul (config serveur) ; un client ne peut jamais l'activer.
+    cheat: bool = False
 
 
 class NetworkSettings(ConfigModel):
@@ -61,14 +59,13 @@ class NetworkSettings(ConfigModel):
 class AppConfig(ConfigModel):
     app: AppSettings
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
-    cheat_keys: CheatKeys = Field(default_factory=CheatKeys)
     resources: Resources = Field(default_factory=Resources)
     display: DisplaySettings = Field(default_factory=DisplaySettings)
     game: GameSettings = Field(default_factory=GameSettings)
     network: NetworkSettings = Field(default_factory=NetworkSettings)
 
     @model_validator(mode="after")
-    def resolve_paths(self) -> AppConfig:
+    def resolve_paths(self) -> Self:
         root_dir = self.app.root_dir
 
         if not root_dir.is_absolute():

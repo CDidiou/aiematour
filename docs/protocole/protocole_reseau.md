@@ -904,11 +904,11 @@ Les références et résultats de tests ne peuvent donc pas être certifiés
     communication.
 -   `docs/protocole/protocole_reseau.md` : présent document ; détails
     techniques, modèles, codec et état de l'implémentation.
--   `docs/protocole/decisions_v2.0.md` : décisions d'architecture et de
+-   `docs/serveur/decisions_server_v2.0.md` : décisions d'architecture et de
     cycle de vie à confronter aux modèles avant toute évolution.
--   `docs/architecture_client_serveur.md` : répartition des
+-   `docs/architecture/architecture_client_serveur.md` : répartition des
     responsabilités entre client, serveur et moteur.
--   `docs/architecture_jeu.md` : organisation actuelle des modules
+-   `docs/architecture/architecture_jeu.md` : organisation actuelle des modules
     Python.
 
 En cas de divergence, ne pas inventer une règle pour rendre les

@@ -11,7 +11,7 @@ Sa responsabilité est distincte de celle de `GestionnaireParties` :
 
 Un salon n'est donc pas une partie. Il peut exister avant qu'une partie soit créée et conserve son propre statut après le lancement.
 
-**État du code fourni :** aucun fichier `server/gestionnaire_salons.py` ni aucune classe `GestionnaireSalons` n'apparaît dans `src.zip`. Ce document décrit donc le composant cible à réaliser à partir des documents d'architecture `docs/serveur/etape4.md` et `docs/serveur/evolution_serveurs.md`, et non une implémentation déjà disponible.
+**État du code fourni :** aucun fichier `server/gestionnaire_salons.py` ni aucune classe `GestionnaireSalons` n'apparaît dans `src.zip`. Ce document décrit donc le composant cible à réaliser à partir des documents d'architecture `docs/serveur/mise_en_place_serveur.md` et `docs/evolutions/evolution_serveurs.md`, et non une implémentation déjà disponible.
 
 ## 2. Position dans l'architecture serveur
 
@@ -60,7 +60,7 @@ Les responsabilités envisagées sont :
 - associer le salon à la `partie_id` créée ;
 - faire évoluer le statut du salon jusqu'à sa fermeture ou sa fin.
 
-Les opérations identifiées dans le document d'étape 4 sont :
+Les opérations identifiées dans `mise_en_place_serveur.md` sont :
 
 ```python
 creer_salon(...)
@@ -75,7 +75,7 @@ Les signatures détaillées, les types de retour et les exceptions restent à d�
 
 ## 4. Modèle métier proposé
 
-Le document `docs/serveur/etape4.md` propose le modèle conceptuel suivant :
+Le document `docs/serveur/mise_en_place_serveur.md` propose le modèle conceptuel suivant :
 
 ```python
 @dataclass
@@ -137,7 +137,7 @@ Le salon ne doit pas recopier l'état du moteur. Il conserve uniquement la réf�
 
 ### 4.5. `statut`
 
-Le document d'étape 4 propose l'énumération conceptuelle `StatutSalon` et les états suivants :
+Le document `mise_en_place_serveur.md` propose l'énumération conceptuelle `StatutSalon` et les états suivants :
 
 ```text
 EN_ATTENTE → PRET → EN_COURS → TERMINE
@@ -222,7 +222,7 @@ Cette représentation donne les états prévus, mais pas toutes les transitions 
 
 Le créateur doit être associé à un emplacement de joueur et être reconnu comme participant du salon.
 
-Le document d'étape 4 ne précise pas :
+Le document `mise_en_place_serveur.md` ne précise pas :
 - si le créateur devient automatiquement prêt ;
 - si le salon est public par défaut ;
 - si un code d'accès est généré systématiquement ;
@@ -397,7 +397,7 @@ Cette table décrit les besoins fonctionnels, pas un schéma JSON définitif. Le
 |---|---|
 | Distinction conceptuelle salon / partie | Documentée dans l'architecture. |
 | Modes solo et duel | Décrits dans les documents de conception. |
-| Modèle conceptuel `Salon` | Exemple proposé dans `etape4.md`, non implémenté. |
+| Modèle conceptuel `Salon` | Exemple proposé dans `mise_en_place_serveur.md`, non implémenté. |
 | Énumération `StatutSalon` | Évoquée, non présente dans les sources Python. |
 | Structure `JoueurConnecte` | Évoquée, non définie dans les sources Python. |
 | `GestionnaireSalons` | Absent de `src/aiematour/server/`. |
@@ -471,7 +471,7 @@ Une fois le transport WebSocket disponible, des tests d'intégration devront uti
 
 ## 13. Étapes de réalisation proposées par les documents d'architecture
 
-Le plan de l'étape 4 place les salons après le transport WebSocket, le handshake et la gestion des joueurs et des jetons :
+Le plan de mise en place du serveur place les salons après le transport WebSocket, le handshake et la gestion des joueurs et des jetons :
 
 | Sous-étape | Objectif |
 |---|---|
@@ -507,9 +507,9 @@ Ces décisions doivent être prises avant de considérer le modèle conceptuel c
 
 Documents de conception utilisés :
 
-- `docs/serveur/etape4.md` — découpage transport, handshake, jetons, salons et modes ; modèle conceptuel et opérations du salon.
-- `docs/serveur/evolution_serveurs.md` — séparation serveur de parties / serveur de comptes, distinction salons / parties, scénarios solo et duel, priorités V1 et critères de test.
-- `docs/architecture_client_serveur.md` — séparation des responsabilités client, serveur et moteur.
+- `docs/serveur/mise_en_place_serveur.md` — découpage transport, handshake, jetons, salons et modes ; modèle conceptuel et opérations du salon.
+- `docs/evolutions/evolution_serveurs.md` — séparation serveur de parties / serveur de comptes, distinction salons / parties, scénarios solo et duel, priorités V1 et critères de test.
+- `docs/architecture/architecture_client_serveur.md` — séparation des responsabilités client, serveur et moteur.
 - `docs/protocole/protocole_reseau.md` — messages de salon, cycle de vie connexion/session/salon/partie et contrat réseau cible.
 
 Sources de code vérifiées :

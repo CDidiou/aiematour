@@ -135,7 +135,7 @@ Elle dépend de :
 - une horloge monotone, injectable pour les tests ;
 - un callback facultatif `sur_tick`.
 
-Elle ne dépend pas de Flask, Socket.IO ou d'une implémentation WebSocket.
+Elle ne dépend d'aucune implémentation WebSocket.
 
 ### 6.1. Initialisation
 
@@ -326,8 +326,8 @@ Ce document identifie les tests présents dans l'archive fournie ; il ne préten
 
 ## 15. Références du projet
 
-- `docs/architecture_moteur.md` — pas fixe, accumulateur et ordre interne d'un pas.
-- `docs/architecture_jeu.md` — orchestration desktop et séparation des responsabilités.
+- `docs/architecture/architecture_moteur.md` — pas fixe, accumulateur et ordre interne d'un pas.
+- `docs/architecture/architecture_jeu.md` — orchestration desktop et séparation des responsabilités.
 - `src/aiematour/commun/temps.py` — implémentation de `DT`, `MAX_RATTRAPAGE` et `AccumulateurDePas`.
 - `src/aiematour/server/game_loop.py` — implémentation de `BoucleServeur`.
 - `src/aiematour/server/game_manager.py` — gestion des sessions et progression des parties.

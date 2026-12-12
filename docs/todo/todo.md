@@ -253,25 +253,31 @@ Conserver YAML                      Évite d'ajouter un second format de configu
 
 ## 4. Éléments à spécifier avant de figer la cible
 
-Les documents du projet identifient plusieurs sujets de protocole qui ne sont pas encore complètement définis. Ils doivent être tranchés avant de considérer le contrat réseau comme figé.
+Quinze sujets de protocole devaient être tranchés avant de considérer le contrat réseau comme figé. Beaucoup l'ont été depuis dans `docs/serveur/decisions_server_v2.0.md` ; la liste d'origine (`docs/protocole/decisions_protocole_v1.0.md` §9) n'en tient pas compte. Le tableau ci-dessous donne l'état.
 
-1.  Cycle de vie complet d'une connexion, d'une session, d'un salon et d'une partie.
-2.  Cardinalités : salons par joueur, joueurs par salon, capacité selon le mode et éventuels spectateurs.
-3.  États d'un salon et transitions autorisées.
-4.  Contenu exact des messages `hello`, `welcome`, `connexion` et `connecte`.
-5.  Format, portée, durée de vie et révocation des jetons.
-6.  Payloads de chaque commande et notification.
-7.  Règles de séquencement, doublons et trous de séquence.
-8.  Sémantique du `tick` et moment d'application des actions.
-9.  Contenu canonique d'un snapshot et procédure de resynchronisation.
-10. Catalogue des erreurs et conséquences sur la connexion ou la session.
-11. Heartbeat, délais d'attente, reconnexion et abandon.
-12. Compatibilité entre versions du protocole.
-13. Tests de contrat couvrant messages valides, invalides et transitions de cycle de vie.
-14. Politique exacte des résultats classés, invités et solo.
-15. Politique d'autorisation du mode triche selon le type d'hébergement.
+Légende : **Décidé** = règle écrite dans un document de référence ; **Partiel** = une partie est décidée, le reste est nommé ; **Ouvert** = rien d'arrêté. « Code à aligner » signale une décision documentée dont `messages.py` ou `protocole.py` ne reflète pas encore le contenu.
 
-Ces décisions doivent être reportées dans les documents de référence du protocole et accompagnées de tests.
+| # | Sujet | Statut | Référence | Reste à faire |
+|---|---|---|---|---|
+| 1 | Cycle de vie d'une connexion, d'une session, d'un salon et d'une partie | Décidé | `decisions_server_v2.0.md` §2 et §3 | — |
+| 2 | Cardinalités : salons par joueur, joueurs par salon, spectateurs | Ouvert | `gestionnaire_salons.md` §5.3 (« pas de politique générale de capacité ») | Proposition V1 : 2 places, un salon par joueur, pas de spectateur |
+| 3 | États d'un salon et transitions | Partiel | `decisions_server_v2.0.md` §2 (`attente`, `en_cours`, `ferme`) | `gestionnaire_salons.md` décrit `PRET` et `TERMINE`, qui n'existent pas dans `messages.py` : aligner. Transitions exceptionnelles (départ d'un joueur « prêt », connexion perdue avant le lancement) à spécifier |
+| 4 | Contenu de `hello`, `welcome`, `connexion`, `connecte` | Décidé, code à aligner | `decisions_server_v2.0.md` §4 et §9 | Mettre `messages.py` en conformité (étape 2) |
+| 5 | Jetons : format, portée, durée de vie, révocation | Partiel | `decisions_server_v2.0.md` §5 (reprise sous 60 s, deux connexions sur un même jeton) ; `gestionnaire_parties.md` §5.1 (`secrets.token_urlsafe(32)` pour `owner_token`) | Format des jetons joueur, révocation explicite, durée au-delà du délai de reprise |
+| 6 | Payloads de chaque commande et notification | Ouvert | `protocole_reseau.md` (état partiel) | Spécifier champ par champ (étape 2) |
+| 7 | Séquencement, doublons, trous de séquence | Décidé | `decisions_server_v2.0.md` §6 et §7 | — |
+| 8 | Sémantique du `tick` et moment d'application des actions | Décidé | `decisions_server_v2.0.md` §6 ; `boucle_simulation.md` | — |
+| 9 | Contenu d'un snapshot et resynchronisation | Décidé, code à aligner | `decisions_server_v2.0.md` §8 (pas de type `resync`) | `messages.py` définit encore `resync_request` : retirer ou justifier |
+| 10 | Catalogue des erreurs et conséquences sur la connexion | Ouvert | `protocole_communication.md` (« restent à figer »), `protocole_reseau.md` §8.3 (base de travail) | Catalogue complet, distinction `error` / `refus` |
+| 11 | Heartbeat, délais, reconnexion, abandon | Partiel | `decisions_server_v2.0.md` §5 (60 s) ; types `ping` / `pong` existants | Intervalle et délai d'expiration du heartbeat. Écart à résoudre : la doc suspend la simulation dès la déconnexion et abandonne la partie après 60 s, alors que `GestionnaireParties` laisse tourner la simulation 10 s (`pause_sans_connexion_secondes`) |
+| 12 | Compatibilité entre versions | Décidé pour la V1 | `decisions_server_v2.0.md` §4 (version incompatible : `version_acceptee = false`, puis fermeture) | Stratégie d'évolution après la 1.0, hors périmètre V1 |
+| 13 | Tests de contrat | Ouvert | `decisions_protocole_v1.0.md` §9 | Livrable de l'étape 2 : messages valides, invalides, transitions |
+| 14 | Résultats classés, invités, solo | Partiel | §2.8 et §8 du présent document | Statistiques d'un invité « sauf politique explicite » ; conservation des statistiques solo (décision produit) |
+| 15 | Autorisation du mode triche | Partiel | §2.9 et §8 du présent document ; solo implémenté (`game.cheat`, contrôle dans `GestionnaireParties`) | Modalités réseau proposées, à valider : `triche_autorisee` dans `config_server.yaml` annoncé dans `welcome`, `cheat_mode` demandé à la création du salon et figé ensuite, pause réservée au propriétaire, option refusée dès qu'un salon compte deux humains |
+
+Bilan : 6 sujets décidés, 5 partiels, 4 ouverts. Le travail restant se concentre sur les points 6, 10 et 13 (étape 2) et sur les arbitrages 2, 3, 5, 11, 14 et 15.
+
+Ces décisions doivent être reportées dans les documents de référence du protocole (§7) et accompagnées de tests.
 ---
 
 ## 5. Périmètre recommandé par version
@@ -318,33 +324,28 @@ Multiplication des      Maintenance et          Conserver YAML formats de       
 
 ## 7. Organisation documentaire cible
 
-Les documents suivants doivent rester cohérents entre eux :
+Chaque sujet a **un seul document de référence**. Les autres documents qui en parlent le résument ou le citent, et ne le contredisent pas.
 
-----------------------------------------------------------------------------------------
-Document                                             Rôle attendu ---------------------------------------------------- ----------------------------------- `docs/architecture/architecture_jeu.md`              Vue d'ensemble et responsabilités des couches
+| Sujet | Document de référence | Documents liés |
+|---|---|---|
+| Cible, périmètre, ordre des étapes, décisions validées | `docs/todo/todo.md` | — |
+| Responsabilités client / serveur / moteur | `docs/architecture/architecture_client_serveur.md` | `architecture_jeu.md` (modules), `architecture_moteur.md` (contrat du moteur) |
+| Règles du jeu, niveaux, personnages, IA | `docs/moteur_jeu/regles.md` | `niveaux.md`, `personnages.md`, `role_ai.md` |
+| Enveloppe, messages, conventions applicatives | `docs/protocole/protocole_communication.md` | `protocole_reseau.md` (modèles, codec, état de l'implémentation) |
+| Règles du protocole : cycle de vie, handshake, reconnexion, séquences, actions, synchronisation | `docs/serveur/decisions_server_v2.0.md` | `docs/protocole/decisions_protocole_v1.0.md` (principes de départ ; la v2.0 le complète et, en cas de recouvrement, le remplace) |
+| Mise en place du serveur (découpage, transport, jetons, salons) | `docs/serveur/mise_en_place_serveur.md` | `architecture_serveur.md` (composants et état du code) |
+| Salons | `docs/serveur/gestionnaire_salons.md` | — |
+| Sessions et parties | `docs/serveur/gestionnaire_parties.md` | — |
+| Horloge et ticks | `docs/serveur/boucle_simulation.md` | `docs/protocole/threads_asyncio_websocket.md` (modèle de threads : conclusion à rédiger) |
+| Cible serveur et trajectoire | `docs/evolutions/evolution_serveurs.md` | `deploiement_android.md` (prototype et stratégie de portage) |
+| Stratégie de tests | `docs/tests/vision_globale_tests.md` | `tests_unitaires.md` (commandes et état de référence) |
+| Client et ressources | `docs/client/affichage_jeu.md` | `docs/resources/resource_architecture.md`, `resource_suivi.md` |
 
-`docs/architecture/architecture_moteur.md`           Contrat et indépendance du moteur
+Documents historiques, à ne pas utiliser comme référence : `docs/resources/etape2.md`, `docs/client/tkinter.md`, `docs/client/note_ui.md`.
 
-`docs/architecture/architecture_client_serveur.md`   Adaptation locale/réseau et responsabilités du client
+**Numérotation des étapes.** Seule celle du §10 de ce document fait foi. Les mentions « étape 4 » ou « sous-étape 4.x » dans `mise_en_place_serveur.md`, `gestionnaire_salons.md` et `evolution_serveurs.md` viennent d'un ancien plan de migration (voir la note en tête de `mise_en_place_serveur.md`).
 
-`docs/protocole/protocole_communication.md`          Enveloppe, messages et conventions applicatives
-
-`docs/protocole/protocole_reseau.md`                 Connexions, sessions, salons et parties
-
-`docs/protocole/decisions_protocole_v1.0.md`         Décisions figées et points restant à trancher
-
-`docs/serveur/gestionnaire_salons.md`                Cycle de vie des salons
-
-`docs/serveur/gestionnaire_parties.md`               Cycle de vie des sessions et parties
-
-`docs/serveur/boucle_simulation.md`                  Horloge et exécution des ticks
-
-`docs/evolutions/evolution_serveurs.md`              Cible serveur et trajectoire d'évolution
-
-`docs/evolutions/deploiement_android.md`             Prototype et stratégie de portage Android
-----------------------------------------------------------------------------------------
-
-Une décision d'architecture doit être mise à jour dans sa documentation de référence, puis reflétée dans les modèles et les tests. Éviter de maintenir plusieurs descriptions concurrentes d'une même règle.
+**Règle de mise à jour.** Une décision est écrite d'abord dans son document de référence, puis reflétée dans les modèles et les tests. Un écart entre une décision et le code est un défaut à corriger, pas une règle à inventer. Éviter de maintenir plusieurs descriptions concurrentes d'une même règle.
 ---
 
 ## 8. Décisions validées
@@ -399,6 +400,8 @@ Travaux :
 
 **Objectif :** rendre le modèle métier capable de représenter un duel sans introduire encore toute l'infrastructure réseau.
 
+**Git :** feat_session_duel
+
 Travaux :
 - définir le modèle `JoueurPartie` ou son équivalent
 - faire évoluer `SessionPartie` vers deux participants
@@ -418,6 +421,8 @@ Travaux :
 
 **Objectif :** figer un contrat partagé par le client et le serveur.
 
+**Git :** feat_protocole_v1
+
 Travaux :
 - compléter les modèles Pydantic
 - définir les messages de handshake
@@ -436,6 +441,8 @@ Travaux :
 ### Étape 3 --- Construire le serveur de parties LAN
 
 **Objectif :** permettre à deux clients de rejoindre une partie simulée par un serveur autoritaire sur le réseau local.
+
+**Git :** feat_serveur_lan (sous-tags possibles : feat_transport_ws, feat_salons, feat_reconnexion)
 
 Travaux :
 - implémenter le transport WebSocket
@@ -459,6 +466,8 @@ Travaux :
 
 **Objectif :** faire fonctionner le même client graphique en solo et en duel.
 
+**Git :** feat_partie_client
+
 Travaux :
 - introduire le contrat `PartieClient` ou une abstraction équivalente
 - adapter le mode local sans changer les règles
@@ -477,6 +486,8 @@ Travaux :
 ### Étape 5 --- Valider le duel LAN et durcir le serveur
 
 **Objectif :** rendre le multijoueur local fiable avant d'ajouter les comptes.
+
+**Git :** feat_duel_lan_durci
 
 Travaux :
 - tester plusieurs sessions et salons
@@ -498,6 +509,8 @@ Travaux :
 
 **Objectif :** unifier l'interface graphique et préparer l'étude Android.
 
+**Git :** feat_menu_pygame
+
 Travaux :
 - inventorier les écrans et comportements Tkinter
 - définir les écrans et composants Pygame
@@ -516,6 +529,8 @@ Travaux :
 ### Étape 7 --- Ajouter les comptes et statistiques
 
 **Objectif :** introduire l'identité persistante sans coupler le moteur au service de comptes.
+
+**Git :** feat_comptes
 
 Travaux :
 - créer le service HTTP/REST
@@ -540,6 +555,8 @@ Travaux :
 
 **Objectif :** vérifier la faisabilité réelle du portage avant d'engager une adaptation complète.
 
+**Git :** feat_android_proto
+
 Travaux :
 - choisir et valider la chaîne de compilation
 - produire un APK minimal
@@ -559,6 +576,8 @@ Travaux :
 ### Étape 9 --- Ouverture Internet et serveurs dédiés publics
 
 **Objectif :** étendre le service au-delà du LAN.
+
+**Git :** feat_internet
 
 Cette étape est volontairement postérieure à la V1 LAN.
 

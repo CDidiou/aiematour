@@ -4,7 +4,7 @@ Le codec est indépendant de Pygame, du moteur et du transport réseau.
 Il contrôle la taille, la syntaxe JSON et délègue la validation de
 l'enveloppe et des payloads aux modèles de ``commun.messages``.
 
-Règles (docs/protocole/decisions_v2.0.md) :
+Règles (docs/serveur/decisions_server_v2.0.md) :
 
 - V1.0 exclusivement : aucun message historique (sans ``version_protocole`` /
   ``payload``) n'est accepté ;
@@ -17,9 +17,8 @@ Règles (docs/protocole/decisions_v2.0.md) :
 from __future__ import annotations
 
 import json
-from typing import Literal, NoReturn, cast
+from typing import Any, Literal
 
-from aiematour.commun.json_types import JSONObject
 from aiematour.commun.messages import (
     VERSION_PROTOCOLE,
     MessageInvalide,
@@ -35,16 +34,16 @@ class ErreurProtocole(ValueError):
     """Erreur de décodage, d'encodage ou de validation d'un message réseau."""
 
 
-def _refuser_constante_json(nom: str) -> NoReturn:
+def _refuser_constante_json(nom: str) -> Any:
     raise ErreurProtocole(f"Constante JSON non autorisée : {nom}")
 
 
-def _verifier_direction(direction: object) -> None:
+def _verifier_direction(direction: Any) -> None:
     if direction not in ("client", "serveur"):
         raise ValueError("direction doit valoir 'client' ou 'serveur'.")
 
 
-def _valider(message: object, direction: Direction) -> JSONObject:
+def _valider(message: Any, direction: Direction) -> dict[str, Any]:
     """Valide l'enveloppe V1.0 et le payload ; retourne le dictionnaire d'origine."""
     if not isinstance(message, dict):
         raise ErreurProtocole("Un message doit être un objet JSON.")
@@ -52,10 +51,10 @@ def _valider(message: object, direction: Direction) -> JSONObject:
         valider_message(message, direction=direction)
     except MessageInvalide as erreur:
         raise ErreurProtocole(str(erreur)) from erreur
-    return cast(JSONObject, message)
+    return message
 
 
-def decoder_json(texte: str | bytes) -> JSONObject:
+def decoder_json(texte: str | bytes) -> dict[str, Any]:
     """Décode du JSON brut : taille, syntaxe, constantes interdites, racine objet.
 
     Niveau 1 uniquement. Le résultat n'est PAS validé comme message V1.0 :
@@ -89,16 +88,16 @@ def decoder_json(texte: str | bytes) -> JSONObject:
 
     if not isinstance(donnees, dict):
         raise ErreurProtocole("Un message doit être un objet JSON.")
-    return cast(JSONObject, donnees)
+    return donnees
 
 
-def decoder_message(texte: str | bytes, *, direction: Direction) -> JSONObject:
+def decoder_message(texte: str | bytes, *, direction: Direction) -> dict[str, Any]:
     """Décode et valide un message V1.0 reçu dans le sens ``direction``."""
     _verifier_direction(direction)
     return _valider(decoder_json(texte), direction)
 
 
-def encoder_message(message: JSONObject, *, direction: Direction) -> str:
+def encoder_message(message: dict[str, Any], *, direction: Direction) -> str:
     """Valide puis encode un message V1.0 en JSON compact, UTF-8, de taille bornée."""
     _verifier_direction(direction)
     donnees = _valider(message, direction)

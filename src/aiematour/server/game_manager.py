@@ -1,8 +1,9 @@
 """Gestionnaire de parties indépendantes.
 
 Couche d'hébergement au-dessus du moteur (`Partie`). Aucune dépendance à
-Pygame, Flask ou Socket.IO : le backend web s'appuie sur ce module pour
-créer, retrouver, faire avancer et sécuriser l'accès aux parties.
+Pygame ni à un transport réseau : le client local (solo) et le serveur
+WebSocket s'appuient sur ce module pour créer, retrouver, faire avancer et
+sécuriser l'accès aux parties.
 """
 
 from __future__ import annotations
@@ -14,11 +15,12 @@ import uuid
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from aiematour.commun.camp import Camp
-from aiematour.commun.json_types import JSONObject
 from aiematour.server.moteur.regles import (
     NIVEAUX,
+    REGLES_CHEAT,
     REGLES_NORMAL,
     Partie,
     Regles,
@@ -55,6 +57,9 @@ class SessionPartie:
     difficulte: str
     camp: Camp = Camp.A
     connecte: bool = True
+    # Partie « triche » : autorise les commandes privilégiées (ex. pause) et
+    # rend la session non classée. Fixé à la création, jamais modifié ensuite.
+    cheat_mode: bool = False
     cree_a: float = field(default_factory=time.monotonic)
     derniere_activite: float = field(default_factory=time.monotonic)
     _actions_vues: dict[str, ResultatAction] = field(default_factory=dict)
@@ -101,6 +106,10 @@ class PartieInconnue(Exception):
     """Aucune partie enregistrée sous cet identifiant."""
 
 
+class PrivilegeRefuse(Exception):
+    """Commande privilégiée refusée : la partie n'est pas en mode triche."""
+
+
 class GestionnaireParties:
     """Registre en mémoire de parties solo indépendantes.
 
@@ -120,7 +129,7 @@ class GestionnaireParties:
         ttl_abandon_secondes: float = 300.0,  # Supprime une partie après une longue période d'inactivité.
         pause_sans_connexion_secondes: float = 10.0,  # Détermine combien de temps la simulation peut rester active après une déconnexion.
         horloge: Callable[[], float] | None = None,
-    ) -> None:
+    ):
         self._parties: dict[str, SessionPartie] = {}
         self._verrou = threading.RLock()
         self.ttl_abandon_secondes = ttl_abandon_secondes
@@ -137,20 +146,31 @@ class GestionnaireParties:
         *,
         regles: Regles | None = None,
         seed: int | None = None,
+        cheat_mode: bool | None = None,
     ) -> SessionPartie:
         """Crée une partie isolée et renvoie sa session (avec owner_token).
 
         ``regles`` permet au client desktop de transmettre un profil spécial
         (notamment le mode triche) sans contourner le gestionnaire.
 
+        ``cheat_mode`` décide si les commandes privilégiées (pause) sont
+        permises. Sans valeur explicite, il vaut vrai uniquement pour le
+        profil ``REGLES_CHEAT`` : une partie aux règles de triche est donc
+        toujours une partie de triche. C'est le créateur de la partie (ici le
+        processus local, plus tard le serveur) qui le fixe, jamais un client
+        distant.
+
         ``seed`` rend le comportement aléatoire du bot reproductible ; sans
         elle, chaque partie reçoit sa propre graine aléatoire (``partie.seed``).
         """
         regles = regles or NIVEAUX.get(difficulte, REGLES_NORMAL)
+        if cheat_mode is None:
+            cheat_mode = regles is REGLES_CHEAT
         maintenant = self._horloge()
         session = SessionPartie(
             partie_id=_nouveau_id(),
             owner_token=_nouveau_token(),
+            cheat_mode=cheat_mode,
             partie=Partie(regles=regles, seed=seed),
             difficulte=(
                 difficulte
@@ -267,9 +287,14 @@ class GestionnaireParties:
         owner_token: str,
         pause_value: bool,
     ) -> None:
-        # Mode de triche !
-        # necessité de renvoyer un ResultatAction ? (true avec msg?)
+        """Met la simulation en pause ou la relance (commande de triche).
+
+        L'autorisation est vérifiée ici, à chaque appel : le client ne décide
+        jamais seul. Lève ``PrivilegeRefuse`` hors mode triche.
+        """
         session = self._exiger(partie_id, owner_token)
+        if not session.cheat_mode:
+            raise PrivilegeRefuse(partie_id)
         with session.verrou:
             session.en_pause = pause_value
             session.toucher(self._horloge())
@@ -320,7 +345,7 @@ class GestionnaireParties:
         *,
         seq: int,
         pour_camp: Camp | None = None,
-    ) -> JSONObject:
+    ) -> dict[str, Any]:
         """Construit un snapshot V1.0 pour une connexion destinataire.
 
         ``seq`` est attribué par la couche de connexion. Il est obligatoire :

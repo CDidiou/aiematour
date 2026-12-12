@@ -452,10 +452,10 @@ Indication pour git dans l'avancement:
 - Introduire `Camp`, `ParametresCamp` et la notion de contrôleur.
 - Remplacer les champs `_joueur` / `_ennemi` de `Regles` et le test `camp == "joueur"` dans `Soldat`.
 - Généraliser `valider_placement`, `poser` et l'énergie par camp.
-- Réécrire les profils de niveaux (`docs/niveaux.md`) en paramètres par camp.
+- Réécrire les profils de niveaux (`docs/moteur_jeu/niveaux.md`) en paramètres par camp.
 - Déplacer la décision d'apparition de l'IA vers un contrôleur qui produit des actions pour un camp donné, soumises à la validation commune.
 - Test de non-régression : une partie à graine fixe donne le même résultat avant et après.
-- Mettre à jour `docs/regles.md`, `docs/niveaux.md`, `docs/role_ai.md`.
+- Mettre à jour `docs/moteur_jeu/regles.md`, `docs/moteur_jeu/niveaux.md`, `docs/moteur_jeu/role_ai.md`.
 
 ### Étape 2 : pas fixe 20 Hz
 
@@ -467,7 +467,7 @@ Indication pour git dans l'avancement:
 
 - Écrire `commun/protocole.py` et `commun/messages.py` (version, types, modèles).
 - Étendre `serializer` (`pour_camp`, `tick`) et `deserializer` (nouveaux messages).
-- Documenter le protocole dans `docs/protocole_reseau.md`.
+- Documenter le protocole dans `docs/protocole/protocole_reseau.md`.
 
 ### Étape 4 : serveur
 

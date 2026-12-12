@@ -98,6 +98,7 @@ Le commentaire du code envisage d'autres actions à terme, comme abandonner ou c
 | `difficulte` | Nom du profil associé à la session. |
 | `camp` | Camp associé au propriétaire ; `Camp.A` par défaut. |
 | `connecte` | Indique si le propriétaire est considéré connecté ; vrai par défaut. |
+| `cheat_mode` | Partie « triche » : autorise les commandes privilégiées (pause) et rend la session non classée. Fixé à la création, faux par défaut. |
 | `cree_a` | Instant monotone de création. |
 | `derniere_activite` | Instant monotone de la dernière activité. |
 | `_actions_vues` | Résultats des actions identifiées déjà traitées. |
@@ -120,12 +121,13 @@ L'historique d'idempotence est donc borné à 64 actions par défaut. Il ne s'ag
 
 ### 4.4. Exceptions
 
-Deux exceptions spécialisées sont définies :
+Trois exceptions spécialisées sont définies :
 
 - `PartieInconnue` : aucun enregistrement ne correspond à l'identifiant demandé ;
-- `AccesRefuse` : le jeton fourni ne correspond pas au jeton propriétaire de la partie.
+- `AccesRefuse` : le jeton fourni ne correspond pas au jeton propriétaire de la partie ;
+- `PrivilegeRefuse` : la commande est privilégiée et la partie n'est pas en mode triche.
 
-Elles permettent à la couche appelante de distinguer une session absente d'un refus d'autorisation.
+Elles permettent à la couche appelante de distinguer une session absente, un refus d'authentification et un refus de privilège.
 
 ## 5. Création et identification d'une partie
 
@@ -150,6 +152,7 @@ creer(
     *,
     regles: Regles | None = None,
     seed: int | None = None,
+    cheat_mode: bool | None = None,
 ) -> SessionPartie
 ```
 
@@ -164,6 +167,8 @@ Le fonctionnement est le suivant :
 7. la session est renvoyée à l'appelant.
 
 Le paramètre `regles` permet notamment au client desktop de fournir un profil particulier, comme le mode triche, sans contourner le gestionnaire.
+
+Le paramètre `cheat_mode` fixe l'autorisation des commandes privilégiées. Sans valeur explicite (`None`), il vaut vrai uniquement si `regles` est `REGLES_CHEAT` : une partie aux règles de triche est toujours une partie de triche. Une valeur explicite l'emporte. Il est décidé par le créateur de la partie (le processus local en solo, le serveur en réseau), jamais par un client distant, et ne change plus ensuite (`recommencer()` le conserve).
 
 Le paramètre `seed` rend les choix aléatoires du moteur et du bot reproductibles. En l'absence de graine fournie, le moteur crée sa propre graine.
 
@@ -239,9 +244,9 @@ Cette méthode suit l'état de connexion du propriétaire de la session. Elle ne
 
 ### 7.3. Pause explicite : `definir_pause()`
 
-`definir_pause(partie_id, owner_token, pause_value)` vérifie l'accès, affecte `session.en_pause` et actualise l'activité sous le verrou de session.
+`definir_pause(partie_id, owner_token, pause_value)` est une commande de triche. Elle vérifie d'abord l'accès (`AccesRefuse`), puis le privilège (`PrivilegeRefuse` si `session.cheat_mode` est faux), affecte `session.en_pause` et actualise l'activité sous le verrou de session. Le privilège est revérifié à chaque appel : le client ne décide jamais seul.
 
-Le code comporte un commentaire indiquant que cette méthode est liée au mode triche et s'interroge sur l'intérêt de retourner un `ResultatAction`. Dans l'implémentation actuelle, elle ne renvoie pas de résultat métier.
+Elle ne renvoie pas de résultat métier. Cette pause volontaire est distincte de la suspension automatique après déconnexion (§9.1 et §11.2).
 
 ## 8. Traitement des actions joueur
 

@@ -123,7 +123,7 @@ Ses responsabilités sont :
 - produire un snapshot ;
 - purger les parties devenues inactives.
 
-Il ne dépend pas de Pygame, Flask ou Socket.IO.
+Il ne dépend ni de Pygame ni d'un transport réseau.
 
 ### 4.2. `SessionPartie`
 
@@ -441,7 +441,7 @@ Ce déroulement est une description d'intégration cible fondée sur les briques
 - `servir(config_path)` : coroutine destinée à démarrer le serveur ;
 - `main()` : configuration des logs et lancement de `servir()` avec `asyncio.run()`.
 
-À ce stade, `servir()` lève `NotImplementedError("Serveur réseau : étape 4 du plan de migration.")`.
+À ce stade, `servir()` lève `NotImplementedError("Serveur réseau : pas encore implémenté (étape 3 de docs/todo/todo.md).")`.
 
 Le commentaire de `main()` décrit l'intention de créer le `GestionnaireParties`, de lancer la `BoucleServeur` et de démarrer le serveur WebSocket. Cette orchestration reste à implémenter.
 
