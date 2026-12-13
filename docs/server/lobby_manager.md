@@ -1,6 +1,6 @@
 # Gestionnaire de salons
 
-- **Statut :** Conception (composant non implémenté)
+- **Statut :** Première implémentation disponible dans `src/aiematour/server/gestionnaire_salons.py` ; démarrage de partie encore à réaliser
 - **Domaine :** Serveur
 - **Dernière vérification :** 2026-12-13
 - **Documents associés :** `protocol/decisions.md`, `protocol/specification.md` §6, `server/game_manager.md`
@@ -16,7 +16,7 @@ Sa responsabilité est distincte de celle de `GestionnaireParties` :
 
 Un salon n'est donc pas une partie. Il peut exister avant qu'une partie soit créée et conserve son propre statut après le lancement.
 
-**État du code fourni :** aucun fichier `server/gestionnaire_salons.py` ni aucune classe `GestionnaireSalons` n'apparaît dans les sources fournies. Ce document décrit donc le composant cible à réaliser à partir des documents d'architecture `docs/protocol/decisions.md` et `docs/evolution/server_evolution.md`, et non une implémentation déjà disponible.
+**État après l’étape 3 (tranche initiale) :** `GestionnaireSalons` existe. Il prend en charge création, liste, entrée, sortie, prêt, capacité de deux joueurs, salon unique par joueur, transfert du propriétaire et fermeture du salon vide. Le lancement effectif d’une partie et les transitions réseau associées restent à implémenter. Voir `docs/server/lan_server.md`.
 
 ## 2. Position dans l'architecture serveur
 

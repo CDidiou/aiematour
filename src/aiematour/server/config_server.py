@@ -1,0 +1,49 @@
+"""Chargement et validation de la configuration du serveur LAN."""
+from pathlib import Path
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class ModeleConfiguration(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ConfigurationReseau(ModeleConfiguration):
+    address: str = "0.0.0.0"
+    port: int = Field(default=8765, ge=1, le=65535)
+
+
+class ConfigurationIdentite(ModeleConfiguration):
+    name: str = Field(default="AieMaTour", min_length=1, max_length=64)
+
+
+class ConfigurationFonctionnalites(ModeleConfiguration):
+    min_client_protocol_version: int = Field(default=1, ge=1)
+    max_sessions: int = Field(default=4, ge=1)
+    max_messages_per_second: int = Field(default=20, ge=1)
+    reconnect_delay_s: int = Field(default=60, ge=0)
+    cheat_mode: bool = False
+
+
+class ConfigServeur(ModeleConfiguration):
+    network: ConfigurationReseau = Field(default_factory=ConfigurationReseau)
+    identity: ConfigurationIdentite = Field(default_factory=ConfigurationIdentite)
+    features: ConfigurationFonctionnalites = Field(default_factory=ConfigurationFonctionnalites)
+
+    @model_validator(mode="after")
+    def valider_configuration(self):
+        if not self.network.address.strip():
+            raise ValueError("network.address ne peut pas être vide.")
+        return self
+
+
+def charger_config_serveur(path: Path) -> ConfigServeur:
+    """Charge un YAML au format network / identity / features."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Configuration serveur introuvable : {path}")
+    with path.open("r", encoding="utf-8") as fichier:
+        donnees = yaml.safe_load(fichier)
+    if not isinstance(donnees, dict):
+        raise ValueError("La racine du fichier YAML doit être un objet.")
+    return ConfigServeur.model_validate(donnees)

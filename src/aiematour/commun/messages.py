@@ -263,6 +263,7 @@ class Abandonner(EnveloppeClient[Vide]):
 class WelcomePayload(ModeleStrict):
     version_serveur: Annotated[str, StringConstraints(min_length=1, max_length=32)]
     version_acceptee: StrictBool
+    triche_autorisee: StrictBool = False
 
 
 class Welcome(EnveloppeServeur[WelcomePayload]):

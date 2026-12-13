@@ -1,4 +1,4 @@
-"""Point d'entrée du serveur : `aiematour-serveur` et `python -m aiematour.server`."""
+"""Tests du point d’entrée CLI sans ouvrir de socket réseau."""
 
 import importlib
 import runpy
@@ -11,7 +11,7 @@ from aiematour.server import cli
 
 
 def test_config_par_defaut_suit_la_convention_du_projet():
-    assert cli.lire_arguments([]).config == Path("config/config_server.yaml")
+    assert cli.lire_arguments([]).config == Path("config/serveur.yaml")
 
 
 def test_option_config_remplace_le_chemin_par_defaut():
@@ -26,12 +26,26 @@ def test_aide_quitte_avec_le_code_zero(capsys):
     assert "aiematour-serveur" in capsys.readouterr().out
 
 
-def test_serveur_non_implemente_renvoie_un_code_non_nul_sans_trace(caplog):
-    code = cli.main([])
+def test_main_demarre_le_service_et_se_termine_si_le_service_s_arrete(monkeypatch):
+    appels = []
 
-    assert code == cli.CODE_SORTIE_NON_IMPLEMENTE
-    assert code != 0
-    assert caplog.messages, "l'erreur doit être journalisée, pas affichée en trace"
+    async def servir_simule(config_path):
+        appels.append(config_path)
+
+    monkeypatch.setattr(cli, "servir", servir_simule)
+
+    assert cli.main(["--config", "test.yaml"]) == 0
+    assert appels == [Path("test.yaml")]
+
+
+def test_main_retourne_un_code_non_nul_si_la_configuration_est_invalide(monkeypatch, caplog):
+    async def servir_simule(_config_path):
+        raise ValueError("configuration invalide")
+
+    monkeypatch.setattr(cli, "servir", servir_simule)
+
+    assert cli.main([]) == cli.CODE_SORTIE_CONFIGURATION
+    assert "configuration invalide" in caplog.text
 
 
 def test_le_script_declare_dans_pyproject_est_importable():
@@ -41,11 +55,16 @@ def test_le_script_declare_dans_pyproject_est_importable():
     assert module.main is cli.main
 
 
-def test_python_dash_m_quitte_avec_le_code_de_main(monkeypatch):
+def test_python_dash_m_propage_le_code_de_main(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["aiematour.server"])
     monkeypatch.delitem(sys.modules, "aiematour.server.__main__", raising=False)
+
+    async def servir_simule(_config_path):
+        return None
+
+    monkeypatch.setattr(cli, "servir", servir_simule)
 
     with pytest.raises(SystemExit) as sortie:
         runpy.run_module("aiematour.server", run_name="__main__")
 
-    assert sortie.value.code == cli.CODE_SORTIE_NON_IMPLEMENTE
+    assert sortie.value.code == 0

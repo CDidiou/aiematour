@@ -95,24 +95,19 @@ def test_poser_idempotent_avec_client_action_id():
     assert len(session.partie.soldats) == 1
 
 
-def test_avancer_ne_progresse_pas_apres_pause_sans_connexion():
-    temps = [0.0]
-
-    def horloge():
-        return temps[0]
-
-    gm = GestionnaireParties(
-        pause_sans_connexion_secondes=5.0,
-        horloge=horloge,
-    )
+def test_avancer_est_suspendu_des_la_deconnexion():
+    """Aucun délai de grâce : la simulation s'arrête à l'instant de la
+    déconnexion (decisions.md §11.2), sans attendre qu'une temporisation expire.
+    """
+    gm = GestionnaireParties(horloge=lambda: 0.0)
     session = gm.creer("normal")
-    energie_avant = session.partie.energie
+    energie_avant = session.partie.energie[session.camp]
 
     gm.marquer_connecte(session.partie_id, session.owner_token, connecte=False)
-    temps[0] = 10.0  # au-delà de la pause
-    gm.avancer(session.partie_id)
+    gm.avancer(session.partie_id)  # même instant : l'horloge n'a pas bougé
 
-    assert session.partie.energie == energie_avant
+    assert session.tick == 0
+    assert session.partie.energie[session.camp] == energie_avant
 
 
 def test_avancer_continue_si_connecte():

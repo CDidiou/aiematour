@@ -327,6 +327,16 @@ class Partie:
         self.vainqueur = next((c for c in Camp if vivants[c]), None)  # None = égalité
         return self.etat
 
+    def terminer_par_abandon(self, camp: Camp) -> None:
+        """Termine la partie : ``camp`` abandonne, son adversaire l'emporte.
+
+        Sans effet si la partie est déjà terminée.
+        """
+        if self.etat != "en_cours":
+            return
+        self.etat = "terminee"
+        self.vainqueur = camp.adverse
+
     def valider_placement(
         self, camp: Camp, nom: str, x: float, y: float
     ) -> ResultatAction:

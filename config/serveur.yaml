@@ -1,11 +1,23 @@
-ecoute:
-  adresse: 192.168.1.132        # 127.0.0.1 pour le serveur embarqué
+network:
+  address: 0.0.0.0        # 127.0.0.1 for embedded server
   port: 8765
-limites:
-  parties_max: 4
-  messages_par_seconde: 20
-  delai_reconnexion_s: 60
-identite:
-  mode: pseudo            # « comptes » plus tard
-protocole:
-  version_min_client: 1
+  
+identity:
+  name: nickname_server
+   
+features:
+  min_client_protocol_version: 1
+  max_sessions: 4
+  max_messages_per_second: 20
+  reconnect_delay_s: 60
+  cheat_mode: false
+  
+    
+
+
+
+
+
+
+
+  

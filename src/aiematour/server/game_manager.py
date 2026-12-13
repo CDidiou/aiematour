@@ -15,12 +15,13 @@ import uuid
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from aiematour.commun.camp import Camp
 from aiematour.server.moteur.regles import (
     NIVEAUX,
     REGLES_CHEAT,
+    REGLES_DUEL,
     REGLES_NORMAL,
     Partie,
     Regles,
@@ -39,32 +40,62 @@ def _nouveau_token() -> str:
 
 @dataclass(frozen=True)
 class ActionPose:  # action: Poser. Plus tard: abandonner, changer_controleur, ...
-    """Intention de poser un personnage."""
+    """Intention de poser un personnage, pour le camp de son auteur."""
 
     nom: str
     x: float
     y: float
     client_action_id: str | None = None
+    camp: Camp = Camp.A
+    # ``None`` : le propriétaire de la session (mode solo).
+    joueur_id: str | None = None
+
+
+@dataclass
+class ParticipantPartie:
+    """Un joueur humain d'une partie : son camp, son jeton et sa présence.
+
+    ``token`` est un secret interne au serveur, propre à ce participant : il
+    autorise ses commandes et n'apparaît dans aucun état diffusé. Il n'a rien
+    à voir avec le jeton de reprise réseau remis au client.
+    """
+
+    joueur_id: str
+    camp: Camp
+    token: str = field(default_factory=_nouveau_token, repr=False)
+    connecte: bool = True
+    # Instant (horloge du gestionnaire) de la déconnexion en cours ; ``None``
+    # tant que le joueur est connecté. Posé une seule fois par déconnexion :
+    # répéter « déconnecté » ne repousse jamais l'échéance d'abandon.
+    deconnecte_depuis: float | None = None
 
 
 @dataclass
 class SessionPartie:
-    """Métadonnées d'hébergement autour d'une instance de `Partie`."""
+    """Métadonnées d'hébergement autour d'une instance de `Partie`.
+
+    Une session compte un participant en mode solo, deux en mode duel. Le
+    premier participant en est le propriétaire : ``owner_token`` et ``camp``
+    restent exposés pour le mode solo et le client local.
+    """
 
     partie_id: str
-    owner_token: str
     partie: Partie
     difficulte: str
-    camp: Camp = Camp.A
-    connecte: bool = True
+    participants: list[ParticipantPartie]
+    mode: Literal["solo", "duel"] = "solo"
     # Partie « triche » : autorise les commandes privilégiées (ex. pause) et
     # rend la session non classée. Fixé à la création, jamais modifié ensuite.
     cheat_mode: bool = False
     cree_a: float = field(default_factory=time.monotonic)
     derniere_activite: float = field(default_factory=time.monotonic)
-    _actions_vues: dict[str, ResultatAction] = field(default_factory=dict)
-    _actions_ordre: list[str] = field(default_factory=list)
+    # Clé : (joueur_id, client_action_id). Deux joueurs peuvent donc employer le
+    # même identifiant d'action sans collision.
+    _actions_vues: dict[tuple[str, str], ResultatAction] = field(default_factory=dict)
+    _actions_ordre: dict[str, deque[str]] = field(default_factory=dict)
     en_pause: bool = False
+    # Code stable de fin anormale (ex. « abandon »), repris dans les snapshots.
+    raison_fin: str | None = None
     # Verrou propre à la partie : la boucle de simulation et les handlers
     # réseau s'exécutent dans des threads différents. Tout accès à `partie`
     # (avancer, poser, recommencer, sérialisation) doit le prendre. Réentrant
@@ -76,7 +107,30 @@ class SessionPartie:
 
     tick: int = 0
     file_actions: deque[ActionPose] = field(default_factory=deque)
-    _actions_en_attente: set[str] = field(default_factory=set)
+    _actions_en_attente: set[tuple[str, str]] = field(default_factory=set)
+
+    @property
+    def proprietaire(self) -> ParticipantPartie:
+        return self.participants[0]
+
+    @property
+    def owner_token(self) -> str:
+        return self.proprietaire.token
+
+    @property
+    def camp(self) -> Camp:
+        return self.proprietaire.camp
+
+    @property
+    def connecte(self) -> bool:
+        """Vrai si tous les joueurs humains sont connectés."""
+        return all(p.connecte for p in self.participants)
+
+    def participant(self, joueur_id: str) -> ParticipantPartie | None:
+        for p in self.participants:
+            if p.joueur_id == joueur_id:
+                return p
+        return None
 
     def toucher(self, maintenant: float | None = None) -> None:
         self.derniere_activite = (
@@ -84,18 +138,29 @@ class SessionPartie:
         )
 
     def memoriser_action(
-        self, client_action_id: str, resultat: ResultatAction, limite: int = 64
+        self,
+        client_action_id: str,
+        resultat: ResultatAction,
+        limite: int = 64,
+        *,
+        joueur_id: str | None = None,
     ) -> None:
-        if client_action_id in self._actions_vues:
+        """Mémorise le résultat d'une action ; ``limite`` s'applique par joueur."""
+        joueur_id = joueur_id or self.proprietaire.joueur_id
+        cle = (joueur_id, client_action_id)
+        if cle in self._actions_vues:
             return
-        self._actions_vues[client_action_id] = resultat
-        self._actions_ordre.append(client_action_id)
-        while len(self._actions_ordre) > limite:
-            ancien = self._actions_ordre.pop(0)
-            self._actions_vues.pop(ancien, None)
+        self._actions_vues[cle] = resultat
+        ordre = self._actions_ordre.setdefault(joueur_id, deque())
+        ordre.append(client_action_id)
+        while len(ordre) > limite:
+            self._actions_vues.pop((joueur_id, ordre.popleft()), None)
 
-    def action_connue(self, client_action_id: str) -> ResultatAction | None:
-        return self._actions_vues.get(client_action_id)
+    def action_connue(
+        self, client_action_id: str, joueur_id: str | None = None
+    ) -> ResultatAction | None:
+        joueur_id = joueur_id or self.proprietaire.joueur_id
+        return self._actions_vues.get((joueur_id, client_action_id))
 
 
 class AccesRefuse(Exception):
@@ -107,17 +172,29 @@ class PartieInconnue(Exception):
 
 
 class PrivilegeRefuse(Exception):
-    """Commande privilégiée refusée : la partie n'est pas en mode triche."""
+    """Commande privilégiée refusée : mode triche absent ou joueur non propriétaire."""
+
+
+class ModeIncompatible(Exception):
+    """Opération non prévue pour ce mode de partie (ex. recommencer un duel)."""
 
 
 class GestionnaireParties:
-    """Registre en mémoire de parties solo indépendantes.
+    """Registre en mémoire de parties indépendantes (solo ou duel).
 
     Chaque partie possède :
     - un ``partie_id`` non devinable ;
-    - un ``owner_token`` secret (ne doit pas être diffusé dans les états) ;
+    - un participant par joueur humain (camp, jeton secret, présence) ; le jeton
+      ne doit jamais être diffusé dans les états ;
     - un compteur ``tick`` propre à la simulation ;
-    - un historique court des identifiants d'action pour l'idempotence.
+    - un historique court, par joueur, des identifiants d'action pour
+      l'idempotence.
+
+    Présence (docs/protocol/decisions.md §5 et §11.2) : dès qu'un joueur humain
+    est déconnecté, la simulation de toute la partie est suspendue. Le joueur a
+    ``delai_reconnexion_secondes`` pour revenir ; passé ce délai, il abandonne
+    et son adversaire l'emporte. Le délai se mesure par joueur depuis l'instant
+    de sa déconnexion ; ni heartbeat ni snapshot ne le prolonge.
 
     Le compteur réseau ``seq`` n'appartient pas à une session de partie :
     il est fourni par la connexion destinataire lors de chaque émission.
@@ -127,13 +204,13 @@ class GestionnaireParties:
         self,
         *,
         ttl_abandon_secondes: float = 300.0,  # Supprime une partie après une longue période d'inactivité.
-        pause_sans_connexion_secondes: float = 10.0,  # Détermine combien de temps la simulation peut rester active après une déconnexion.
+        delai_reconnexion_secondes: float = 60.0,  # Fenêtre de reprise d'un joueur déconnecté.
         horloge: Callable[[], float] | None = None,
     ):
         self._parties: dict[str, SessionPartie] = {}
         self._verrou = threading.RLock()
         self.ttl_abandon_secondes = ttl_abandon_secondes
-        self.pause_sans_connexion_secondes = pause_sans_connexion_secondes
+        self.delai_reconnexion_secondes = delai_reconnexion_secondes
         self._horloge = horloge or time.monotonic
 
     # ------------------------------------------------------------------
@@ -147,8 +224,9 @@ class GestionnaireParties:
         regles: Regles | None = None,
         seed: int | None = None,
         cheat_mode: bool | None = None,
+        joueur_id: str | None = None,
     ) -> SessionPartie:
-        """Crée une partie isolée et renvoie sa session (avec owner_token).
+        """Crée une partie solo isolée et renvoie sa session (avec owner_token).
 
         ``regles`` permet au client desktop de transmettre un profil spécial
         (notamment le mode triche) sans contourner le gestionnaire.
@@ -162,6 +240,9 @@ class GestionnaireParties:
 
         ``seed`` rend le comportement aléatoire du bot reproductible ; sans
         elle, chaque partie reçoit sa propre graine aléatoire (``partie.seed``).
+
+        ``joueur_id`` identifie le joueur humain (camp A) ; sans valeur, un
+        identifiant est généré.
         """
         regles = regles or NIVEAUX.get(difficulte, REGLES_NORMAL)
         if cheat_mode is None:
@@ -169,7 +250,8 @@ class GestionnaireParties:
         maintenant = self._horloge()
         session = SessionPartie(
             partie_id=_nouveau_id(),
-            owner_token=_nouveau_token(),
+            participants=[ParticipantPartie(joueur_id or _nouveau_id(), Camp.A)],
+            mode="solo",
             cheat_mode=cheat_mode,
             partie=Partie(regles=regles, seed=seed),
             difficulte=(
@@ -186,6 +268,43 @@ class GestionnaireParties:
             self._parties[session.partie_id] = session
         return session
 
+    def creer_duel(
+        self,
+        joueur_a: str,
+        joueur_b: str,
+        *,
+        regles: Regles | None = None,
+        seed: int | None = None,
+    ) -> SessionPartie:
+        """Crée un duel entre deux joueurs humains (aucune IA).
+
+        ``joueur_a`` occupe le camp A et en est le propriétaire, ``joueur_b``
+        le camp B. Chaque participant reçoit son propre jeton. Le mode triche
+        est interdit dès que deux humains jouent (decisions.md §11.7).
+        """
+        if joueur_a == joueur_b:
+            raise ValueError("Un duel oppose deux joueurs distincts.")
+        regles = regles or REGLES_DUEL
+        if regles is REGLES_CHEAT:
+            raise ValueError("Le mode triche est interdit en duel.")
+        maintenant = self._horloge()
+        session = SessionPartie(
+            partie_id=_nouveau_id(),
+            participants=[
+                ParticipantPartie(joueur_a, Camp.A),
+                ParticipantPartie(joueur_b, Camp.B),
+            ],
+            mode="duel",
+            cheat_mode=False,
+            partie=Partie(regles=regles, seed=seed, camps_ia=()),
+            difficulte="duel",
+            cree_a=maintenant,
+            derniere_activite=maintenant,
+        )
+        with self._verrou:
+            self._parties[session.partie_id] = session
+        return session
+
     def detruire(self, partie_id: str) -> None:
         with self._verrou:
             self._parties.pop(partie_id, None)
@@ -195,19 +314,30 @@ class GestionnaireParties:
     ) -> SessionPartie:
         """Remplace la partie par une nouvelle instance, même id et token.
 
+        Réservé au mode solo : un joueur ne peut pas relancer seul un duel.
+
         Sans ``seed``, une nouvelle graine aléatoire est tirée : rejouer la
         même graine à chaque « Recommencer » donnerait toujours la même partie.
         """
         session = self._exiger(partie_id, owner_token)
+        if session.mode != "solo":
+            raise ModeIncompatible(partie_id)
         with session.verrou:
-            session.partie = Partie(regles=session.partie.regles, seed=seed)
+            session.partie = Partie(
+                regles=session.partie.regles,
+                seed=seed,
+                camps_ia=tuple(session.partie.ia),
+            )
             session.tick = 0
+            session.raison_fin = None
             session.file_actions.clear()
             session._actions_en_attente.clear()
             session._actions_vues.clear()
             session._actions_ordre.clear()
+            for participant in session.participants:
+                participant.connecte = True
+                participant.deconnecte_depuis = None
             session.toucher(self._horloge())
-            session.connecte = True
         return session
 
     # ------------------------------------------------------------------
@@ -224,24 +354,73 @@ class GestionnaireParties:
     def autoriser(self, partie_id: str, owner_token: str) -> SessionPartie:
         return self._exiger(partie_id, owner_token)
 
-    def _exiger(self, partie_id: str, owner_token: str) -> SessionPartie:
+    def _exiger_participant(
+        self, partie_id: str, token: str
+    ) -> tuple[SessionPartie, ParticipantPartie]:
+        """Retrouve le participant qui détient ``token`` (propriétaire ou non)."""
         session = self.obtenir(partie_id)
-        if not secrets.compare_digest(session.owner_token, owner_token):
+        trouve: ParticipantPartie | None = None
+        # Pas de court-circuit : la durée ne dépend pas du rang du participant.
+        for participant in session.participants:
+            if secrets.compare_digest(participant.token, token):
+                trouve = participant
+        if trouve is None:
             raise AccesRefuse(partie_id)
-        return session
+        return session, trouve
+
+    def _exiger(self, partie_id: str, owner_token: str) -> SessionPartie:
+        return self._exiger_participant(partie_id, owner_token)[0]
 
     # ------------------------------------------------------------------
-    # Connexion / activité
+    # Présence / abandon
     # ------------------------------------------------------------------
 
     def marquer_connecte(
         self, partie_id: str, owner_token: str, connecte: bool = True
     ) -> SessionPartie:
-        session = self._exiger(partie_id, owner_token)
+        """Enregistre la présence du participant qui détient ``owner_token``.
+
+        Une déconnexion suspend aussitôt la simulation de la partie. Répéter
+        « déconnecté » ne repousse pas l'échéance d'abandon. Une reprise tardive
+        (délai écoulé) ne ressuscite pas la partie : l'abandon est d'abord
+        appliqué.
+        """
+        session, participant = self._exiger_participant(partie_id, owner_token)
         with session.verrou:
-            session.connecte = connecte
-            session.toucher(self._horloge())
+            maintenant = self._horloge()
+            if connecte:
+                self._appliquer_expiration(session, maintenant)
+                if not participant.connecte:
+                    session.toucher(maintenant)
+                participant.connecte = True
+                participant.deconnecte_depuis = None
+            elif participant.connecte:
+                participant.connecte = False
+                participant.deconnecte_depuis = maintenant
+                session.toucher(maintenant)
         return session
+
+    def _appliquer_expiration(self, session: SessionPartie, maintenant: float) -> None:
+        """Termine par abandon la partie dont un joueur n'est pas revenu à temps.
+
+        Si plusieurs échéances sont dépassées, c'est le joueur déconnecté le
+        premier qui abandonne. Le verrou de la session doit être tenu.
+        """
+        if session.partie.etat != "en_cours":
+            return
+        expires = [
+            p
+            for p in session.participants
+            if p.deconnecte_depuis is not None
+            and maintenant - p.deconnecte_depuis >= self.delai_reconnexion_secondes
+        ]
+        if not expires:
+            return
+        perdant = min(expires, key=lambda p: p.deconnecte_depuis or 0.0)
+        session.partie.terminer_par_abandon(perdant.camp)
+        session.raison_fin = "abandon"
+        # La conservation (ttl_abandon_secondes) court depuis l'abandon.
+        session.toucher(maintenant)
 
     def nombre_parties(self) -> int:
         with self._verrou:
@@ -261,8 +440,13 @@ class GestionnaireParties:
         *,
         client_action_id: str | None = None,
     ) -> ResultatAction:
-        """Valide et applique une pose ; idempotent si ``client_action_id`` est fourni."""
-        session = self._exiger(partie_id, owner_token)
+        """Valide et applique une pose ; idempotent si ``client_action_id`` est fourni.
+
+        ``owner_token`` est le jeton du participant qui agit ; la pose est faite
+        pour son camp. Refusée (``partie_suspendue``) tant qu'un joueur est
+        déconnecté.
+        """
+        session, participant = self._exiger_participant(partie_id, owner_token)
         # Le test d'idempotence, la validation, l'application et la mémorisation
         # forment une seule section critique : sans cela, deux envois simultanés
         # du même ``client_action_id`` pourraient poser deux personnages.
@@ -270,14 +454,26 @@ class GestionnaireParties:
             session.toucher(self._horloge())
 
             if client_action_id:
-                connu = session.action_connue(client_action_id)
+                connu = session.action_connue(client_action_id, participant.joueur_id)
                 if connu is not None:
                     return connu
 
-            resultat = session.partie.poser_avec_resultat(session.camp, nom, x, y)
+            if not session.connecte:
+                # Non mémorisé : le même identifiant pourra être renvoyé après la reprise.
+                return ResultatAction(
+                    False,
+                    "partie_suspendue",
+                    "La partie est suspendue : un joueur est déconnecté.",
+                )
+
+            resultat = session.partie.poser_avec_resultat(
+                participant.camp, nom, x, y
+            )
 
             if client_action_id:
-                session.memoriser_action(client_action_id, resultat)
+                session.memoriser_action(
+                    client_action_id, resultat, joueur_id=participant.joueur_id
+                )
 
             return resultat
 
@@ -290,10 +486,11 @@ class GestionnaireParties:
         """Met la simulation en pause ou la relance (commande de triche).
 
         L'autorisation est vérifiée ici, à chaque appel : le client ne décide
-        jamais seul. Lève ``PrivilegeRefuse`` hors mode triche.
+        jamais seul. Lève ``PrivilegeRefuse`` hors mode triche, ou si le
+        demandeur n'est pas le propriétaire de la partie.
         """
-        session = self._exiger(partie_id, owner_token)
-        if not session.cheat_mode:
+        session, participant = self._exiger_participant(partie_id, owner_token)
+        if not session.cheat_mode or participant is not session.proprietaire:
             raise PrivilegeRefuse(partie_id)
         with session.verrou:
             session.en_pause = pause_value
@@ -304,23 +501,27 @@ class GestionnaireParties:
     # ------------------------------------------------------------------
 
     def doit_avancer(self, session: SessionPartie) -> bool:
-        """La simulation progresse seulement si un propriétaire est présent
-        ou si la pause sans connexion n'est pas encore écoulée.
+        """La simulation progresse seulement si la partie est en cours, non
+        mise en pause (triche) et que tous les joueurs humains sont connectés.
+
+        La suspension est immédiate : aucune temporisation après une
+        déconnexion.
         """
         if session.en_pause:
             return False
         if session.partie.etat != "en_cours":
             return False
-        if session.connecte:
-            return True
-
-        inactif = self._horloge() - session.derniere_activite
-        return inactif < self.pause_sans_connexion_secondes
+        return session.connecte
 
     def avancer(self, partie_id: str) -> SessionPartie:
-        """Exécute un tick complet pour une partie."""
+        """Exécute un tick complet pour une partie.
+
+        Applique d'abord l'abandon d'un joueur dont le délai de reprise est
+        écoulé, même si la simulation est suspendue.
+        """
         session = self.obtenir(partie_id)
         with session.verrou:
+            self._appliquer_expiration(session, self._horloge())
             if self.doit_avancer(session):
                 self.appliquer_actions(session)
                 session.partie.avancer()
@@ -351,14 +552,19 @@ class GestionnaireParties:
         ``seq`` est attribué par la couche de connexion. Il est obligatoire :
         le gestionnaire de parties ne possède et ne calcule aucun compteur
         de séquence réseau. Le ``tick`` provient exclusivement de la session.
+
+        Le snapshot est établi du point de vue du participant qui détient
+        ``owner_token`` ; demander le point de vue du camp adverse est refusé.
         """
-        session = self._exiger(partie_id, owner_token)
+        session, participant = self._exiger_participant(partie_id, owner_token)
+        if pour_camp is not None and pour_camp is not participant.camp:
+            raise AccesRefuse(partie_id)
         with session.verrou:
             session.toucher(self._horloge())
             return serialiser_snapshot(
                 session,
                 seq=seq,
-                pour_camp=pour_camp,
+                pour_camp=participant.camp,
             )
 
     # ------------------------------------------------------------------
@@ -392,24 +598,27 @@ class GestionnaireParties:
     ) -> int:
         """Place une intention de pose dans la file.
 
-        L'action sera exécutée au début du prochain tick.
+        L'action sera exécutée au début du prochain tick, pour le camp du
+        participant qui détient ``owner_token``. Pendant une suspension, elle
+        reste en file et n'est traitée qu'à la reprise.
         Retourne le tick auquel elle sera traitée.
         """
-        session = self._exiger(partie_id, owner_token)
+        session, participant = self._exiger_participant(partie_id, owner_token)
 
         with session.verrou:
             session.toucher(self._horloge())
 
             if client_action_id:
                 # Action déjà exécutée.
-                if session.action_connue(client_action_id):
+                if session.action_connue(client_action_id, participant.joueur_id):
                     return session.tick + 1
 
                 # Action déjà en attente : ne pas la dupliquer.
-                if client_action_id in session._actions_en_attente:
+                cle = (participant.joueur_id, client_action_id)
+                if cle in session._actions_en_attente:
                     return session.tick + 1
 
-                session._actions_en_attente.add(client_action_id)
+                session._actions_en_attente.add(cle)
 
             session.file_actions.append(
                 ActionPose(
@@ -417,6 +626,8 @@ class GestionnaireParties:
                     x=x,
                     y=y,
                     client_action_id=client_action_id,
+                    camp=participant.camp,
+                    joueur_id=participant.joueur_id,
                 )
             )
 
@@ -427,16 +638,17 @@ class GestionnaireParties:
 
         while session.file_actions:
             action = session.file_actions.popleft()
+            joueur_id = action.joueur_id or session.proprietaire.joueur_id
 
             if action.client_action_id:
-                session._actions_en_attente.discard(action.client_action_id)
+                session._actions_en_attente.discard((joueur_id, action.client_action_id))
 
-                connu = session.action_connue(action.client_action_id)
+                connu = session.action_connue(action.client_action_id, joueur_id)
                 if connu is not None:
                     continue
 
             resultat = session.partie.poser_avec_resultat(
-                session.camp,
+                action.camp,
                 action.nom,
                 action.x,
                 action.y,
@@ -446,4 +658,5 @@ class GestionnaireParties:
                 session.memoriser_action(
                     action.client_action_id,
                     resultat,
+                    joueur_id=joueur_id,
                 )

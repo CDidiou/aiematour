@@ -80,24 +80,44 @@ def test_callback_sur_tick_est_appele_a_chaque_pas():
     assert appels == [1, 1, 1]
 
 
-def test_tick_respecte_la_pause_sans_connexion():
-    temps = [0.0]
-
-    def horloge():
-        return temps[0]
-
-    gm = GestionnaireParties(
-        pause_sans_connexion_secondes=1.0,
-        horloge=horloge,
-    )
+def test_tick_suspendu_des_la_deconnexion_puis_repris_a_la_reconnexion():
+    gm = GestionnaireParties(horloge=lambda: 0.0)
     session = gm.creer("normal")
     gm.marquer_connecte(session.partie_id, session.owner_token, connecte=False)
-    temps[0] = 5.0
     energie_avant = session.partie.energie[session.camp]
+    boucle = BoucleServeur(gm)
 
-    BoucleServeur(gm).tick_une_fois()
+    boucle.tick_une_fois()
 
+    assert session.tick == 0
     assert session.partie.energie[session.camp] == energie_avant
+
+    gm.marquer_connecte(session.partie_id, session.owner_token, connecte=True)
+    boucle.tick_une_fois()
+
+    assert session.tick == 1
+    assert session.partie.energie[session.camp] > energie_avant
+
+
+def test_la_boucle_declenche_l_abandon_apres_le_delai_de_reprise():
+    temps = [0.0]
+    gm = GestionnaireParties(
+        delai_reconnexion_secondes=60.0, horloge=lambda: temps[0]
+    )
+    session = gm.creer_duel("alice", "bob")
+    gm.marquer_connecte(
+        session.partie_id, session.participants[1].token, connecte=False
+    )
+    boucle = BoucleServeur(gm)
+
+    temps[0] = 59.0
+    boucle.tick_une_fois()
+    assert session.partie.etat == "en_cours"
+
+    temps[0] = 60.0
+    boucle.tick_une_fois()
+    assert session.partie.etat == "terminee"
+    assert session.raison_fin == "abandon"
 
 
 def test_demarrer_et_arreter():
