@@ -27,7 +27,7 @@ Chaque sujet a **un seul document de référence**. Les autres documents qui en 
 | Composants du serveur, transport WebSocket, modules cibles, état du code | `server/architecture.md` | `protocol/decisions.md` (règles de connexion, jetons, salons) |
 | Salons | `server/lobby_manager.md` | — |
 | Sessions et parties | `server/game_manager.md` | — |
-| Horloge et ticks | `server/simulation_loop.md` | `protocol/websocket_asyncio.md` (modèle de threads : conclusion à rédiger) |
+| Horloge et ticks | `server/simulation_loop.md` | `protocol/websocket_asyncio.md` (modèle de threads : conclusion retenue en tête, à confirmer à l'étape 3) |
 | Cible serveur et trajectoire | `evolution/server_evolution.md` | `evolution/android_deployment.md` (prototype et stratégie de portage), `evolution/deployment.md` (serveur dédié, empaquetage Windows) |
 | Stratégie de tests | `tests/strategy.md` | `tests/engine_tests.md` (commandes et état de référence) |
 | Client et ressources | `client/display.md` | `resources/architecture.md`, `resources/resource_suivi.md` |

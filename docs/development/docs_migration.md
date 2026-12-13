@@ -72,9 +72,9 @@ La colonne **Sûr** vaut `oui` quand la décision découle de ce qu'on a lu, et 
 | 13 | `moteur_jeu/regles.md` | 279 | Garder (renommer) | `engine/rules.md` | D2 | oui |
 | 14 | `moteur_jeu/role_ai.md` | 147 | Garder (renommer) | `engine/ai.md` | D2 | oui |
 | 15 | `protocole/decisions_protocole_v1.0.md` | 439 | Archiver (la v2.0 le complète et le remplace, `todo.md` §7) | `archive/protocol_decisions_v1.0.md` | D4 | oui |
-| 16 | `protocole/protocole_communication.md` | 890 | Réduire (doublons avec le n° 17) | `protocol/specification.md` | D5 | à lire |
-| 17 | `protocole/protocole_reseau.md` | 947 | Réduire (garde modèles, codec, état d'implémentation) | `protocol/implementation.md` | D5 | à lire |
-| 18 | `protocole/threads_asyncio_websocket.md` | 303 | Garder (renommer, rédiger la conclusion annoncée) | `protocol/websocket_asyncio.md` | D5 | à lire |
+| 16 | `protocole/protocole_communication.md` | 890 | Réduire (doublons avec le n° 17) | `protocol/specification.md` | D5 (fait) | oui |
+| 17 | `protocole/protocole_reseau.md` | 947 | Réduire (garde modèles, codec, état d'implémentation) | `protocol/implementation.md` | D5 (fait) | oui |
+| 18 | `protocole/threads_asyncio_websocket.md` | 303 | Garder (renommer, rédiger la conclusion annoncée) | `protocol/websocket_asyncio.md` | D5 (fait) | oui |
 | 19 | `resources/resource_architecture.md` | 1601 | Réduire | `resources/architecture.md` | D6 | à lire |
 | 20 | `resources/resource_suivi.md` | 199 | Archiver si toutes les étapes sont faites, sinon fusionner dans `development/status.md` | `archive/` ou `development/status.md` | D6 | à lire |
 | 21 | `resources/etape2.md` | 783 | Archiver (spécification d'une étape réalisée) | `archive/resources_step2.md` | D6 | oui |
@@ -82,7 +82,7 @@ La colonne **Sûr** vaut `oui` quand la décision découle de ce qu'on a lu, et 
 | 23 | `serveur/boucle_simulation.md` | 336 | Garder (renommer) | `server/simulation_loop.md` | D2 | oui |
 | 24 | `serveur/decisions_server_v2.0.md` | 609 | Garder (déplacer). Retirer §11 « ordre d'implémentation » (numérotation 4.0 à 4.6 périmée) et §9 (suivi) | `protocol/decisions.md` | D4 (fait) | oui |
 | 25 | `serveur/gestionnaire_parties.md` | 586 | Garder (renommer) | `server/game_manager.md` | D2 | oui |
-| 26 | `serveur/gestionnaire_salons.md` | 521 | Garder (renommer, aligner les états avec `messages.py` : `PRET` et `TERMINE`) | `server/lobby_manager.md` | D2 puis D5 | oui |
+| 26 | `serveur/gestionnaire_salons.md` | 521 | Garder (renommer, aligner les états avec `messages.py` : `PRET` et `TERMINE`) | `server/lobby_manager.md` | D2 puis D5 (fait) | oui |
 | 27 | `serveur/mise_en_place_serveur.md` | 478 | Fusionner puis supprimer | dans les n° 22 et 24 | D4 (fait) | oui |
 | 28 | `tests/tests_unitaires.md` | 223 | Garder (renommer, corriger les chemins périmés) | `tests/engine_tests.md` | D2 puis D7 | oui |
 | 29 | `tests/vision_globale_tests.md` | 733 | Garder (renommer) | `tests/strategy.md` | D2 | oui |

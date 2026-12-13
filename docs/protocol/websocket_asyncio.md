@@ -1,4 +1,6 @@
-# Thread de simulation et boucle `asyncio` : comprendre le problème
+# Thread de simulation et boucle `asyncio`
+
+**Conclusion retenue (à confirmer à l'étape 3 de `development/roadmap.md`) :** garder `BoucleServeur` dans son thread à 20 Hz ; `sur_tick` ne fait que préparer un snapshot indépendant et le transmet à la boucle `asyncio` par `loop.call_soon_threadsafe` ; les envois WebSocket et le `seq` par connexion relèvent de la boucle réseau. Le callback reste court et n'attend jamais un client. Les sections suivantes expliquent le problème et justifient ce choix ; voir aussi `server/architecture.md` §7.1.
 
 ## 1. Le contexte dans AieMaTour
 
@@ -230,9 +232,9 @@ gestionnaire : elle ne doit pas parcourir des objets pendant qu'ils sont
 modifiés sans protection adaptée. Il faudra définir précisément cette
 protection avec les verrous déjà utilisés par le gestionnaire.
 
-## 7. Ce que je recommande pour AieMaTour
+## 7. Répartition retenue pour AieMaTour
 
-Pour la première version WebSocket, je recommande de garder les
+Pour la première version WebSocket, on garde les
 responsabilités suivantes :
 
   -----------------------------------------------------------------------
@@ -273,7 +275,7 @@ entre thread et boucle réseau, mais impose de concevoir la simulation
 pour ne jamais bloquer la boucle d'événements.
 
 Pour le code actuel, `BoucleServeur` est déjà conçue autour d'un thread
-et d'une horloge monotone. **Je recommande de conserver ce
+et d'une horloge monotone. **on conserve ce
 fonctionnement dans un premier temps**, puis d'utiliser
 `loop.call_soon_threadsafe` pour transmettre les snapshots à la boucle
 WebSocket.

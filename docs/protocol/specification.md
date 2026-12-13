@@ -7,9 +7,13 @@
 
 Ce document définit le contrat applicatif JSON entre le client AieMaTour et le serveur. Il décrit l'enveloppe des messages, les identifiants, les grandes familles d'échanges et les règles de synchronisation.
 
-Le protocole distingue clairement le transport réseau, la session du joueur, le salon et la partie. Il reprend la structure JSON `type` / `payload` de la présente documentation et intègre la notion de salon décrite dans `docs/protocol/implementation.md`.
+Répartition des documents du protocole :
 
-Les schémas détaillés de certains payloads et plusieurs règles de cycle de vie restent à préciser. Les points non encore tranchés sont signalés comme tels plutôt que supposés.
+- **ce document** : enveloppe, messages et sémantique des échanges ;
+- `protocol/decisions.md` : règles de cycle de vie (handshake, jetons, reconnexion, séquences, déduplication, synchronisation) ;
+- `protocol/implementation.md` : modèles Pydantic, codec, désérialiseur, sérialiseur et état du code.
+
+Les exemples de ce document suivent les modèles de `commun/messages.py`. Les points non encore tranchés sont signalés comme tels (§15).
 
 ---
 
@@ -34,18 +38,19 @@ Le moteur de simulation reste indépendant du transport WebSocket. La couche ré
 
 ### 2.1. Structure
 
-Tous les messages applicatifs utilisent la même enveloppe :
+Tous les messages applicatifs utilisent la même enveloppe (ici un message client : il ne porte jamais `seq`) :
 
 ```json
 {
   "version_protocole": "1.0",
   "type": "action",
   "partie_id": "partie-123",
-  "tick": 42,
-  "seq": 105,
   "payload": {
     "action_id": "action-000042",
-    "action_type": "poser_personnage"
+    "action_type": "poser_personnage",
+    "personnage": "Golem",
+    "x": 240,
+    "y": 470
   }
 }
 ```
@@ -107,69 +112,20 @@ Réponse du serveur :
 
 ---
 
-## 3. Modèle conceptuel : connexion, session, salon et partie
+## 3. Modèle conceptuel : connexion, joueur, salon et partie
 
-Ces quatre notions correspondent à des responsabilités distinctes.
+Quatre objets indépendants, définis dans `protocol/decisions.md` §2 :
 
-### 3.1. Connexion
-
-La connexion est le canal de transport actif entre un client et le serveur. La V1.0 prévoit WebSocket.
-
-Chaque connexion possède son propre flux de messages serveur et son propre compteur `seq`.
-
-La fermeture d'une connexion ne signifie pas automatiquement que la session du joueur, son salon ou sa partie doivent être supprimés.
-
-### 3.2. Session joueur
-
-La session représente l'identité et le contexte logique du joueur auprès du serveur. Elle est distincte de la connexion qui la transporte.
-
-Une session peut survivre à une déconnexion et être reprise lors d'une reconnexion, selon les règles de jeton et de durée de validité qui seront définies dans la spécification complète.
-
-La session n'est pas le salon et n'est pas la partie.
-
-### 3.3. Salon
-
-Le salon est l'espace dans lequel les joueurs se retrouvent et organisent une partie.
-
-Un salon :
-- peut exister avant le démarrage d'une partie ;
-- possède un identifiant propre (`salon_id`) ;
-- organise ses participants et les paramètres de préparation ;
-- permet notamment de réunir les deux joueurs d'un duel avant le lancement.
-
-La règle d'architecture retenue est qu'un joueur appartient à un seul salon à la fois. Les capacités, statuts, transitions et exceptions éventuelles restent à détailler.
-
-### 3.4. Partie
-
-La partie représente l'exécution de la simulation et la gestion de son état officiel.
-
-Une partie est créée à partir d'un salon. Elle possède un `partie_id` propre et son propre compteur de simulation `tick`.
-
-Le salon et la partie restent deux objets distincts : quitter ou fermer un salon et terminer une partie sont des opérations différentes dont les effets précis seront spécifiés.
-
-### 3.5. Relations entre les objets
+- la **connexion** : un WebSocket ouvert, détruit à sa fermeture, avec son propre compteur `seq` ;
+- le **joueur** : l'identité logique (`joueur_id`), qui survit à la connexion pendant le délai de reprise ;
+- le **salon** (`salon_id`) : l'espace où les joueurs se retrouvent avant la partie ; un joueur n'appartient qu'à un seul salon à la fois ;
+- la **partie** (`partie_id`) : la simulation et son état officiel, avec son propre `tick`, créée à partir d'un salon.
 
 ```text
-Connexion WebSocket
-        |
-        | transporte
-        v
-Session joueur
-        |
-        | peut participer à
-        v
-      Salon
-        |
-        | permet de créer
-        v
-      Partie
-        |
-        | contient
-        v
- Simulation et état officiel
+Connexion WebSocket  --transporte-->  Joueur  --participe à-->  Salon  --crée-->  Partie
 ```
 
-Cette représentation décrit les responsabilités logiques. Elle ne préjuge pas de l'implémentation interne ni du nombre exact de connexions simultanées autorisées pour une session.
+La fermeture d'une connexion n'entraîne pas la suppression du joueur, de son salon ou de sa partie. Quitter un salon et terminer une partie sont deux opérations distinctes.
 
 ---
 
@@ -185,7 +141,7 @@ Décisions V1.0 :
 - il est attribué par le serveur ;
 - il augmente pour chaque message serveur envoyé sur cette connexion ;
 - il repart à `1` à l'établissement d'une nouvelle connexion WebSocket ;
-- une reconnexion ouvre donc un nouveau flux de séquence, même si elle reprend une session ou une partie ;
+- une reconnexion ouvre donc un nouveau flux de séquence, même si elle reprend un joueur ou une partie ;
 - `seq` ne représente pas l'ordre global des événements d'une partie.
 
 Chaque client possède ainsi son propre flux `seq`. Deux clients peuvent recevoir des valeurs différentes pour un même événement.
@@ -226,7 +182,7 @@ Il permet au serveur :
 - de reconnaître une retransmission ;
 - d'éviter d'exécuter deux fois une même action en cas de répétition de la demande.
 
-Le serveur doit conserver les identifiants déjà traités pendant une durée adaptée au cycle de vie de la partie. La durée exacte et la politique de conservation restent à spécifier.
+Règles de déduplication (clé `(joueur_id, action_id)`, résultat initial renvoyé, erreur `action_id_reutilise`) : `protocol/decisions.md` §7.
 
 ### 4.4. `partie_id` et `salon_id`
 
@@ -278,20 +234,20 @@ Exemple serveur :
   "type": "welcome",
   "seq": 1,
   "payload": {
-    "connection_id": "connexion-abc",
+    "version_serveur": "0.1.0",
     "version_acceptee": true
   }
 }
 ```
 
-La politique de compatibilité et le comportement en cas de version refusée doivent être définis dans les règles de négociation. Aucun message applicatif nécessitant une session ne doit être traité avant que la négociation soit acceptée.
+`welcome` signifie seulement que les deux extrémités parlent le même protocole, pas que le joueur est identifié. En cas de version refusée (`version_acceptee: false`), le serveur ferme la connexion. Aucun autre message client n'est traité avant `hello` (`protocol/decisions.md` §3 et §4).
 
 ### 5.2. Identification : `connexion` / `connecte`
 
 | Type | Sens | Rôle |
 |---|---|---|
-| `connexion` | Client → serveur | Demande l'ouverture ou la reprise d'une session joueur |
-| `connecte` | Serveur → client | Confirme l'identification et communique les informations de session |
+| `connexion` | Client → serveur | Demande la création d'un joueur ou la reprise d'un joueur existant |
+| `connecte` | Serveur → client | Confirme l'identification et communique le profil et le jeton de reprise |
 
 Exemple client :
 
@@ -315,14 +271,15 @@ Exemple serveur :
   "seq": 2,
   "payload": {
     "profil": {
-      "pseudo": "Joueur"
+      "pseudo": "Joueur",
+      "joueur_id": "joueur-1"
     },
     "jeton_reprise": "jeton-fourni-par-le-serveur"
   }
 }
 ```
 
-Le `jeton_reprise` est un mécanisme de session, pas un identifiant de connexion ni un identifiant de partie. Sa génération, sa portée, sa durée de validité, sa rotation et sa révocation doivent être précisées. Les exemples ci-dessus illustrent la forme générale ; les champs définitifs du profil restent à spécifier.
+Le `jeton_reprise` identifie un joueur, pas une connexion ni une partie. Il est renouvelé à chaque `connecte`, et un jeton invalide ou expiré provoque un `refus` suivi de la fermeture (`protocol/decisions.md` §4 et §5).
 
 ### 5.3. Contrôle de connexion : `ping` / `pong`
 
@@ -331,7 +288,7 @@ Le `jeton_reprise` est un mécanisme de session, pas un identifiant de connexion
 | `ping` | Client → serveur | Vérifie que la connexion répond |
 | `pong` | Serveur → client | Répond au ping |
 
-Le payload pourra transporter un horodatage client afin de mesurer le temps aller-retour. Le format exact de cet horodatage reste à figer.
+Le payload `ping` porte `horodatage_client` (nombre fini), renvoyé tel quel dans `pong` pour mesurer le temps aller-retour.
 
 ---
 
@@ -349,7 +306,7 @@ La gestion des salons intervient après l'établissement de la connexion et l'id
 | `rejoindre_salon` | Client → serveur | Demande à rejoindre un salon identifié par `salon_id` |
 | `quitter_salon` | Client → serveur | Demande à quitter le salon courant |
 | `salon` | Serveur → client | Communique l'état ou les informations d'un salon |
-| `pret` | Client → serveur | Indique que le joueur est prêt pour le lancement, si cette étape s'applique |
+| `pret` | Client → serveur | Indique que le joueur est prêt (payload vide) |
 
 ### 6.2. Exemple de liste
 
@@ -386,12 +343,12 @@ Requête :
   "type": "creer_salon",
   "payload": {
     "mode": "duel",
-    "difficulte": null
+    "capacite_max": 2
   }
 }
 ```
 
-Le serveur répondra par un message `salon` décrivant le salon créé ou par une erreur/refus. La forme exacte de l'objet salon, les valeurs autorisées de `mode`, les règles de difficulté et les statuts possibles restent à définir.
+Le serveur répondra par un message `salon` décrivant le salon créé ou par une erreur/refus. Le payload de `salon` contient un `SalonPublic` : `salon_id`, `mode`, `statut` (`attente`, `en_cours` ou `ferme`), `participants` (`pseudo`, `pret`, `camp`), `capacite_max` et `difficulte` facultative. Les valeurs autorisées de `mode` et de `difficulte` restent à définir.
 
 ### 6.4. Exemple pour rejoindre un salon
 
@@ -405,11 +362,11 @@ Le serveur répondra par un message `salon` décrivant le salon créé ou par un
 }
 ```
 
-La réponse doit permettre au client de connaître le résultat de sa demande et l'état actualisé du salon. Le format exact de cette réponse sera figé dans le schéma détaillé des messages.
+La réponse est un message `salon` (état actualisé) ou un `refus`.
 
 ### 6.5. Salon et lancement de partie
 
-Un salon peut accueillir ses participants et collecter leur état de préparation avant la création de la partie.
+Un salon accueille ses participants et collecte leur état `pret` avant la création de la partie.
 
 Le lancement d'une partie est signalé par `debut_partie`, envoyé par le serveur. Ce message fournit les informations nécessaires au client pour initialiser l'affichage et la synchronisation de la simulation.
 
@@ -424,14 +381,16 @@ Exemple de forme indicative :
   "payload": {
     "salon_id": "salon-123",
     "camp": "A",
-    "terrain": {},
-    "catalogue": {},
-    "graine": 12345
+    "catalogue": [],
+    "graine": 12345,
+    "difficulte": null
   }
 }
 ```
 
-Le schéma de `terrain`, `catalogue`, l'attribution des camps et les conditions exactes de lancement sont à définir. Le message `debut_partie` marque le passage du salon à une partie créée ; il ne signifie pas que salon et partie sont un même objet.
+Le client connaît déjà le terrain (`commun/terrain.py`, partagé avec le serveur) : il n'est pas transmis. `catalogue` est une liste d'entrées `nom`, `cout`, `pv`, `attaque`, `vitesse`, `portee`, `fort_contre`, `faible_contre`. `graine` initialise le hasard déterministe.
+
+Les conditions exactes de lancement et l'attribution des camps restent à définir (§15). Le message `debut_partie` marque le passage du salon à une partie créée ; il ne signifie pas que salon et partie sont un même objet.
 
 ---
 
@@ -460,7 +419,7 @@ Exemple :
 }
 ```
 
-Les champs propres à chaque `action_type` doivent être décrits par des schémas dédiés. Il ne faut déclarer que les actions effectivement prises en charge par les règles du jeu.
+Seule l'action `poser_personnage` est déclarée aujourd'hui (champs : `implementation.md` §3.1). Il ne faut déclarer que les actions effectivement prises en charge par les règles du jeu.
 
 ### 7.2. Résultat : `action_result`
 
@@ -503,14 +462,14 @@ Réponse négative :
 
 `applied_tick` indique le tick auquel l'action a effectivement été appliquée. Il peut être absent lorsque l'action est rejetée avant son application.
 
-La liste des statuts, les codes de refus et la politique de déduplication doivent être définis dans le schéma détaillé.
+`status` vaut `accepted` ou `rejected`. Le catalogue des motifs `reason` reste à définir.
 
 ### 7.3. Cycle de vie d'une action
 
 1. Le joueur effectue une commande dans le client.
 2. Le client construit un message `action` avec un `action_id` unique.
 3. Le serveur valide la structure du message.
-4. Le serveur vérifie la session, l'appartenance à la partie et les autorisations du joueur.
+4. Le serveur vérifie l'identité du joueur, l'appartenance à la partie et les autorisations du joueur.
 5. Le serveur vérifie les paramètres et les règles du jeu.
 6. Si la demande est acceptée, l'action est mise en œuvre selon la politique de simulation et associée à un `applied_tick`.
 7. Le serveur renvoie un `action_result`.
@@ -523,7 +482,7 @@ Une réponse `accepted` confirme l'acceptation par le serveur. `applied_tick` in
 Le client peut effectuer des contrôles préalables pour améliorer l'expérience utilisateur, mais ils ne constituent pas une garantie de sécurité.
 
 Le serveur doit notamment vérifier :
-- que la session est autorisée à agir dans la partie ;
+- que le joueur est autorisé à agir dans la partie ;
 - que le joueur appartient au camp concerné ;
 - que l'action est connue et autorisée à ce stade de la partie ;
 - que les paramètres respectent les types et limites attendus ;
@@ -568,7 +527,7 @@ Exemple indicatif :
 }
 ```
 
-Le contenu exact de `payload` doit correspondre au modèle de données public du jeu. Il contient les informations nécessaires au rendu et aux décisions du client, sans exposer les objets Python internes ni les données privées de session du serveur.
+Le contenu exact de `payload` doit correspondre au modèle de données public du jeu. Il contient les informations nécessaires au rendu et aux décisions du client, sans exposer les objets Python internes ni les données privées du serveur (jetons, camp adverse).
 
 Le format historique `etat_partie` ne doit pas subsister comme message réseau concurrent dans la convention V1.0. Les données qu'il contient peuvent être reprises dans le payload du snapshot après définition du schéma canonique.
 
@@ -580,7 +539,7 @@ La fréquence d'envoi réseau est distincte de la fréquence de simulation. Une 
 
 Les messages `state_delta` ne font pas partie du contrat initial obligatoire V1.0. Ils pourront être étudiés ultérieurement si le volume de données le justifie.
 
-### 8.3. Resynchronisation : `resync_request` / `resync`
+### 8.3. Resynchronisation : `resync_request`
 
 | Type | Sens | Rôle |
 |---|---|---|
@@ -595,15 +554,15 @@ Exemple de demande :
   "type": "resync_request",
   "partie_id": "partie-123",
   "payload": {
-    "last_seq": 18,
-    "last_tick": 42
+    "dernier_tick_recu": 42,
+    "derniere_seq_recue": 18
   }
 }
 ```
 
 La réponse est un `snapshot` ordinaire (il n'existe pas de message `resync` dédié). Il contient un état complet de référence, associé à la partie et au tick correspondants. Son payload suit le schéma d'état public habituel.
 
-Le client remplace alors son état local par cet état de référence. Le format exact de la réponse et la manière de reprendre le flux normal après resynchronisation restent à préciser.
+Les deux champs du payload sont facultatifs et purement informatifs. Le client remplace son état local par cet état de référence, puis reprend la réception normale (`protocol/decisions.md` §8).
 
 ### 8.4. Détection des trous de séquence
 
@@ -742,9 +701,9 @@ Le serveur fait avancer la simulation à son rythme fixe. Il transmet les états
 
 ### 11.5. Reconnexion et reprise
 
-Une reconnexion établit une nouvelle connexion et donc un nouveau flux `seq`. Le joueur peut ensuite demander la reprise de sa session au moyen du mécanisme prévu par `connexion` et `jeton_reprise`.
+Une reconnexion établit une nouvelle connexion et donc un nouveau flux `seq`. Le joueur peut ensuite demander la reprise de son identité au moyen du mécanisme prévu par `connexion` et `jeton_reprise`.
 
-Si la session reprend une partie existante, le serveur doit fournir un état complet de référence avant que le client reprenne une synchronisation normale. Les règles détaillées de reprise, de présence dans un salon et de reprise d'une partie seront définies dans la spécification de cycle de vie.
+Si le joueur reprend une partie existante, le serveur doit fournir un état complet de référence avant que le client reprenne une synchronisation normale. Les règles détaillées sont dans `protocol/decisions.md` §5.
 
 ---
 
@@ -766,49 +725,24 @@ Il est préférable de transmettre une copie/snapshot sérialisable des données
 
 ## 13. Règles de validation et contraintes de transport
 
-Les règles ci-dessous reprennent les contraintes de codec et de validation décrites dans `docs/protocol/implementation.md`. Elles devront être conservées dans les implémentations du client et du serveur.
+Le détail des contraintes (types, limites, codec, taille maximale de 4 096 octets, constantes JSON interdites, `extra="forbid"`) est dans `protocol/implementation.md` §4 et §5. Règles de principe :
 
-- Encodage JSON UTF-8.
-- La racine JSON est un objet, jamais un tableau ou une valeur isolée.
-- `version_protocole`, `type` et `payload` sont obligatoires.
-- `type` est une chaîne non vide connue dans le sens de communication utilisé.
-- `payload` est un objet JSON.
-- Taille maximale actuelle proposée : **4 096 octets**, après encodage UTF-8.
-- Les constantes non standard `NaN`, `Infinity` et `-Infinity` sont interdites.
-- Les nombres flottants doivent être finis.
-- Les champs supplémentaires non déclarés sont refusés (`extra="forbid"`).
-- Les champs facultatifs peuvent être omis ; les valeurs `null` ne sont admises que si le schéma du champ les autorise.
-
-Les limites de taille, les conventions de chaînes et les règles de validation doivent être centralisées dans les modèles communs. Les modèles Pydantic doivent refléter les schémas documentés, et non une convention concurrente.
+- JSON UTF-8, racine objet, `version_protocole`, `type` et `payload` obligatoires ;
+- champs non déclarés refusés ; `null` accepté seulement si le schéma le prévoit ;
+- les limites sont centralisées dans les modèles communs, jamais dupliquées dans une autre convention.
 
 ### 13.1. Validation en plusieurs niveaux
 
-1. **Décodage** : vérifier le type d'entrée, la taille, la syntaxe JSON, la racine objet et les champs communs.
-2. **Validation du message** : vérifier que le `type` est autorisé dans le sens de communication et valider son payload avec un modèle dédié.
-3. **Validation de session et de contexte** : vérifier la connexion, la session joueur, les droits et l'appartenance au salon ou à la partie.
-4. **Validation métier** : vérifier les règles du jeu avant toute modification de l'état.
+1. **Décodage** : taille, syntaxe JSON, racine objet.
+2. **Validation du message** : `type` autorisé dans le sens de communication, payload validé par un modèle dédié.
+3. **Validation de contexte** : connexion, joueur, droits, appartenance au salon ou à la partie.
+4. **Validation métier** : règles du jeu, avant toute modification de l'état.
 
 Une validation structurelle réussie ne signifie pas qu'une action est autorisée par les règles du jeu.
 
-### 13.2. Erreurs de validation
+### 13.2. Codes d'erreur
 
-Les codes historiques suivants peuvent servir de base au catalogue V1.0, après harmonisation :
-
-| Code | Signification |
-|---|---|
-| `message_invalide` | Entrée non exploitable ou racine incorrecte |
-| `message_trop_gros` | Message dépassant la limite autorisée |
-| `json_invalide` | Syntaxe JSON invalide ou constante numérique interdite |
-| `version_incompatible` | Version de protocole non acceptée |
-| `type_inconnu` | Type absent, inconnu ou interdit dans le sens utilisé |
-| `champ_manquant` | Champ obligatoire absent |
-| `champ_inconnu` | Champ non déclaré présent |
-| `champ_invalide` | Champ ne respectant pas son schéma |
-| `non_autorise` | Session non autorisée à effectuer la demande |
-| `salon_introuvable` | Salon demandé inexistant ou inaccessible |
-| `partie_introuvable` | Partie demandée inexistante ou inaccessible |
-
-Cette table est une base de travail et non encore le catalogue exhaustif des erreurs.
+Les codes produits par le désérialiseur sont listés dans `protocol/implementation.md` §6.3. Codes applicatifs complémentaires prévus : `non_autorise`, `salon_introuvable`, `partie_introuvable`, `action_id_reutilise`. Ce catalogue n'est pas encore exhaustif.
 
 ---
 
@@ -822,7 +756,7 @@ Pour la V1.0 :
 4. Ne pas introduire `client_seq` dans la première version.
 5. Utiliser `tick` pour la position de simulation d'une partie.
 6. Utiliser `action_id` dans le payload des actions et de leurs réponses.
-7. Distinguer connexion, session joueur, salon et partie.
+7. Distinguer connexion, joueur, salon et partie.
 8. Créer une partie à partir d'un salon ; ne pas confondre l'objet salon et l'objet partie.
 9. Utiliser `action` avec `payload.action_type` pour les actions de jeu.
 10. Utiliser `snapshot` comme format officiel d'état complet.
@@ -833,46 +767,30 @@ Pour la V1.0 :
 
 ---
 
-## 15. Points restant à spécifier pour figer la V1.0
+## 15. Points restant à spécifier
 
-Les décisions d'architecture principales sont retenues, mais les éléments suivants doivent encore être précisés dans les schémas et règles détaillés :
+Les règles de cycle de vie (connexion, jetons, reconnexion, séquences, déduplication, resynchronisation) sont tranchées dans `protocol/decisions.md`. Restent à préciser :
 
-1. Cycle de vie exact d'une connexion et conditions de fermeture.
-2. Cycle de vie d'une session, format et durée de validité des jetons, rotation et révocation.
-3. Nombre de connexions simultanées autorisées pour une même session.
-4. Schéma du profil joueur.
-5. Schéma complet d'un salon, statuts et transitions autorisées.
-6. Capacité d'un salon selon le mode, cardinalités et règle d'un seul salon par joueur.
-7. Règles de création, de lancement, de fermeture et d'abandon d'un salon.
-8. Conditions exactes de lancement d'une partie et attribution des camps.
-9. Schéma de `terrain`, `catalogue` et des données initiales de partie.
-10. Schéma de chaque `action_type` réellement supporté.
-11. Statuts et motifs de `action_result`, ainsi que la durée de conservation des `action_id`.
-12. Tick d'application des actions et ordre stable entre `action_result`, `game_event` et `snapshot`.
-13. Schéma canonique du payload de `snapshot`.
-14. Fréquence initiale des snapshots et éventuelles évolutions.
-15. Format de `resync` et reprise du flux après resynchronisation.
-16. Catalogue complet des événements et du message `partie_finished`.
-17. Catalogue exhaustif des erreurs et distinction entre erreur de protocole et refus métier.
-18. Heartbeat, délais d'attente, déconnexion, reconnexion et abandon.
-19. Compatibilité entre versions du protocole.
-20. Tests de contrat pour les messages valides/invalides et les transitions de cycle de vie.
+1. Valeurs autorisées de `mode` et de `difficulte`.
+2. Règles de création, de lancement, de fermeture et d'abandon d'un salon ; attribution des camps ; comportement exact de `abandonner`.
+3. Structure de `game_event.data` et de `partie_finished.statistiques`, catalogue des événements.
+4. Motifs (`reason`) de `action_result` ; schéma des futurs `action_type`.
+5. Ordre stable entre `action_result`, `game_event` et `snapshot` pour un même tick.
+6. Fréquence des snapshots (un par tick au départ).
+7. Catalogue exhaustif des erreurs ; distinction entre `error` et `refus` ; conditions de fermeture de connexion.
+8. Intervalle du heartbeat et délais d'attente.
+9. Compatibilité entre versions du protocole.
+10. Tests de contrat pour les messages valides et invalides.
+
+Suivi : `development/status.md`.
 
 ---
 
-## 16. Références et cohérence documentaire
+## 16. Références
 
-Ce document est la référence pour :
-- l'enveloppe JSON commune ;
-- les conventions des messages ;
-- les identifiants et le séquencement ;
-- les échanges de jeu et la synchronisation.
-
-`docs/protocol/implementation.md` doit être aligné sur cette spécification pour les aspects de validation, modèles et implémentation. Il peut détailler les contraintes du codec et les modèles Python, mais ne doit pas définir une enveloppe ou des noms de messages concurrents.
-
-Les règles de cycle de vie sont fixées dans `docs/protocol/decisions.md`.
-
-Les exemples de ce document illustrent les conventions retenues. Lorsqu'un schéma de payload est encore indiqué comme « à spécifier », l'exemple ne doit pas être interprété comme un contrat complet.
+- `protocol/decisions.md` : règles de cycle de vie.
+- `protocol/implementation.md` : modèles, codec, état du code. Il ne doit pas définir d'enveloppe ni de noms de messages concurrents.
+- `protocol/websocket_asyncio.md` : passage entre le thread de simulation et la boucle `asyncio`.
 
 ---
 
@@ -883,7 +801,7 @@ Les exemples de ce document illustrent les conventions retenues. Lorsqu'un sché
 - **Séquence :** `seq` est attribué par le serveur, par connexion, pour les messages serveur vers client ; il repart à 1 sur une nouvelle connexion.
 - **Simulation :** `tick` est propre à une partie ; un snapshot au tick N représente l'état après le tick N.
 - **Action :** `action_id` est placé dans le payload de `action` et de `action_result`.
-- **Architecture :** séparation entre connexion, session joueur, salon et partie.
+- **Architecture :** séparation entre connexion, joueur, salon et partie.
 - **Salon :** les joueurs se retrouvent dans un salon ; une partie est créée à partir de ce salon.
 - **Jeu :** les actions utilisent le message générique `action` et un `action_type`.
 - **État :** `snapshot` est le format officiel d'état complet.

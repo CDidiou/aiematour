@@ -11,7 +11,7 @@ Sa responsabilité est distincte de celle de `GestionnaireParties` :
 
 Un salon n'est donc pas une partie. Il peut exister avant qu'une partie soit créée et conserve son propre statut après le lancement.
 
-**État du code fourni :** aucun fichier `server/gestionnaire_salons.py` ni aucune classe `GestionnaireSalons` n'apparaît dans `src.zip`. Ce document décrit donc le composant cible à réaliser à partir des documents d'architecture `docs/protocol/decisions.md` et `docs/evolution/server_evolution.md`, et non une implémentation déjà disponible.
+**État du code fourni :** aucun fichier `server/gestionnaire_salons.py` ni aucune classe `GestionnaireSalons` n'apparaît dans les sources fournies. Ce document décrit donc le composant cible à réaliser à partir des documents d'architecture `docs/protocol/decisions.md` et `docs/evolution/server_evolution.md`, et non une implémentation déjà disponible.
 
 ## 2. Position dans l'architecture serveur
 
@@ -137,22 +137,19 @@ Le salon ne doit pas recopier l'état du moteur. Il conserve uniquement la réf�
 
 ### 4.5. `statut`
 
-Le document `protocol/decisions.md` propose l'énumération conceptuelle `StatutSalon` et les états suivants :
+Les statuts sont ceux du protocole (`SalonPublic.statut`, voir `protocol/decisions.md` §2) :
 
 ```text
-EN_ATTENTE → PRET → EN_COURS → TERMINE
+attente → en_cours → ferme
 ```
-
-Le sens général est :
 
 | Statut | Signification |
 |---|---|
-| `EN_ATTENTE` | Le salon accueille encore des joueurs ou attend que les conditions de préparation soient réunies. |
-| `PRET` | Le salon a atteint l'état de préparation nécessaire au lancement. |
-| `EN_COURS` | Une partie a été démarrée à partir du salon. |
-| `TERMINE` | Le cycle de vie du salon est terminé. |
+| `attente` | Le salon accueille des joueurs ; chacun a son booléen `pret`. |
+| `en_cours` | Une partie a été démarrée à partir du salon. |
+| `ferme` | Le cycle de vie du salon est terminé. |
 
-Les règles exactes de transition ne sont pas encore spécifiées : notamment, le comportement si un joueur quitte un salon prêt, si une connexion tombe avant le lancement, ou si la partie se termine doit être décidé.
+Il n'y a pas d'état intermédiaire `PRET` : le démarrage est une transition déclenchée lorsque les conditions de disponibilité des joueurs sont réunies. Les règles de transition restent à préciser : joueur qui quitte avant le lancement, connexion qui tombe, fin de partie.
 
 ## 5. Modes de jeu et conditions de démarrage
 
@@ -196,23 +193,19 @@ Il ne faut pas déduire ces règles uniquement de la structure `dict[Camp, Joueu
 
 ## 6. Cycle de vie d'un salon
 
-Le cycle proposé est :
+Le cycle retenu est :
 
-<CodeBlock language="text" editable>
-EN_ATTENTE
+```text
+attente
     |
-    | joueurs présents et conditions de préparation satisfaites
+    | conditions de démarrage réunies (joueurs présents et prêts)
     v
-  PRET
-    |
-    | demarrer_partie()
-    v
- EN_COURS
+en_cours
     |
     | partie terminée / salon clôturé
     v
-  TERMINE
-</CodeBlock>
+ferme
+```
 
 Cette représentation donne les états prévus, mais pas toutes les transitions exceptionnelles.
 
@@ -257,18 +250,18 @@ Le comportement dépend du statut :
 - avant le lancement, le départ peut libérer une place et modifier l'état de préparation ;
 - après le lancement, quitter le salon ne doit pas être confondu avec l'abandon de la partie.
 
-Les documents ne fixent pas encore la politique de départ du créateur, de dissolution d'un salon vide, ni le traitement des joueurs qui quittent un salon `EN_COURS`.
+Les documents ne fixent pas encore la politique de départ du créateur, de dissolution d'un salon vide, ni le traitement des joueurs qui quittent un salon `en_cours`.
 
 ### 6.5. Déclarer un joueur prêt
 
 `pret()` enregistre la disponibilité d'un joueur pour le lancement.
 
-Le modèle `Salon` proposé ne montre pas de champ `pret` dans `JoueurConnecte`. Il faudra donc décider où cet état est stocké : dans la structure du joueur participant, dans un ensemble des joueurs prêts ou dans un objet de participation dédié.
+Le protocole place `pret` sur chaque participant (`ParticipantSalon.pret`) : le booléen appartient exclusivement au participant (`protocol/decisions.md` §2). Il reste à décider comment le gestionnaire le stocke (champ du participant ou objet de participation dédié).
 
 Il faut également préciser :
 - si un joueur peut retirer son état prêt ;
 - si tous les joueurs humains doivent être prêts ;
-- si l'arrivée ou le départ d'un joueur remet le salon à `EN_ATTENTE` ;
+- si l'arrivée ou le départ d'un joueur remet le salon à `attente` ;
 - si le créateur possède un droit de lancement distinct.
 
 Aucune de ces règles ne doit être considérée comme déjà implémentée.
@@ -286,14 +279,14 @@ Le déroulement cible est :
 5. construire la configuration adaptée au mode ;
 6. demander au `GestionnaireParties` de créer la partie ;
 7. enregistrer le `partie_id` retourné dans le salon ;
-8. faire passer le salon à `EN_COURS` ;
+8. faire passer le salon à `en_cours` ;
 9. informer les joueurs du démarrage et des informations nécessaires à leur client.
 
-Le protocole cible prévoit un message `debut_partie` pour annoncer la partie issue d'un salon. Son payload devra notamment contenir le `salon_id` d'origine, le camp attribué au destinataire, le terrain et le catalogue des personnages ou unités. Le format détaillé de ces données doit être stabilisé avant de figer les modèles.
+Le protocole cible prévoit un message `debut_partie` pour annoncer la partie issue d'un salon. Son payload devra notamment contenir le `salon_id` d'origine, le camp attribué au destinataire, le catalogue des personnages, la graine et la difficulté éventuelle (le terrain est partagé via `commun/terrain.py` et n'est pas transmis ; voir `protocol/specification.md` §6.5).
 
 ### 6.7. Terminer le salon
 
-Le statut `TERMINE` représente la fin du cycle de vie du salon. Il ne remplace pas l'état de fin de la partie.
+Le statut `ferme` représente la fin du cycle de vie du salon. Il ne remplace pas l'état de fin de la partie.
 
 La partie conserve son propre état terminal et son résultat. Le salon peut ensuite être conservé un temps pour permettre aux joueurs de consulter le résultat, ou être supprimé selon une politique de durée de vie à définir.
 
@@ -335,7 +328,7 @@ Les messages serveur associés comprennent notamment :
 
 Le protocole réseau V1.0 cible une enveloppe commune et distingue les messages de contrôle des actions du moteur. Les commandes de salon ne doivent donc pas être converties en actions de jeu.
 
-Le code actuel de `commun/messages.py` contient des modèles historiques pour plusieurs messages de salon, mais la présence de ces modèles ne signifie pas que le gestionnaire de salons ou le traitement réseau correspondant existent.
+Le code actuel de `commun/messages.py` contient les modèles V1.0 de ces messages, mais la présence de ces modèles ne signifie pas que le gestionnaire de salons ou le traitement réseau correspondant existent.
 
 ## 8. Sécurité et validation
 
@@ -367,7 +360,7 @@ Les invariants à préserver sont :
 - un joueur n'occupe pas deux places dans le même salon ;
 - une place ne contient pas deux joueurs ;
 - un salon ne démarre qu'une fois ;
-- un salon `EN_COURS` référence une seule partie ;
+- un salon `en_cours` référence une seule partie ;
 - une partie ne peut pas être lancée si les conditions du mode ne sont pas satisfaites ;
 - le statut et la composition sont mis à jour ensemble.
 
@@ -398,14 +391,14 @@ Cette table décrit les besoins fonctionnels, pas un schéma JSON définitif. Le
 | Distinction conceptuelle salon / partie | Documentée dans l'architecture. |
 | Modes solo et duel | Décrits dans les documents de conception. |
 | Modèle conceptuel `Salon` | Exemple proposé dans `protocol/decisions.md`, non implémenté. |
-| Énumération `StatutSalon` | Évoquée, non présente dans les sources Python. |
+| Énumération `StatutSalon` | Décidée (`attente`, `en_cours`, `ferme`) ; côté protocole, `SalonPublic.statut` est un `Literal` ; pas d'énumération côté serveur. |
 | Structure `JoueurConnecte` | Évoquée, non définie dans les sources Python. |
 | `GestionnaireSalons` | Absent de `src/aiematour/server/`. |
 | Création / liste / entrée / sortie | Opérations prévues, non implémentées dans un gestionnaire. |
 | Déclaration « prêt » | Opération prévue, règles détaillées non spécifiées. |
 | Démarrage depuis un salon | Parcours cible décrit, non implémenté. |
 | Association salon / `partie_id` | Prévue dans le modèle, non implémentée. |
-| Messages de salon | Modèles historiques présents dans `commun/messages.py`, intégration serveur non réalisée. |
+| Messages de salon | Modèles V1.0 présents dans `commun/messages.py` (`CreerSalon`, `Salon`, `SalonPublic`, `ParticipantSalon`…), intégration serveur non réalisée. |
 | Tests dédiés au gestionnaire | Aucun fichier `test_gestionnaire_salons.py` dans l'archive de tests fournie. |
 | Transport WebSocket et handshake complet | Non opérationnels dans les sources examinées. |
 
@@ -413,7 +406,7 @@ Le gestionnaire de parties existant est principalement orienté session solo ave
 
 ## 12. Tests à prévoir
 
-L'architecture serveur prévoit que chaque sous-étape soit couverte par des tests unitaires et d'intégration. Le document d'évolution indique explicitement que l'étape 4.4 doit valider la création, la liste, l'entrée, la sortie et les états du salon.
+Chaque étape de la roadmap est couverte par des tests unitaires et d'intégration. Le sous-tag `feat_lobbies` doit valider la création, la liste, l'entrée, la sortie et les états du salon.
 
 Une suite dédiée devrait couvrir au minimum :
 
@@ -442,7 +435,7 @@ Les cas dépendant de règles encore non définies devront être ajoutés une fo
 
 - déclaration prêt d'un joueur autorisé ;
 - refus d'une déclaration venant d'un joueur extérieur ;
-- passage à `PRET` lorsque les conditions sont réunies ;
+- passage à `en_cours` lorsque les conditions de démarrage sont réunies ;
 - retour à l'état approprié si un joueur se retire ou quitte le salon ;
 - impossibilité de démarrer deux fois ;
 - impossibilité de démarrer un salon incomplet ou non prêt.
@@ -469,18 +462,9 @@ Les cas dépendant de règles encore non définies devront être ajoutés une fo
 
 Une fois le transport WebSocket disponible, des tests d'intégration devront utiliser deux clients réels ou simulés pour vérifier la création, l'entrée, le prêt, le démarrage et les notifications correspondantes.
 
-## 13. Étapes de réalisation proposées par les documents d'architecture
+## 13. Étapes de réalisation
 
-Le plan de mise en place du serveur place les salons après le transport WebSocket, le handshake et la gestion des joueurs et des jetons :
-
-| Sous-étape | Objectif |
-|---|---|
-| 4.1 | Serveur WebSocket minimal. |
-| 4.2 | Handshake et validation des versions. |
-| 4.3 | Gestion des joueurs et jetons. |
-| 4.4 | Création et gestion des salons. |
-| 4.5 | Démarrage des parties solo et duel. |
-| 4.6 | Reconnexion, synchronisation et abandon. |
+Les salons relèvent de l'étape 3 de `development/roadmap.md` (`feat_lan_server`), après le transport WebSocket (`feat_ws_transport`) et la gestion des joueurs et des jetons. Ils correspondent au sous-tag `feat_lobbies` ; la reconnexion, la synchronisation et l'abandon suivent avec `feat_reconnection`.
 
 Le salon dépend donc de l'identité et de la présence des joueurs. Le démarrage dépend ensuite du gestionnaire de parties et du moteur autoritaire.
 
@@ -507,15 +491,15 @@ Ces décisions doivent être prises avant de considérer le modèle conceptuel c
 
 Documents de conception utilisés :
 
-- `docs/protocol/decisions.md` — objets joueur, connexion, salon, partie ; règles du salon (ancien `protocol/decisions.md`, fusionné).
+- `docs/protocol/decisions.md` — objets joueur, connexion, salon, partie ; règles du salon (ancien `mise_en_place_serveur.md`, fusionné).
 - `docs/evolution/server_evolution.md` — séparation serveur de parties / serveur de comptes, distinction salons / parties, scénarios solo et duel, priorités V1 et critères de test.
 - `docs/architecture/client_server.md` — séparation des responsabilités client, serveur et moteur.
-- `docs/protocol/implementation.md` — messages de salon, cycle de vie connexion/session/salon/partie et contrat réseau cible.
+- `docs/protocol/specification.md` §6 et `docs/protocol/implementation.md` §3 — messages de salon et modèles.
 
 Sources de code vérifiées :
 
 - `src/aiematour/server/game_manager.py` — gestionnaire de parties existant, distinct du gestionnaire de salons.
 - `src/aiematour/server/gestionnaire_connexions.py` — primitives de suivi des connexions.
-- `src/aiematour/commun/messages.py` — modèles historiques de messages de salon.
+- `src/aiematour/commun/messages.py` — modèles V1.0 des messages de salon.
 - `src/aiematour/server/cli.py` — point d'entrée serveur, dont le démarrage réseau reste à compléter.
 
