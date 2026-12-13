@@ -68,3 +68,38 @@ def test_taille_en_octets_utf8():
     with pytest.raises(ErreurProtocole, match="limite"):
         decoder_message("é" * (TAILLE_MAX_MESSAGE // 2 + 1), direction="client")
     assert gros
+
+
+def test_aller_retour_serveur_preserve_enveloppe_et_seq():
+    message = {
+        "version_protocole": "1.0",
+        "type": "pong",
+        "seq": 7,
+        "payload": {"horodatage_client": 12.5},
+    }
+    texte = encoder_message(message, direction="serveur")
+    assert decoder_message(texte, direction="serveur") == message
+
+
+def test_encoder_refuse_message_trop_volumineux():
+    message = {
+        "version_protocole": "1.0",
+        "type": "game_event",
+        "partie_id": "p-1",
+        "tick": 0,
+        "seq": 1,
+        "payload": {"event_type": "x", "data": {"texte": "a" * 5000}},
+    }
+    with pytest.raises(ErreurProtocole, match="limite"):
+        encoder_message(message, direction="serveur")
+
+
+def test_decoder_json_rejette_racines_non_objet_et_constantes():
+    for texte in ("null", "42", '"texte"', '{"x": Infinity}'):
+        with pytest.raises(ErreurProtocole):
+            decoder_message(texte, direction="client")
+
+
+def test_ping_refuse_tick_et_seq_client():
+    with pytest.raises(ErreurProtocole):
+        decoder_message(json.dumps({**PING, "seq": 1}), direction="client")

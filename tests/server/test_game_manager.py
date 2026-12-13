@@ -448,3 +448,50 @@ def test_recommencer_reinitialise_file_et_tick():
     assert session.tick == 0
     assert len(session.file_actions) == 0
     assert len(session.partie.soldats) == 0
+
+
+def test_action_differee_peut_etre_refusee_a_execution():
+    gm = GestionnaireParties()
+    session = gm.creer("normal")
+
+    tick_cible = gm.programmer_poser(
+        session.partie_id,
+        session.owner_token,
+        "Golem",
+        -100,
+        450,
+        client_action_id="pose-invalide",
+    )
+    assert tick_cible == 1
+    assert session.partie.soldats == []
+
+    gm.avancer(session.partie_id)
+
+    resultat = session.action_connue("pose-invalide")
+    assert resultat is not None
+    assert resultat.acceptee is False
+    assert resultat.code == "position_invalide"
+    assert session.partie.soldats == []
+    assert session.tick == 1
+
+
+def test_commande_pause_refusee_hors_mode_triche():
+    from aiematour.server.game_manager import PrivilegeRefuse
+
+    gm = GestionnaireParties()
+    session = gm.creer("normal")
+    with pytest.raises(PrivilegeRefuse):
+        gm.definir_pause(session.partie_id, session.owner_token, True)
+    assert session.en_pause is False
+
+
+def test_commande_pause_autorisee_en_mode_triche_et_bloque_tick():
+    gm = GestionnaireParties()
+    session = gm.creer("cheat")
+    gm.definir_pause(session.partie_id, session.owner_token, True)
+    gm.avancer(session.partie_id)
+    assert session.en_pause is True
+    assert session.tick == 0
+    gm.definir_pause(session.partie_id, session.owner_token, False)
+    gm.avancer(session.partie_id)
+    assert session.tick == 1
