@@ -242,27 +242,14 @@ protection avec les verrous déjà utilisés par le gestionnaire.
 Pour la première version WebSocket, on garde les
 responsabilités suivantes :
 
-  -----------------------------------------------------------------------
-  Élément                             Responsabilité
-  ----------------------------------- -----------------------------------
-  `BoucleServeur`                     Faire avancer les parties à 20 Hz
-                                      dans son thread
-
-  `sur_tick`                          Déclencher la préparation d'une
-                                      notification après un tick
-
-  Sérialiseur                         Construire un snapshot indépendant
-                                      des objets du moteur
-
-  `loop.call_soon_threadsafe`         Transférer la notification vers la
-                                      boucle `asyncio`
-
-  Gestionnaire réseau                 Diffuser les snapshots aux
-                                      connexions WebSocket
-
-  Boucle `asyncio`                    Gérer les connexions, réceptions et
-                                      envois réseau
-  -----------------------------------------------------------------------
+| Élément | Responsabilité |
+|---|---|
+| `BoucleServeur` | Faire avancer les parties à 20 Hz dans son thread |
+| `sur_tick` | Déclencher la préparation d'une notification après un tick |
+| Sérialiseur | Construire un snapshot indépendant des objets du moteur |
+| `loop.call_soon_threadsafe` | Transférer la notification vers la boucle `asyncio` |
+| Gestionnaire réseau | Diffuser les snapshots aux connexions WebSocket |
+| Boucle `asyncio` | Gérer les connexions, réceptions et envois réseau |
 
 Le callback doit rester **court** : il ne doit pas attendre que tous les
 clients aient reçu leur message. Sinon, un client lent pourrait ralentir

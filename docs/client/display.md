@@ -13,30 +13,13 @@ et orchestre la simulation locale.
 
 Les principaux modules sont :
 
-  -----------------------------------------------------------------------
-  Module                              Responsabilité
-  ----------------------------------- -----------------------------------
-  `client/jeu.py`                     Point d'entrée de la partie Pygame
-                                      : initialisation, fenêtre, boucle
-                                      principale, cadence de rendu et
-                                      progression de la simulation
-
-  `client/affichage.py`               Dessin du terrain, des tours, des
-                                      soldats, des portées, des tirs, du
-                                      panneau inférieur et des écrans de
-                                      fin
-
-  `client/controles.py`               Traduction des événements Pygame en
-                                      sélection ou demande de placement
-
-  `client/resolution.py`              Adaptation de la surface logique à
-                                      la fenêtre et conversion des
-                                      coordonnées de souris
-
-  `client/menu.py`                    Menu d'accueil Tkinter :
-                                      présentation des personnages, choix
-                                      de difficulté et lancement du jeu
-  -----------------------------------------------------------------------
+| Module | Responsabilité |
+|---|---|
+| `client/jeu.py` | Point d'entrée de la partie Pygame : initialisation, fenêtre, boucle principale, cadence de rendu et progression de la simulation |
+| `client/affichage.py` | Dessin du terrain, des tours, des soldats, des portées, des tirs, du panneau inférieur et des écrans de fin |
+| `client/controles.py` | Traduction des événements Pygame en sélection ou demande de placement |
+| `client/resolution.py` | Adaptation de la surface logique à la fenêtre et conversion des coordonnées de souris |
+| `client/menu.py` | Menu d'accueil Tkinter : présentation des personnages, choix de difficulté et lancement du jeu |
 
 Le client n'est pas encore découplé du moteur serveur : `jeu.py` et
 `controles.py` importent actuellement `GestionnaireParties`,
@@ -48,11 +31,11 @@ protocole réseau.
 
 Le jeu est dessiné dans un repère logique fixe de **480 × 730 pixels** :
 
-  Zone                  Dimensions   Coordonnées verticales
-  ------------------- ------------ ------------------------
-  Terrain                480 × 600          `y = 0` à `599`
-  Panneau inférieur      480 × 130        `y = 600` à `729`
-  Surface complète       480 × 730          `y = 0` à `729`
+| Zone | Dimensions | Coordonnées verticales |
+|---|---|---|
+| Terrain | 480 × 600 | `y = 0` à `599` |
+| Panneau inférieur | 480 × 130 | `y = 600` à `729` |
+| Surface complète | 480 × 730 | `y = 0` à `729` |
 
 Les dimensions du terrain et du panneau sont définies dans
 `commun/terrain.py` :
@@ -203,24 +186,14 @@ responsable de valider ou de refuser cette demande.
 
 ## 8. Contrôles clavier et souris
 
-  -----------------------------------------------------------------------
-  Entrée                              Action
-  ----------------------------------- -----------------------------------
-  Clic gauche sur une carte           Sélectionner le personnage de cette
-                                      carte
-
-  Touches `1` à `6`                   Sélectionner le personnage
-                                      correspondant
-
-  Clic gauche sur le terrain          Demander le placement du personnage
-                                      sélectionné
-
-  `Espace` après la fin de partie     Recommencer la partie
-
-  `Échap`                             Quitter la partie
-
-  Fermeture de la fenêtre             Quitter la partie
-  -----------------------------------------------------------------------
+| Entrée | Action |
+|---|---|
+| Clic gauche sur une carte | Sélectionner le personnage de cette carte |
+| Touches `1` à `6` | Sélectionner le personnage correspondant |
+| Clic gauche sur le terrain | Demander le placement du personnage sélectionné |
+| `Espace` après la fin de partie | Recommencer la partie |
+| `Échap` | Quitter la partie |
+| Fermeture de la fenêtre | Quitter la partie |
 
 Le contrôleur ne dessine aucun élément et ne fait pas progresser la
 simulation. Il renvoie l'état de continuation, la partie, l'index
@@ -278,11 +251,11 @@ par appels successifs à `gestionnaire.avancer()`.
 Le rendu consulte `partie.issue_pour(camp)` pour déterminer l'issue du
 point de vue du camp affiché. Trois écrans sont prévus :
 
-  Issue      Fonction de dessin      Titre
-  ---------- ----------------------- ----------------
-  Victoire   `dessiner_victoire()`   « VICTOIRE ! »
-  Défaite    `dessiner_defaite()`    « DÉFAITE ! »
-  Égalité    `dessiner_egalite()`    « ÉGALITÉ »
+| Issue | Fonction de dessin | Titre |
+|---|---|---|
+| Victoire | `dessiner_victoire()` | « VICTOIRE ! » |
+| Défaite | `dessiner_defaite()` | « DÉFAITE ! » |
+| Égalité | `dessiner_egalite()` | « ÉGALITÉ » |
 
 Les trois fonctions utilisent la mise en page commune
 `_dessiner_fin_partie()`. Le panneau central indique les commandes

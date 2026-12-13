@@ -286,6 +286,7 @@ Le modèle principal `Theme` regroupera les différentes sections :
 - `GameTheme`, qui regroupe `TerrainGameTheme`, `HudGameTheme`, `ResultatsGameTheme` et `EffetsGameTheme`
 
 Les champs de couleur ont le type `CouleurHex` (conversion RGB via `.rgb`).
+
 - Références de polices, images et sons, validées par `RessourcesTheme`.
 
 ### 5.1. Règles de validation
@@ -293,6 +294,7 @@ Les champs de couleur ont le type `CouleurHex` (conversion RGB via `.rgb`).
 Les règles suivantes devront être appliquées :
 
 **Couleurs**
+
 - Format hexadécimal `#RRGGBB` dans les fichiers TOML.
 - Validation stricte des valeurs, sans conversion implicite.
 - Le type `CouleurHex` conserve la chaîne hexadécimale et expose la propriété `rgb` sous forme de tuple `(rouge, vert, bleu)` d'entiers compris entre 0 et 255.
@@ -300,16 +302,19 @@ Les règles suivantes devront être appliquées :
 - La sérialisation Pydantic conserve le format `#RRGGBB`.
 
 **Effets**
+
 - Valeurs numériques contrôlées.
 - Alpha compris entre 0 et 255.
 
 **Ressources**
+
 - Clés uniques.
 - Chemins relatifs au répertoire `resources/`.
 - Interdiction de sortir du répertoire autorisé.
 - Vérification de l'existence des fichiers.
 
 **Structure**
+
 - Sections obligatoires.
 - Champs inconnus refusés.
 - Valeurs par défaut explicites lorsque cela est pertinent.
@@ -339,6 +344,7 @@ Les données qui définissent l'identité visuelle du thème sont obligatoires. 
 #### Images
 
 Les six personnages sont :
+
 - golem
 - ninja
 - archer
@@ -360,6 +366,7 @@ En revanche, les images de décor et d'interface sont facultatives.
 #### Police
 
 Facultatif.
+
 - Tkinter sait utiliser les polices installées sur le système.
 - Pygame sait utiliser sa police par défaut.
 - Un thème peut vouloir conserver une apparence très simple.
@@ -397,6 +404,7 @@ Si un son est absent, l'application continue sans jouer ce son.
 | Ressource facultative non déclarée	| Aucun avertissement |
 
 Il faut également distinguer deux contrôles :
+
 1. La validation du TOML : structure, types, chemins et clés.
 2. La validation physique : existence et lisibilité des fichiers.
 Une image présente mais illisible doit être considérée comme indisponible, exactement comme une image absente.
@@ -868,6 +876,7 @@ Le serveur ne doit pas dépendre de Pygame, de Tkinter ou des fichiers de thème
 Tous les chemins déclarés dans les thèmes doivent être relatifs au répertoire des ressources.
 
 Il faudra éviter :
+
 - Les chemins absolus.
 - Les chemins sortant du répertoire autorisé.
 - Les dépendances au répertoire courant.

@@ -173,6 +173,7 @@ Le document d'architecture ne précise pas si le mode solo doit obligatoirement 
 Le mode duel organise deux joueurs humains.
 
 Le salon doit permettre :
+
 - à un premier joueur de créer le salon ;
 - à un second joueur de le rejoindre ;
 - d'associer les deux joueurs à des camps ;
@@ -221,6 +222,7 @@ Cette représentation donne les états prévus, mais pas toutes les transitions 
 Le créateur doit être associé à un emplacement de joueur et être reconnu comme participant du salon.
 
 Le document `protocol/decisions.md` ne précise pas :
+
 - si le créateur devient automatiquement prêt ;
 - si le salon est public par défaut ;
 - si un code d'accès est généré systématiquement ;
@@ -239,6 +241,7 @@ La liste ne doit pas exposer les jetons privés des joueurs ou les secrets de re
 `rejoindre_salon()` associe un joueur à une place disponible si le salon accepte encore des participants.
 
 Le gestionnaire doit vérifier au minimum :
+
 - l'existence du salon ;
 - l'état courant du salon ;
 - la disponibilité d'une place compatible avec le mode ;
@@ -252,6 +255,7 @@ Les règles détaillées d'accès (salon public, code d'accès, invitation) sont
 `quitter_salon()` retire le joueur de la composition du salon.
 
 Le comportement dépend du statut :
+
 - avant le lancement, le départ peut libérer une place et modifier l'état de préparation ;
 - après le lancement, quitter le salon ne doit pas être confondu avec l'abandon de la partie.
 
@@ -264,6 +268,7 @@ Les documents ne fixent pas encore la politique de départ du créateur, de diss
 Le protocole place `pret` sur chaque participant (`ParticipantSalon.pret`) : le booléen appartient exclusivement au participant (`protocol/decisions.md` §2). Il reste à décider comment le gestionnaire le stocke (champ du participant ou objet de participation dédié).
 
 Il faut également préciser :
+
 - si un joueur peut retirer son état prêt ;
 - si tous les joueurs humains doivent être prêts ;
 - si l'arrivée ou le départ d'un joueur remet le salon à `attente` ;

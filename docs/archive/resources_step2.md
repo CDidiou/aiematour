@@ -181,13 +181,13 @@ pas être déduit implicitement de l'état global des bibliothèques.
 
 ### 4.2 Règles par contexte
 
-  Catégorie        Contexte Tkinter       Contexte Pygame
-  ---------------- ---------------------- ----------------------------------
-  Images           `tkinter.PhotoImage`   `pygame.Surface`
-  Polices          `tkinter.font.Font`    `pygame.font.Font`
-  Effets sonores   Non pris en charge     `pygame.mixer.Sound`
-  Musique          Non prise en charge    API `pygame.mixer.music`
-  Couleurs         Valeur hexadécimale    Propriété `.rgb` de `CouleurHex`
+| Catégorie | Contexte Tkinter | Contexte Pygame |
+|---|---|---|
+| Images | `tkinter.PhotoImage` | `pygame.Surface` |
+| Polices | `tkinter.font.Font` | `pygame.font.Font` |
+| Effets sonores | Non pris en charge | `pygame.mixer.Sound` |
+| Musique | Non prise en charge | API `pygame.mixer.music` |
+| Couleurs | Valeur hexadécimale | Propriété `.rgb` de `CouleurHex` |
 
 Une demande de son ou de musique depuis un gestionnaire Tkinter doit
 produire une erreur explicite de contexte non pris en charge. Elle ne

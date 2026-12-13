@@ -3,7 +3,7 @@
 - **Statut :** Référence
 - **Domaine :** Documentation
 - **Dernière vérification :** 2026-12-13
-- **Documents associés :** `docs/README.md` (index), `development/docs_migration.md` (migration en cours, supprimé à la fin de D8)
+- **Documents associés :** `docs/README.md` (index), `mkdocs.yml` (navigation)
 
 ## 1. Nommage
 
@@ -56,3 +56,13 @@ Une décision est écrite d'abord dans son document de référence, puis reflét
 ```
 
 Les sections recommandées sont : Objectif, Périmètre, Description, État de l'implémentation, Évolutions prévues. Ce plan s'applique aux documents de référence, pas aux archives ni aux notes de décision.
+
+## 6. Construction du site
+
+`mkdocs.yml` définit la navigation (libellés en anglais). Toute page ajoutée doit figurer dans `nav` et dans `docs/README.md`. Contrôle avant chaque tag de documentation :
+
+```bash
+mkdocs build --strict
+```
+
+Le dossier `site/` est généré et ignoré par git. L'historique de la migration (audit, correspondance ancien/nouveau chemin) reste consultable dans les tags `feat_docs_audit` à `feat_docs_headers`.

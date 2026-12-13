@@ -5,6 +5,7 @@ __pycache__/
 *.pyc
 *.py.bak
 *.md.bak
+*.egg-info/
 .vscode/
 # ruff, just, pytest
 .ruff_cache/

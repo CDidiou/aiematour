@@ -57,6 +57,7 @@ synchronisation et d'erreur.
 
 Tous les messages serveur portent seq, sans exception.
 Y compris :
+
 - welcome.
 - connecte.
 - salons.
@@ -121,29 +122,12 @@ sens de `seq`.
 
 ### 3.2. Identifiants ayant des portées différentes
 
-  -----------------------------------------------------------------------
-  Élément                 Portée                  Attribution / rôle
-  ----------------------- ----------------------- -----------------------
-  `seq`                   Connexion               Attribué par le serveur
-                                                  ; ordonne les messages
-                                                  serveur sur cette
-                                                  connexion.
-
-  `tick`                  Partie                  Repère l'avancement de
-                                                  la simulation ; sa
-                                                  sémantique précise sera
-                                                  spécifiée.
-
-  `action_id`             Action                  Identifie une action
-                                                  initiée par le client ;
-                                                  permet notamment son
-                                                  suivi et sa
-                                                  déduplication.
-
-  `partie_id`             Partie                  Identifie la partie ;
-                                                  attribué par le
-                                                  serveur.
-  -----------------------------------------------------------------------
+| Élément | Portée | Attribution / rôle |
+|---|---|---|
+| `seq` | Connexion | Attribué par le serveur ; ordonne les messages serveur sur cette connexion. |
+| `tick` | Partie | Repère l'avancement de la simulation ; sa sémantique précise sera spécifiée. |
+| `action_id` | Action | Identifie une action initiée par le client ; permet notamment son suivi et sa déduplication. |
+| `partie_id` | Partie | Identifie la partie ; attribué par le serveur. |
 
 Ces identifiants répondent à des besoins différents et ne doivent pas
 être utilisés les uns à la place des autres.
@@ -303,31 +287,17 @@ pour la V1.0. Cette liste est un regroupement de travail ; les noms
 définitifs, les sens client/serveur et les schémas de payload devront
 être arrêtés dans la spécification détaillée.
 
-  -----------------------------------------------------------------------
-  Famille                             Messages envisagés
-  ----------------------------------- -----------------------------------
-  Connexion et négociation            `hello`, `welcome`
-
-  Identification et session           `connexion`, `connecte`
-
-  Gestion des salons                  `lister_salons`, `salons`,
-                                      `creer_salon`, `rejoindre_salon`,
-                                      `quitter_salon`, `salon`
-
-  Préparation et lancement            `pret`, `debut_partie`
-
-  Jeu                                 `action`, `action_result`,
-                                      `snapshot`
-
-  Synchronisation                     `resync_request` (réponse : `snapshot`)
-
-  Événements de partie                `game_event`, `partie_finished`
-
-  Contrôle de connexion               `ping`, `pong`, `error`
-
-  Session et présence                 messages de déconnexion,
-                                      reconnexion et abandon à préciser
-  -----------------------------------------------------------------------
+| Famille | Messages envisagés |
+|---|---|
+| Connexion et négociation | `hello`, `welcome` |
+| Identification et session | `connexion`, `connecte` |
+| Gestion des salons | `lister_salons`, `salons`, `creer_salon`, `rejoindre_salon`, `quitter_salon`, `salon` |
+| Préparation et lancement | `pret`, `debut_partie` |
+| Jeu | `action`, `action_result`, `snapshot` |
+| Synchronisation | `resync_request` (réponse : `snapshot`) |
+| Événements de partie | `game_event`, `partie_finished` |
+| Contrôle de connexion | `ping`, `pong`, `error` |
+| Session et présence | messages de déconnexion, reconnexion et abandon à préciser |
 
 La liste ne vaut pas encore validation définitive de chaque nom de
 message. En particulier, les conventions de langue et la distinction
@@ -349,6 +319,7 @@ Le protocole devra préciser à quel tick une action reçue devient
 comment un client détecte qu'il doit demander une resynchronisation.
 
 La règle :
+
 - Le serveur reçoit une action.
 - Il la valide.
 - Le moteur l'applique au prochain point de traitement disponible.

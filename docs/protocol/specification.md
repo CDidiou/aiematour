@@ -76,12 +76,14 @@ Le champ `action_id` n'est pas un champ de l'enveloppe. Il figure dans le `paylo
 ### 2.3. Sens des échanges
 
 **Client vers serveur :**
+
 - le client fournit `version_protocole`, `type` et `payload` ;
 - il fournit `partie_id` et `tick` lorsque le message le nécessite ;
 - il ne fournit pas le `seq` serveur ;
 - pour une action de jeu, il fournit un `action_id` dans `payload`.
 
 **Serveur vers client :**
+
 - le serveur fournit `version_protocole`, `type`, `payload` et un `seq` ;
 - il fournit `partie_id` et `tick` lorsque le message le nécessite ;
 - le client ne choisit jamais le tick officiel auquel une action est appliquée.
@@ -166,6 +168,7 @@ Plusieurs messages peuvent partager le même `tick`, mais leurs `seq` sont disti
 Un `tick` représente un pas de simulation du jeu. Il est associé à une partie, et non à une connexion.
 
 Avec une simulation à 20 Hz :
+
 - un tick dure 50 ms ;
 - 20 ticks correspondent à une seconde de simulation ;
 - le tick augmente lorsque la simulation de la partie avance.
@@ -179,6 +182,7 @@ Deux parties différentes peuvent être à des ticks différents. Le `tick` ne r
 Chaque action client qui doit être suivie reçoit un identifiant unique `action_id`, placé dans le `payload` du message `action`.
 
 Il permet au serveur :
+
 - de relier une réponse à la demande correspondante ;
 - de reconnaître une retransmission ;
 - d'éviter d'exécuter deux fois une même action en cas de répétition de la demande.
@@ -483,6 +487,7 @@ Une réponse `accepted` confirme l'acceptation par le serveur. `applied_tick` in
 Le client peut effectuer des contrôles préalables pour améliorer l'expérience utilisateur, mais ils ne constituent pas une garantie de sécurité.
 
 Le serveur doit notamment vérifier :
+
 - que le joueur est autorisé à agir dans la partie ;
 - que le joueur appartient au camp concerné ;
 - que l'action est connue et autorisée à ce stade de la partie ;
@@ -502,6 +507,7 @@ Le serveur ne fait jamais confiance à une position, un coût, un résultat ou u
 `snapshot` est le format officiel de transmission d'un état complet de partie.
 
 Il utilise :
+
 - `partie_id` dans l'enveloppe ;
 - `tick` dans l'enveloppe ;
 - `seq` attribué par le serveur dans l'enveloppe ;
@@ -594,6 +600,7 @@ Les snapshots restent la référence pour l'état complet. Un événement ne doi
 `partie_finished` signale la fin de la partie.
 
 Le payload pourra notamment contenir :
+
 - le vainqueur, si applicable ;
 - l'indication d'une égalité ;
 - la raison de fin ;
@@ -606,6 +613,7 @@ Le schéma exact de ces données et les valeurs autorisées restent à spécifie
 ## 10. Erreurs et refus
 
 La V1.0 distingue :
+
 - une erreur de protocole ou de format ;
 - un refus métier d'une demande ;
 - un résultat négatif d'une action.

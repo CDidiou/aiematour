@@ -44,6 +44,7 @@ Ces caractéristiques permettent de différencier les unités et de créer plusi
 Le Golem possède 420 points de vie, ce qui en fait le personnage le plus résistant.
 
 Ses caractéristiques :
+
 - Points de vie élevés.
 - Attaque modérée.
 - Déplacement lent.
@@ -59,6 +60,7 @@ Sa faiblesse face au Mage permet de limiter sa domination grâce aux unités sp�
 Le Ninja possède la meilleure vitesse de déplacement du jeu avec 90 pixels par seconde.
 
 Ses caractéristiques :
+
 - Déplacement très rapide.
 - Attaque élevée.
 - Points de vie faibles.
@@ -74,6 +76,7 @@ En contrepartie, sa faible résistance le rend vulnérable, notamment face au Go
 L'Archer possède la plus grande portée d'attaque avec 130 pixels.
 
 Ses caractéristiques :
+
 - Portée très élevée.
 - Attaque modérée.
 - Points de vie faibles.
@@ -89,6 +92,7 @@ Il est particulièrement efficace contre le Dragon, mais reste vulnérable au Ni
 Le Dragon possède la meilleure attaque de base avec 45 dégâts par coup.
 
 Ses caractéristiques :
+
 - Attaque très élevée.
 - Bonne résistance.
 - Vitesse correcte.
@@ -104,6 +108,7 @@ Sa faiblesse face à l'Archer permet de le contrer à distance.
 Le Pirate possède des caractéristiques relativement équilibrées.
 
 Ses caractéristiques :
+
 - Bonne résistance.
 - Attaque intermédiaire.
 - Vitesse correcte.
@@ -119,6 +124,7 @@ Il est fort contre le Mage et faible contre le Dragon.
 Le Mage possède une attaque élevée et une portée importante de 110 pixels.
 
 Ses caractéristiques :
+
 - Attaque élevée.
 - Portée longue.
 - Résistance faible.
@@ -134,6 +140,7 @@ Sa faiblesse face au Pirate permet de limiter son efficacité.
 Le jeu utilise un système circulaire de contre entre les six personnages.
 
 Chaque personnage possède :
+
 - un adversaire contre lequel il inflige davantage de dégâts ;
 - un adversaire contre lequel il inflige moins de dégâts.
 
@@ -200,6 +207,7 @@ L'énergie commence à 5 points et peut atteindre un maximum de 10 points.
 Elle se régénère à raison de 1 point par seconde.
 
 Le joueur doit donc choisir entre :
+
 - déployer rapidement plusieurs unités peu coûteuses ;
 - économiser son énergie pour placer des personnages plus puissants ;
 - adapter ses dépenses aux unités adverses.

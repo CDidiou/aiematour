@@ -431,6 +431,7 @@ Le passage au VPS ne change ni le moteur, ni le protocole, ni le client Pygame :
 Chaque étape laisse la suite de tests au vert. Le client Pygame actuel (mode local direct) reste utilisable jusqu'à l'étape 5.
 
 Indication pour git dans l'avancement: 
+
 - refactor: séparation client, serveur et commun
 - feat: symétrisation des deux camps
 - feat: simulation à pas fixe de 20 Hz

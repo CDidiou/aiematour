@@ -26,25 +26,10 @@ ligne avancées viendront ensuite.
 
 ## 1. Les deux serveurs et leurs rôles
 
-  -----------------------------------------------------------------------
-  Composant               Rôle principal          Contraintes techniques
-  ----------------------- ----------------------- -----------------------
-  **Serveur de comptes**  Identité des joueurs,   API HTTP/REST et base
-  (authentification,      comptes invités ou      persistante (SQLite
-  profils, statistiques)  enregistrés, profils,   pour commencer,
-                          historique et           PostgreSQL
-                          statistiques.           éventuellement). Pas de
-                          Classement Elo dans une boucle à 20 Hz.
-                          version ultérieure.     
-
-  **Serveur de parties**  Héberge le gestionnaire Transport temps réel,
-                          de parties et la boucle par exemple WebSocket.
-                          de simulation. Valide   État de partie
-                          les actions, gère les   principalement en
-                          salons et les joueurs,  mémoire pour la V1.
-                          puis diffuse les        
-                          snapshots.              
-  -----------------------------------------------------------------------
+| Composant | Rôle principal | Contraintes techniques |
+|---|---|---|
+| **Serveur de comptes** (authentification, profils, statistiques) | Identité des joueurs, comptes invités ou enregistrés, profils, historique et statistiques. Classement Elo dans une version ultérieure. | API HTTP/REST et base persistante (SQLite pour commencer, PostgreSQL éventuellement). Pas de boucle à 20 Hz. |
+| **Serveur de parties** | Héberge le gestionnaire de parties et la boucle de simulation. Valide les actions, gère les salons et les joueurs, puis diffuse les snapshots. | Transport temps réel, par exemple WebSocket. État de partie principalement en mémoire pour la V1. |
 
 Le serveur de parties comporte deux sous-ensembles logiques :
 
@@ -243,20 +228,12 @@ multijoueur.
 
 Lorsqu'il sera développé, une API REST minimale pourra proposer :
 
-  -----------------------------------------------------------------------
-  Route indicative                    Fonction
-  ----------------------------------- -----------------------------------
-  `POST /inscription`                 Créer un compte.
-
-  `POST /connexion`                   Vérifier les identifiants et
-                                      délivrer un jeton de compte.
-
-  `GET /profil`                       Lire le profil du joueur
-                                      authentifié.
-
-  `POST /resultats`                   Enregistrer un résultat transmis
-                                      par un serveur de parties autorisé.
-  -----------------------------------------------------------------------
+| Route indicative | Fonction |
+|---|---|
+| `POST /inscription` | Créer un compte. |
+| `POST /connexion` | Vérifier les identifiants et délivrer un jeton de compte. |
+| `GET /profil` | Lire le profil du joueur authentifié. |
+| `POST /resultats` | Enregistrer un résultat transmis par un serveur de parties autorisé. |
 
 La base SQLite est suffisante pour commencer sur un petit réseau local.
 PostgreSQL pourra être envisagé si les besoins de déploiement ou de

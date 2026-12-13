@@ -163,36 +163,14 @@ le cycle de vie normal de la session : il passe par
 Ce paquet regroupe les éléments utilisés par plusieurs couches. Il ne
 dépend pas de Pygame.
 
-  -----------------------------------------------------------------------
-  Module                              Responsabilité
-  ----------------------------------- -----------------------------------
-  `camp.py`                           Définit `Camp.A` et `Camp.B`, ainsi
-                                      que la propriété `adverse`. Les
-                                      camps sont symétriques ; le rôle
-                                      humain ou IA n'est pas porté par
-                                      l'énumération.
-
-  `personnages.py`                    Définit le modèle `Personnage` et
-                                      les données des personnages.
-
-  `terrain.py`                        Définit les dimensions logiques du
-                                      terrain, les zones de pose, les
-                                      positions des tours et les
-                                      conversions de position depuis le
-                                      fond du camp.
-
-  `temps.py`                          Définit le pas fixe, les limites de
-                                      rattrapage et `AccumulateurDePas`.
-
-  `messages.py`                       Définit les modèles Pydantic
-                                      stricts des enveloppes et des
-                                      messages du protocole V1.0, dans
-                                      les deux sens.
-
-  `protocole.py`                      Définit les constantes, le codec
-                                      JSON, les contrôles d'enveloppe et
-                                      la limite de taille des messages.
-  -----------------------------------------------------------------------
+| Module | Responsabilité |
+|---|---|
+| `camp.py` | Définit `Camp.A` et `Camp.B`, ainsi que la propriété `adverse`. Les camps sont symétriques ; le rôle humain ou IA n'est pas porté par l'énumération. |
+| `personnages.py` | Définit le modèle `Personnage` et les données des personnages. |
+| `terrain.py` | Définit les dimensions logiques du terrain, les zones de pose, les positions des tours et les conversions de position depuis le fond du camp. |
+| `temps.py` | Définit le pas fixe, les limites de rattrapage et `AccumulateurDePas`. |
+| `messages.py` | Définit les modèles Pydantic stricts des enveloppes et des messages du protocole V1.0, dans les deux sens. |
+| `protocole.py` | Définit les constantes, le codec JSON, les contrôles d'enveloppe et la limite de taille des messages. |
 
 #### Terrain et camps
 
@@ -491,48 +469,24 @@ Les sources établissent les invariants suivants :
 
 ## 6. État de l'architecture dans les sources fournies
 
-  -----------------------------------------------------------------------
-  Élément                             État constaté dans les sources
-  ----------------------------------- -----------------------------------
-  Menu Tkinter                        Présent
-
-  Client graphique Pygame             Présent
-
-  Rendu séparé des contrôles          Présent
-
-  Gestionnaire de résolution          Présent
-
-  Moteur indépendant de Pygame        Présent
-
-  Camps symétriques                   Présent
-
-  IA proposée comme contrôleur        Présent
-  d'actions                           
-
-  Simulation fixe à 20 Hz             Présente
-
-  Gestion de plusieurs sessions en    Présente
-  mémoire                             
-
-  File d'actions et idempotence des   Présentes dans le gestionnaire
-  placements                          
-
-  Codec JSON et modèles de messages   Présents
-  V1.0                                
-
-  Sérialisation des snapshots et      Présente
-  resynchronisation                   
-
-  Registre de connexions et séquence  Présent
-  sortante par connexion              
-
-  Boucle de simulation hébergée       Présente
-
-  Serveur WebSocket opérationnel      Non implémenté dans `server/cli.py`
-
-  Configuration réseau autre que      Non disponible dans les modèles
-  local                               fournis
-  -----------------------------------------------------------------------
+| Élément | État constaté dans les sources |
+|---|---|
+| Menu Tkinter | Présent |
+| Client graphique Pygame | Présent |
+| Rendu séparé des contrôles | Présent |
+| Gestionnaire de résolution | Présent |
+| Moteur indépendant de Pygame | Présent |
+| Camps symétriques | Présent |
+| IA proposée comme contrôleur d'actions | Présent |
+| Simulation fixe à 20 Hz | Présente |
+| Gestion de plusieurs sessions en mémoire | Présente |
+| File d'actions et idempotence des placements | Présentes dans le gestionnaire |
+| Codec JSON et modèles de messages V1.0 | Présents |
+| Sérialisation des snapshots et resynchronisation | Présente |
+| Registre de connexions et séquence sortante par connexion | Présent |
+| Boucle de simulation hébergée | Présente |
+| Serveur WebSocket opérationnel | Non implémenté dans `server/cli.py` |
+| Configuration réseau autre que local | Non disponible dans les modèles fournis |
 
 ## 7. Limites du périmètre et évolutions
 

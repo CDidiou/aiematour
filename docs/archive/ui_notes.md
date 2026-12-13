@@ -3,6 +3,7 @@
 ## 1. Structure recommandée pour `classic.toml`
 
 On peut séparer:
+
 - section générale (partagée):  general, police, image, sons
 - section dédiée: menu, game, game.terrain, game.hud, game.effets, game.resultats
 
@@ -98,6 +99,7 @@ def _palette_menu(theme) -> dict:
 ```
 
 Les menus dérivés peuvent être:
+
 -  Rendu classique arcade
 fond = "#5AA050", surface = "#282837", accent = "#C846D2", primaire = "#DC3C3C", secondaire = "#326EE6", texte = "#FFFFFF"
 

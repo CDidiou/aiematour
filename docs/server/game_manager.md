@@ -482,6 +482,7 @@ Cette règle évite les cycles d'attente entre threads.
 Chaque session possède son verrou. Une opération bloquée sur la partie A ne doit pas empêcher l'avancement de la partie B.
 
 Les tests vérifient également que :
+
 - l'avancement attend la fin d'une opération déjà engagée sur la même session ;
 - les poses et les ticks concurrents préservent la cohérence de l'énergie ;
 - plusieurs requêtes concurrentes avec le même `client_action_id` ne créent qu'un seul personnage.
