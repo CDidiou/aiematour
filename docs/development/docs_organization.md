@@ -30,9 +30,9 @@ Chaque sujet a **un seul document de référence**. Les autres documents qui en 
 | Horloge et ticks | `server/simulation_loop.md` | `protocol/websocket_asyncio.md` (modèle de threads : conclusion retenue en tête, à confirmer à l'étape 3) |
 | Cible serveur et trajectoire | `evolution/server_evolution.md` | `evolution/android_deployment.md` (prototype et stratégie de portage), `evolution/deployment.md` (serveur dédié, empaquetage Windows) |
 | Stratégie de tests | `tests/strategy.md` | `tests/engine_tests.md` (commandes et état de référence) |
-| Client et ressources | `client/display.md` | `resources/architecture.md`, `resources/resource_suivi.md` |
+| Client et ressources | `client/display.md` | `resources/architecture.md` (conception) ; suivi de l'avancement dans `development/status.md` §4 |
 
-Documents historiques, à ne pas utiliser comme référence : `archive/resources_step2.md`, `archive/tkinter.md`, `archive/client_server_v1.md`, `client/note_ui.md`.
+Documents historiques, à ne pas utiliser comme référence : `archive/resources_step2.md`, `archive/tkinter.md`, `archive/client_server_v1.md`, `archive/ui_notes.md`.
 
 ## 3. Numérotation des étapes
 

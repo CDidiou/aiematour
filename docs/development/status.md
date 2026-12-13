@@ -9,6 +9,8 @@
 
 Quinze sujets de protocole devaient être tranchés avant de considérer le contrat réseau comme figé. Beaucoup l'ont été depuis dans `protocol/decisions.md` ; la liste d'origine (`archive/protocol_decisions_v1.0.md` §9) n'en tient pas compte. Le tableau ci-dessous donne l'état.
 
+Ce document suit aussi, en §4, le chantier ressources et thèmes du client.
+
 Légende : **Décidé** = règle écrite dans un document de référence ; **Partiel** = une partie est décidée, le reste est nommé ; **Ouvert** = rien d'arrêté. « Code à aligner » signale une décision documentée dont `messages.py` ou `protocole.py` ne reflète pas encore le contenu.
 
 ## 2. État des sujets
@@ -33,6 +35,20 @@ Légende : **Décidé** = règle écrite dans un document de référence ; **Par
 
 ## 3. Bilan
 
-6 sujets décidés, 5 partiels, 4 ouverts. Le travail restant se concentre sur les points 6, 10 et 13 (étape 2) et sur les arbitrages 2, 3, 5, 11, 14 et 15.
+6 sujets décidés, 6 partiels, 3 ouverts. Le travail restant se concentre sur les points 6, 10 et 13 (étape 2) et sur les arbitrages 2, 3, 5, 11, 14 et 15.
 
 Ces décisions doivent être reportées dans les documents de référence du protocole et accompagnées de tests (règle de mise à jour : `development/docs_organization.md`).
+
+## 4. Ressources et thèmes du client
+
+Conception : `resources/architecture.md`. Ce tableau remplace l'ancien suivi des ressources (étapes 1 à 6, dernier test daté du 08/12/2026) ; l'état ci-dessous a été relevé dans le code, pas repris des anciennes cases.
+
+| Étape d'origine | État | Constat dans le code | Reste à faire |
+|---|---|---|---|
+| 1. Socle des thèmes | Fait | `theme.py`, `chargeur_theme.py`, tests dans `tests/resources/` (chemins, liens symboliques, six images obligatoires) | Exécuter Ruff sur le paquet ; évaluer la course entre validation et ouverture d'un fichier (faible priorité) |
+| 2. Gestionnaire central | Implémenté, test manquant | `GestionnaireRessources` (`image`, `police`, `son`, `precharger`, `fermer`), `ChargeurRessources`, adaptateurs Pygame et Tkinter | **Aucun test du gestionnaire** dans `tests/resources/` (le chargeur est testé) : écrire `test_gestionnaire.py` (caches, préchargement, fermeture idempotente, refus après fermeture) |
+| 3. Intégration du menu Tkinter | Partielle | `client/menu/menu.py` construit le gestionnaire et dérive sa palette du thème (`_palette_menu`) | Vérifier les styles encore codés en dur. Le menu sera remplacé par un menu Pygame à l'étape 6 de la roadmap |
+| 4. Intégration du jeu Pygame | Partielle | `client/jeu.py` crée le gestionnaire ; `client/affichage.py` lit le thème mais garde des couleurs de repli (`defaut=`) | Retirer ou justifier les couleurs de repli ; intégrer les sons du jeu |
+| 5. Thèmes multiples | Non commencé | Un seul thème (`resources/themes/classic.toml`) ; sélection par `display.theme` | Deuxième thème (idées de palettes : `archive/ui_notes.md`), test de changement au redémarrage |
+| 6. Packaging | Non vérifié | Aiguillage `--aiematour-jeu` dans `client/__main__.py` pour l'exécutable | Inclusion de `resources/`, chemins sous PyInstaller, lancement depuis un autre répertoire (`evolution/deployment.md`) |
+| (hors étapes) | À faire | `client/resolution.py` : résolution logique du terrain | Revoir le nom des constantes (taille physique ou logique) |

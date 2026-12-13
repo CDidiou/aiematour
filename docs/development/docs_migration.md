@@ -62,7 +62,7 @@ La colonne **Sûr** vaut `oui` quand la décision découle de ce qu'on a lu, et 
 | 3 | `architecture/architecture_moteur.md` | 406 | Garder (renommer) | `architecture/engine.md` | D2 | oui |
 | 4 | `architecture/cheat_mode.md` | 35 | Fusionner (avec `todo.md` §2.9 et `evolution_serveurs.md` §10) | `architecture/cheat_mode.md` | D3 (fait) | oui |
 | 5 | `client/affichage_jeu.md` | 363 | Garder (renommer) | `client/display.md` | D2 | oui |
-| 6 | `client/note_ui.md` | 140 | Archiver, après vérification que `resource_architecture.md` couvre la structure de `classic.toml` | `archive/ui_notes.md` | D6 | à lire |
+| 6 | `client/note_ui.md` | 140 | Archiver, après vérification que `resource_architecture.md` couvre la structure de `classic.toml` | `archive/ui_notes.md` | D6 (fait) | oui |
 | 7 | `client/tkinter.md` | 72 | Archiver (note générique `tk` / `ttk`, historique selon `todo.md` §7) | `archive/tkinter.md` | D2 | oui |
 | 8 | `evolutions/deploiement_android.md` | 109 | Garder (renommer) | `evolution/android_deployment.md` | D2 | oui |
 | 9 | `evolutions/evolution_serveurs.md` | 639 | Réduire (retirer ce que reprennent `todo.md` et la v2.0 : §3, 8, 9, 10, 11) | `evolution/server_evolution.md` | D4 (fait) | oui |
@@ -75,9 +75,9 @@ La colonne **Sûr** vaut `oui` quand la décision découle de ce qu'on a lu, et 
 | 16 | `protocole/protocole_communication.md` | 890 | Réduire (doublons avec le n° 17) | `protocol/specification.md` | D5 (fait) | oui |
 | 17 | `protocole/protocole_reseau.md` | 947 | Réduire (garde modèles, codec, état d'implémentation) | `protocol/implementation.md` | D5 (fait) | oui |
 | 18 | `protocole/threads_asyncio_websocket.md` | 303 | Garder (renommer, rédiger la conclusion annoncée) | `protocol/websocket_asyncio.md` | D5 (fait) | oui |
-| 19 | `resources/resource_architecture.md` | 1601 | Réduire | `resources/architecture.md` | D6 | à lire |
-| 20 | `resources/resource_suivi.md` | 199 | Archiver si toutes les étapes sont faites, sinon fusionner dans `development/status.md` | `archive/` ou `development/status.md` | D6 | à lire |
-| 21 | `resources/etape2.md` | 783 | Archiver (spécification d'une étape réalisée) | `archive/resources_step2.md` | D6 | oui |
+| 19 | `resources/resource_architecture.md` | 1601 | Réduire | `resources/architecture.md` | D6 (fait) | oui |
+| 20 | `resources/resource_suivi.md` | 199 | Archiver si toutes les étapes sont faites, sinon fusionner dans `development/status.md` | `archive/` ou `development/status.md` | D6 (fait) | oui |
+| 21 | `resources/etape2.md` | 783 | Archiver (spécification d'une étape réalisée) | `archive/resources_step2.md` | D6 (fait) | oui |
 | 22 | `serveur/architecture_serveur.md` | 556 | Garder (reçoit le contenu propre de `mise_en_place_serveur.md`) | `server/architecture.md` | D4 (fait) | oui |
 | 23 | `serveur/boucle_simulation.md` | 336 | Garder (renommer) | `server/simulation_loop.md` | D2 | oui |
 | 24 | `serveur/decisions_server_v2.0.md` | 609 | Garder (déplacer). Retirer §11 « ordre d'implémentation » (numérotation 4.0 à 4.6 périmée) et §9 (suivi) | `protocol/decisions.md` | D4 (fait) | oui |

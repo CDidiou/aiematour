@@ -1,3 +1,5 @@
+> **Document historique (D6, 2026-12-13).** Notes de conception de la structure de `classic.toml` et de la dérivation des couleurs du menu. Leur contenu est appliqué : structure du thème dans `resources/architecture.md` §4, dérivation dans `client/menu/menu.py` (`_ajuster_luminosite`, `_palette_menu`). Conservé pour les exemples de palettes (médiéval, néon), utiles pour un futur deuxième thème (`development/status.md` §4).
+
 ## 1. Structure recommandée pour `classic.toml`
 
 On peut séparer:

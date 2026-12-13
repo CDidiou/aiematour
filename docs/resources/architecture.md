@@ -2,12 +2,12 @@
 
 **Document de conception technique**
 
-> Le suivi de l’avancement et la feuille de route opérationnelle sont maintenus dans [`resource_suivi.md`](resource_suivi.md).
+> Le suivi de l'avancement est dans `development/status.md` §4.
 
-- Projet : AieMaTour
-- Domaine : Architecture client / Gestion des ressources
-- Statut : Référence de conception
-- Approche : Évolution progressive de l'existant
+- **Statut :** Référence de conception (gestionnaire central et thèmes implémentés ; intégration complète du menu et du jeu en cours)
+- **Domaine :** Client / ressources
+- **Dernière vérification :** 2026-12-13
+- **Documents associés :** `development/status.md` §4, `client/display.md`, `archive/resources_step2.md` (spécification de l'étape 2), `archive/ui_notes.md`
 
 ---
 
@@ -156,44 +156,33 @@ resources/
 
 Cette organisation est conservée.
 
-### 3.2. Organisation cible du code
-
-Un nouveau package sera introduit :
+### 3.2. Organisation du code
 
 ```text
 src/aiematour/
-│
 ├── resources/
-│   ├── __init__.py
 │   ├── theme.py
 │   ├── chargeur_theme.py
 │   ├── chargeur.py
-│   └── gestionnaire.py
-│
-├── config/
-│   ├── app_config.py
-│   └── config_models.py
-│
-├── client/
-│   ├── affichage.py
-│   ├── controles.py
-│   ├── jeu.py
-│   ├── menu.py
-│   └── resolution.py
-│
+│   ├── gestionnaire.py
+│   ├── exceptions.py
+│   └── adaptateurs/        # protocole.py, pygame.py, tkinter.py, audio_*.py
+├── config/                 # app_config.py, config_models.py
+├── client/                 # affichage.py, controles.py, jeu.py, resolution.py, menu/
 ├── commun/
-│
 └── server/
 ```
-
-Les nouveaux modules auront les responsabilités suivantes :
 
 | Module | Responsabilité |
 |---|---|
 | `theme.py` | Modèles de données et validation des thèmes |
-| `chargeur_theme.py` | Lecture TOML, validation et résolution des références |
-| `chargeur.py` | Chargement physique des images, polices et sons |
-| `gestionnaire.py` | Centralisation et mise à disposition des ressources |
+| `chargeur_theme.py` | Lecture TOML, validation et résolution sécurisée des chemins (`verifier_chemin_ressource()`) |
+| `chargeur.py` | Chargement physique des images, polices et sons, replis ; ne gère aucun cache |
+| `gestionnaire.py` | Point d'accès unique, caches, préchargement, fermeture |
+| `adaptateurs/` | `AdaptateurGraphique` et `AdaptateurAudio` (contrats), implémentations Pygame et Tkinter, injectées dans le gestionnaire |
+| `client/affichage.py` | Utilisation des ressources pour dessiner (aucune logique de chargement) |
+
+Le gestionnaire ne contient aucune logique graphique : les conversions propres à chaque interface restent dans les adaptateurs et les composants d'interface.
 
 ## 4. Structure d'un thème
 
@@ -444,121 +433,15 @@ Les erreurs de structure ou de validation devront être remontées clairement.
 
 Les ressources facultatives manquantes pourront initialement produire des avertissements. L'absence d'une des six images de personnages obligatoires bloque le chargement.
 
-### 6.2. Tests des noms et de la localisation des thèmes
+### 6.2. Noms de thèmes et localisation
 
-Les noms de thèmes doivent respecter une convention stricte :
+Les noms de thèmes respectent une convention stricte : caractères ASCII alphanumériques, tirets et underscores, sans espace, sans séparateur de chemin, sans extension.
 
-- Caractères ASCII alphanumériques.
-- Tirets et underscores autorisés.
-- Aucun espace.
-- Aucun séparateur de chemin.
-- Aucune extension de fichier dans le nom.
+Le fichier TOML du thème est situé physiquement dans `resources/themes`, sans possibilité de sortir de cette racine par un lien symbolique ; `resources/themes` n'est pas lui-même un lien symbolique.
 
-Les tests devront vérifier les noms valides, les noms vides, les caractères interdits et les tentatives de traversée de répertoires.
+Pour les ressources, les liens symboliques internes à `resources/` sont autorisés si leur cible résolue reste dans cette racine ; tout lien dont la cible sort de `resources/` est refusé. Les chemins sont contrôlés avant normalisation : segments vides, `.` et `..`, chemins absolus, séparateurs Windows, deux-points et caractères NUL sont interdits.
 
-Le fichier TOML du thème devra également être situé physiquement dans le répertoire `resources/themes`, sans possibilité de sortir de cette racine par un lien symbolique. Le répertoire `resources/themes` lui-même ne doit pas être un lien symbolique.
-
-Pour les ressources, les liens symboliques internes à `resources/` sont autorisés si leur cible résolue reste dans cette racine. Tout lien symbolique dont la cible sort de `resources/` est refusé. Les chemins sont contrôlés avant normalisation : les segments vides, `.` et `..`, les chemins absolus, les séparateurs Windows, les deux-points et les caractères NUL sont interdits.
-
-### 6.3. Tests de lecture TOML
-
-Les tests devront couvrir :
-
-- Un fichier TOML valide.
-- Un fichier vide.
-- Un fichier syntaxiquement incorrect.
-- Des clés déclarées plusieurs fois.
-- Des sections déclarées plusieurs fois.
-- Des chaînes mal formées.
-- Un fichier inaccessible.
-- Un encodage invalide.
-
-Les erreurs de syntaxe TOML devront être distinguées des erreurs de validation Pydantic.
-
-### 6.4. Tests de validation du modèle
-
-Les tests devront vérifier :
-
-- L'absence de chacune des sections obligatoires.
-- L'absence de champs obligatoires.
-- La présence de champs inconnus.
-- Les valeurs incorrectes des couleurs.
-- Les valeurs numériques hors limites.
-- Les types de données incorrects.
-- Les sections facultatives absentes ou vides.
-
-Les erreurs de validation devront être remontées explicitement.
-
-### 6.5. Tests des ressources
-
-Les tests devront vérifier :
-
-- La présence des six images obligatoires des personnages.
-- L'absence d'une image obligatoire.
-- L'absence d'images facultatives.
-- L'absence de polices personnalisées.
-- L'absence de sons.
-- Les sections de ressources absentes ou vides.
-
-Une ressource obligatoire absente entraînera une erreur bloquante.
-
-Une ressource facultative absente produira un avertissement sans empêcher le chargement du thème.
-
-### 6.6. Tests de sécurité des chemins
-
-Les tests devront couvrir :
-
-- Les chemins relatifs valides.
-- Les chemins absolus.
-- Les chemins contenant `..`.
-- Les chemins contenant `.`.
-- Les séparateurs Windows et Unix.
-- Les chemins contenant un caractère deux-points.
-- Les clés de ressources invalides.
-- Les liens symboliques pointant hors du répertoire autorisé (fichier et répertoire).
-- Les liens symboliques internes dont la cible reste dans le répertoire autorisé.
-- Les chemins intermédiaires contenant des liens symboliques.
-- Un répertoire `resources/themes` remplacé par un lien symbolique.
-- Un fichier TOML lié vers un fichier extérieur à `resources/themes`, même si sa cible reste dans `resources/`.
-
-Aucune ressource située en dehors du répertoire racine autorisé ne devra être acceptée.
-
-### 6.7. Tests d'existence des fichiers
-
-Les tests devront distinguer :
-
-- Les fichiers présents.
-- Les fichiers absents.
-- Les chemins correspondant à des répertoires.
-- Les fichiers vides.
-
-La vérification du chargeur de thème porte sur la présence physique des fichiers.
-
-La vérification de leur contenu et de leur lisibilité sera réalisée ultérieurement par le chargeur physique des ressources.
-
-### 6.8. Tests de journalisation
-
-Les avertissements devront être vérifiés pour les ressources facultatives absentes.
-
-Les messages devront identifier la catégorie, le nom logique et le chemin de la ressource concernée.
-
-Une ressource facultative non déclarée ne devra produire aucun avertissement.
-
-Les erreurs concernant les ressources obligatoires devront être distinguées des simples avertissements.
-
-### 6.9. Organisation et isolation des tests
-
-Les tests devront être indépendants du thème réel et ne jamais modifier `classic.toml`.
-
-L'utilisation de fixtures temporaires (`tmp_path`) est recommandée pour créer les fichiers TOML et les arborescences nécessaires aux scénarios de test.
-
-Les tests seront organisés en trois groupes :
-
-- `test_theme.py` : validation des modèles Pydantic.
-- `test_chemins_ressources.py` : validation et sécurité des chemins.
-- `test_chargeur_theme.py` : lecture TOML, chargement, existence des fichiers et journalisation.
-
-Les tests du chargement physique des images, polices et sons seront réalisés dans le cadre de l'étape 2.
+Les tests de ces règles sont décrits au §10.
 
 ## 7. Gestionnaire central des ressources
 
@@ -568,27 +451,9 @@ Il devra exposer une interface simple et homogène, tout en masquant les mécani
 
 Le principe retenu est celui du **chargement différé (lazy loading)** : une ressource physique n'est chargée que lorsqu'elle est effectivement demandée.
 
-### 7.1. Interface cible
+### 7.1. Interface
 
-Exemple d'utilisation :
-
-```python
-ressources.theme.game.terrain.terrain
-
-ressources.theme.game.terrain.camp_a
-
-ressources.images["archer"]
-
-ressources.polices["normale"]
-
-ressources.sons["clic"]
-```
-
-Les propriétés `images`, `polices` et `sons` devront proposer une interface de type dictionnaire.
-
-L'accès à une ressource déclenchera automatiquement son chargement si elle n'est pas encore présente dans le cache.
-
-L'appelant ne devra pas avoir à gérer directement les chemins physiques ni les mécanismes de cache.
+L'interface publique est celle du §2.2 : `image(nom)`, `police(nom, taille)`, `son(nom)`, `precharger(categorie, noms)` et `fermer()`. Les données du thème (couleurs, effets) s'obtiennent par `ressources.theme`, par exemple `ressources.theme.game.terrain.terrain`. L'appelant ne gère ni chemins physiques ni caches.
 
 ### 7.2. Chargement différé
 
@@ -651,7 +516,7 @@ Le gestionnaire devra néanmoins proposer une méthode de préchargement permett
 Exemple :
 
 ```python
-ressources.precharger(images=["golem", "archer", "dragon"])
+ressources.precharger("images", ["golem", "archer", "dragon"])
 ```
 
 Cette fonctionnalité sera notamment utilisée pour :
@@ -709,8 +574,8 @@ Aucun objet graphique ne devra être partagé entre les processus Tkinter et Pyg
 
 Le gestionnaire devra proposer deux mécanismes :
 
-- `vider_cache(categorie)` : libération du contenu d'un cache donné.
-- `fermer()` : fermeture du gestionnaire et libération de l'ensemble des caches.
+- `fermer()` : fermeture du gestionnaire et libération de l'ensemble des caches (seul mécanisme implémenté) ;
+- `vider_cache(categorie)` : libération du contenu d'un cache donné (envisagé, non implémenté).
 
 La fermeture devra être idempotente et ne pas provoquer d'erreur si elle est appelée plusieurs fois.
 
@@ -968,522 +833,28 @@ Les tests devront vérifier :
 La libération des objets encore référencés par le code appelant ne devra pas être considérée comme une défaillance du gestionnaire.
 
 ---
-## Gestionnaire central des ressources — Contrat architectural
 
-### GestionnaireRessources
+## 10. Tests
 
-Le module `gestionnaire.py` constitue le point d'accès public unique aux ressources d'un thème.
+Deux propriétés doivent être garanties : un thème accepté respecte intégralement le modèle de données, et le chargement ne permet jamais d'accéder à un fichier hors du répertoire de ressources autorisé. Les tests utilisent `pytest` et des répertoires temporaires (`tmp_path`), avec des jeux de données minimaux et une fixture de thème TOML valide modifiable par scénario.
 
-Il est responsable :
-- du chargement du thème ;
-- de l'injection des adaptateurs graphiques et audio ;
-- de la mise en cache des images, polices et sons ;
-- du chargement différé des ressources ;
-- du préchargement explicite ;
-- de la gestion des ressources facultatives et de leurs remplacements ;
-- du cycle de vie et de la fermeture des ressources.
-
-Son API publique comprend :
-- `image(nom)` ;
-- `police(nom, taille)` ;
-- `son(nom)` ;
-- `precharger(categorie, noms)` ;
-- `fermer()`.
-
-Les caches sont privés et propres à chaque instance.
-
-Les clés de cache sont :
-- images : nom logique ;
-- polices : nom logique et taille ;
-- sons : nom logique.
-
-### ChargeurRessources
-
-Le module `chargeur.py` assure la résolution et le chargement physique des ressources.
-
-Il reçoit :
-- le dossier racine des ressources ;
-- le modèle `Theme` déjà validé ;
-- l'adaptateur graphique ;
-- l'adaptateur audio.
-
-Il est responsable :
-- de la recherche des références logiques dans le thème ;
-- de la résolution sécurisée des chemins ;
-- de la vérification physique des fichiers ;
-- du chargement et du décodage des ressources ;
-- de la détection des fichiers illisibles ;
-- de l'application des règles de remplacement.
-
-Il utilise obligatoirement `verifier_chemin_ressource()` de `chargeur_theme.py`.
-
-Il ne gère aucun cache et ne recharge jamais le thème.
-
-### Adaptateurs
-
-Les adaptateurs sont injectés dans le gestionnaire.
-
-Deux contrats indépendants sont définis :
-- `AdaptateurGraphique` : chargement des images, polices et ressources de remplacement ;
-- `AdaptateurAudio` : chargement, arrêt et fermeture des sons.
-
-L'adaptateur graphique est spécifique au moteur utilisé (Tkinter ou Pygame).
-
-L'audio du client Tkinter repose sur un moteur indépendant de Tkinter.
-
-Les adaptateurs fournissent les objets de remplacement compatibles avec leur environnement.
-
-### Ressources facultatives
-
-Les règles sont les suivantes :
-- image obligatoire absente ou illisible : erreur bloquante ;
-- image facultative absente ou illisible : avertissement et image de remplacement ;
-- police absente ou illisible : avertissement et police système ;
-- son absent ou illisible : avertissement et absence de lecture ;
-- ressource facultative non déclarée : aucun avertissement.
-
-### Cycle de vie
-
-Le gestionnaire possède les adaptateurs qu'il reçoit.
-
-La fermeture :
-- arrête les sons ;
-- ferme l'adaptateur audio ;
-- ferme l'adaptateur graphique ;
-- vide les caches ;
-- interdit toute nouvelle demande.
-
-La fermeture est idempotente et chaque opération de nettoyage est indépendante.
-
-### Préchargement
-
-La méthode publique `precharger(categorie, noms)` permet de charger explicitement des ressources dans les caches.
-
-Les catégories autorisées sont `images`, `polices` et `sons`.
-
-Les ressources déjà chargées ne sont pas rechargées.
----
-
-
-# 10. Tests de conformité et de sécurité des thèmes
-
-Les tests des chapitres 5 et 6 doivent garantir deux propriétés :
-
-- Un thème accepté respecte intégralement le modèle de données défini.
-- Le chargement d'un thème ne permet pas d'accéder à des fichiers situés en dehors du répertoire de ressources autorisé.
-
-Les tests seront réalisés avec `pytest`. Ils devront utiliser des répertoires temporaires (`tmp_path`) afin d'être indépendants des ressources réellement installées dans le projet.
-
-## 10.1. Organisation des tests
-
-Les tests seront répartis dans trois fichiers :
-
-```text
-tests/
-└── resources/
-    ├── test_theme.py
-    ├── test_chemins_ressources.py
-    └── test_chargeur_theme.py
-```
-
-| Fichier | Responsabilité |
+| Fichier (`tests/resources/`) | Responsabilité |
 |---|---|
-| `test_theme.py` | Validation des modèles Pydantic et des données TOML |
-| `test_chemins_ressources.py` | Sécurité et résolution des chemins |
-| `test_chargeur_theme.py` | Comportement global du chargement d'un thème |
-
-Les tests devront privilégier des jeux de données minimaux et explicites. Une fixture pourra fournir un thème TOML valide, modifiable individuellement pour chaque scénario.
-
-## 10.2. Tests de conformité des données
-
-### 10.2.1. Validation d'un thème valide
-
-Vérifier qu'un thème complet et conforme est accepté.
-
-Cas à couvrir :
-
-- Toutes les sections obligatoires sont présentes.
-- Tous les champs obligatoires sont renseignés.
-- Les couleurs respectent le format `#RRGGBB`.
-- Les valeurs alpha sont comprises entre 0 et 255.
-- Les références de ressources ont des chemins relatifs valides.
-- Les six images de personnages obligatoires sont déclarées.
-- Les sections facultatives peuvent être absentes.
-
-Résultat attendu : le thème est chargé et un objet `Theme` valide est retourné.
-
-### 10.2.2. Validation des sections obligatoires
-
-Tester séparément l'absence de chacune des sections suivantes :
-
-- `[nom]`
-- `[general]`
-- `[menu]`
-- `[game]`
-- `[game.terrain]`
-- `[game.hud]`
-- `[game.resultats]`
-- `[game.effets]`
-
-Pour chaque cas, partir d'un thème valide et supprimer une seule section.
-
-Résultat attendu : la validation échoue et identifie clairement la section manquante.
-
-### 10.2.3. Validation des champs obligatoires
-
-Pour chaque section obligatoire, supprimer individuellement chacun de ses champs obligatoires.
-
-Résultat attendu : Pydantic refuse le thème et fournit une erreur permettant d'identifier le champ absent.
-
-### 10.2.4. Validation des couleurs
-
-Tester les valeurs suivantes :
-
-| Valeur | Résultat attendu |
-|---|---|
-| `#FFFFFF` | Acceptée |
-| `#000000` | Acceptée |
-| `#5AA050` | Acceptée |
-| `#FFF` | Refusée |
-| `FFFFFF` | Refusée |
-| `#GGGGGG` | Refusée |
-| `#12345` | Refusée |
-| `#1234567` | Refusée |
-| `123456` | Refusée |
-| Valeur numérique | Refusée |
-
-La validation doit être stricte : aucune conversion implicite ne doit rendre acceptable une valeur incorrecte.
-
-Tester également la conversion d'une couleur valide en tuple RGB.
-
-Par exemple :
-
-```python
-assert couleur.rgb == (255, 255, 255)
-```
-
-### 10.2.5. Validation des effets
-
-Pour chaque paramètre alpha, tester :
-
-| Valeur | Résultat attendu |
-|---|---|
-| `0` | Acceptée |
-| `1` | Acceptée |
-| `128` | Acceptée |
-| `255` | Acceptée |
-| `-1` | Refusée |
-| `256` | Refusée |
-| `1.5` | Refusée |
-| `"128"` | Refusée |
-| `true` / `false` | Refusées |
-
-Les valeurs doivent être des entiers compris entre 0 et 255 inclus.
-
-### 10.2.6. Validation des ressources obligatoires
-
-Les six images de personnages sont obligatoires :
-
-- `golem`
-- `ninja`
-- `archer`
-- `dragon`
-- `pirate`
-- `mage`
-
-Pour chaque personnage, supprimer sa déclaration du TOML.
-
-Résultat attendu : le thème est refusé et le message d'erreur identifie la ressource manquante.
-
-Tester également les cas suivants :
-
-- Une référence vide.
-- Une référence contenant uniquement des espaces.
-- Une référence dont la valeur n'est pas une chaîne de caractères.
-- Une clé de ressource dupliquée dans un même document TOML : le parseur doit provoquer une erreur de lecture TOML. Les dictionnaires Python déjà construits ne peuvent pas représenter deux fois la même clé ; ce cas se teste donc au niveau du parseur TOML.
-
-### 10.2.7. Validation des ressources facultatives
-
-Les sections `[polices]` et `[sons]` sont facultatives et peuvent être absentes ou vides.
-
-La section `[images]` est obligatoire : elle doit déclarer les six images de personnages. Elle peut également contenir des images décoratives ou d'interface facultatives.
-
-Tester les situations suivantes :
-
-| Situation | Résultat attendu |
-|---|---|
-| `[polices]` ou `[sons]` absent | Acceptée |
-| `[polices]` ou `[sons]` présent mais vide | Acceptée |
-| Six images de personnages déclarées | Obligatoire |
-| Image décorative déclarée et présente | Acceptée |
-| Image décorative déclarée mais absente | Avertissement et remplacement prévu |
-| Ressource facultative non déclarée | Aucun avertissement |
-
-Toutes les polices et tous les sons sont facultatifs. Les images décoratives et d'interface sont également facultatives. Cette règle ne s'applique pas aux six images de personnages obligatoires.
-
-Les tests de présence des fichiers et ceux de leur lisibilité doivent être distingués : le chargeur de thème vérifie les références et leur existence, tandis que le chargement physique vérifiera ultérieurement que les fichiers peuvent réellement être décodés.
-
-### 10.2.8. Refus des champs inconnus
-
-Ajouter un champ inconnu dans chacune des sections du thème.
-
-Exemple :
-
-```toml
-[general]
-fond = "#FFFFFF"
-texte = "#141414"
-couleur_inconnue = "#123456"
-```
-
-Résultat attendu : la validation échoue.
-
-Ce comportement doit être vérifié pour toutes les sections structurées (`nom`, couleurs et `effets`) afin de garantir l'application de `extra="forbid"` sur les modèles concernés. Les entrées de `[polices]`, `[images]` et `[sons]` sont des références nommées : leurs clés sont extensibles par conception et ne constituent pas des champs de modèle inconnus.
-
-### 10.2.9. Immutabilité des modèles
-
-Vérifier que les objets créés ne peuvent pas être modifiés après leur validation.
-
-Exemple :
-
-```python
-with pytest.raises(ValidationError):
-    theme.general.fond = "#000000"
-```
-
-Résultat attendu : toute modification interdite d'un modèle immuable provoque une erreur. Les tests doivent aussi vérifier que les mappings `polices`, `images` et `sons` ne peuvent pas être modifiés, que la mutation des données d'entrée après validation n'affecte pas le thème et que la copie profonde conserve l'immutabilité.
-
-## 10.3. Tests de sécurité des noms et des chemins
-
-### 10.3.1. Validation du nom du thème
-
-Le nom du thème est utilisé pour localiser un fichier TOML. Il ne doit donc jamais permettre de construire un chemin arbitraire.
-
-La règle retenue est :
-
-```python
-r"[a-zA-Z0-9_-]+"
-```
-
-Tester les noms suivants :
-
-| Nom | Résultat attendu |
-|---|---|
-| `classic` | Accepté |
-| `theme_1` | Accepté |
-| `theme-dark` | Accepté |
-| `CLASSIC` | Accepté |
-| Chaîne vide | Refusée |
-| `../classic` | Refusé |
-| `../../config` | Refusé |
-| `/etc/passwd` | Refusé |
-| `C:\Windows` | Refusé |
-| `classic.toml` | Refusé |
-| `theme dark` | Refusé |
-| `thème` | Refusé |
-| `theme/subtheme` | Refusé |
-| `theme\\subtheme` | Refusé |
-
-Le contrôle doit être effectué avant toute tentative de lecture du fichier.
-
-### 10.3.2. Refus des chemins absolus
-
-Les références de ressources doivent être relatives au répertoire `resources/`.
-
-Tester des références telles que :
-
-```text
-/etc/passwd
-C:\Windows\system.ini
-/home/user/file.png
-```
-
-Résultat attendu : toutes ces références sont refusées.
-
-### 10.3.3. Refus des traversées de répertoire
-
-Tester les références suivantes :
-
-```text
-../secret.txt
-../../config/config_app.yaml
-images/../../secret.txt
-images/personnages/../../../secret.txt
-```
-
-Résultat attendu : aucune référence ne permet de sortir du répertoire `resources/`.
-
-La vérification doit porter sur le chemin résolu, et pas uniquement sur la présence de `..` dans la chaîne d'origine.
-
-### 10.3.4. Gestion des chemins relatifs valides
-
-Vérifier que les chemins relatifs autorisés sont correctement résolus.
-
-Exemples :
-
-```text
-images/personnages/golem.png
-images/interface/bouton.png
-polices/normale.ttf
-sounds/effects/clic.wav
-```
-
-Résultat attendu : chaque chemin résolu reste à l'intérieur du répertoire `resources/`.
-
-### 10.3.5. Protection contre les liens symboliques
-
-Un chemin peut sembler appartenir au répertoire autorisé tout en pointant vers un fichier extérieur par l'intermédiaire d'un lien symbolique.
-
-Créer, lorsque le système le permet, des liens symboliques à l'intérieur de `resources/` pointant vers un fichier extérieur et vers un fichier ou répertoire interne.
-
-Exemple :
-
-```text
-resources/
-└── images/
-    └── fichier_externe.png -> /tmp/fichier_externe.png
-```
-
-Tester le chargement de cette référence.
-
-Résultats attendus :
-- Un lien dont la cible est extérieure à `resources/` est refusé, qu'il cible un fichier ou un répertoire.
-- Un lien dont la cible reste dans `resources/` est accepté.
-- Les chemins intermédiaires sont également résolus avant de vérifier leur appartenance à la racine.
-
-Le test doit être ignoré sur les systèmes ou environnements ne permettant pas de créer des liens symboliques sans privilèges particuliers.
-
-### 10.3.6. Protection du fichier TOML lui-même
-
-La sécurité ne concerne pas uniquement les ressources référencées dans le thème.
-
-Tester également le chemin du fichier TOML :
-
-- Fichier TOML situé directement dans `resources/themes/`.
-- Fichier TOML absent.
-- Fichier TOML remplacé par un lien symbolique vers un fichier extérieur.
-- Fichier TOML lié vers un fichier interne à `resources/`, mais situé hors de `resources/themes/`.
-- Répertoire `resources/themes` remplacé par un lien symbolique vers un autre répertoire.
-- Nom de thème contenant une tentative de traversée de répertoire.
-
-Résultat attendu : seul un fichier TOML dont la cible résolue reste dans le répertoire `resources/themes/` peut être chargé. Le répertoire `resources/themes` lui-même ne peut pas être un lien symbolique.
-
-## 10.4. Tests du chargement global
-
-### 10.4.1. Chargement nominal
-
-Créer un répertoire temporaire contenant :
-
-```text
-resources/
-└── themes/
-    └── classic.toml
-```
-
-Le fichier TOML contient un thème valide.
-
-Résultat attendu :
-
-- Le fichier est localisé.
-- Le TOML est correctement décodé.
-- Les données sont validées.
-- Les chemins des ressources sont résolus.
-- Un objet `Theme` est retourné.
-
-### 10.4.2. Gestion des erreurs TOML
-
-Tester les situations suivantes :
-
-- Fichier TOML absent.
-- Fichier vide.
-- Syntaxe TOML incorrecte.
-- Section déclarée deux fois.
-- Clé déclarée deux fois dans une même table.
-- Valeur syntaxiquement incorrecte.
-
-Résultat attendu : une erreur explicite est remontée. Une erreur de syntaxe TOML doit rester identifiable comme telle via `tomllib.TOMLDecodeError` (y compris les clés ou tables dupliquées et les valeurs mal formées).
-
-### 10.4.3. Distinction des erreurs de validation
-
-Tester séparément :
-
-- Une erreur de syntaxe TOML.
-- Une erreur de structure ou de type Pydantic.
-- Une référence de ressource invalide.
-- Une ressource obligatoire absente.
-- Une ressource facultative absente.
-
-Résultat attendu : chaque catégorie produit un résultat ou une erreur adaptée, sans masquer la cause initiale.
-
-### 10.4.4. Absence de chargement partiel invalide
-
-Créer un thème contenant une erreur dans une seule section.
-
-Résultat attendu : aucun objet `Theme` partiellement valide ne doit être retourné.
-
-Le chargement doit être considéré comme réussi uniquement lorsque toutes les validations obligatoires sont terminées.
-
-## 10.5. Isolation et fiabilité des tests
-
-Les tests devront respecter les règles suivantes :
-
-- Utiliser `tmp_path` pour créer les répertoires et fichiers temporaires.
-- Ne jamais modifier les ressources réelles du projet.
-- Ne pas dépendre du thème installé sur la machine.
-- Nettoyer automatiquement les fichiers temporaires.
-- Tester un cas de validation à la fois lorsque cela facilite l'identification d'une régression.
-- Utiliser `pytest.mark.parametrize` pour les séries de valeurs similaires.
-- Ne pas dépendre de l'ordre d'exécution des tests.
-
-Les tests de liens symboliques devront tenir compte des limitations du système d'exploitation.
-
-## 10.6. Priorités de mise en œuvre
-
-| Priorité | Tests |
-|---|---|
-| P1 — Critique | Sections obligatoires, couleurs, effets, six personnages, noms de thèmes, chemins absolus et traversées de répertoire |
-| P2 — Élevée | Champs inconnus, chemins symboliques, fichier TOML détourné, erreurs de syntaxe et de validation |
-| P3 — Complémentaire | Immutabilité, sections facultatives, cas limites et qualité des messages d'erreur |
-
-Les tests du chapitre 5 doivent être réalisés en premier afin de stabiliser les modèles Pydantic.
-
-Les tests du chapitre 6 doivent ensuite garantir que le chargement ne contourne pas ces validations et qu'aucune référence ne permet d'accéder à un fichier extérieur au répertoire autorisé.
-
-La réussite de ces deux groupes de tests constitue le prérequis à l'intégration du chargeur de ressources physiques.
-
+| `test_theme.py` | Modèles Pydantic : sections et champs obligatoires, couleurs `#RRGGBB`, effets, six images de personnages, ressources facultatives, champs inconnus refusés, immutabilité |
+| `test_chemins_ressources.py` | Sécurité des chemins : noms de thèmes, chemins absolus, traversées, chemins relatifs valides, liens symboliques, TOML détourné |
+| `test_chargeur_theme.py` | Chargement global : nominal, erreurs TOML, distinction des erreurs de validation, aucun chargement partiel |
+| `test_chargeur_ressources.py` | Chargeur physique, replis, ressources facultatives |
+| `test_adaptateur_pygame.py`, `test_adaptateur_audio_tkinter.py` | Adaptateurs |
+
+**Écart constaté (2026-12-13) :** aucun test du dépôt ne cible `GestionnaireRessources` (caches, préchargement, fermeture). Les critères du §9.9 (fermeture normale et répétée, vidage des caches, arrêt des sons, erreur de nettoyage isolée, refus des demandes après fermeture) restent à couvrir par `tests/resources/test_gestionnaire.py` avec des adaptateurs simulés.
 
 ## 11. Stratégie de tests
 
-Les tests seront organisés autour de plusieurs niveaux.
+### Niveaux
 
-### Tests unitaires
-
-- Chargement d'un thème valide.
-- Rejet d'un thème invalide.
-- Rejet d'une couleur incorrecte.
-- Rejet d'un chemin interdit.
-- Gestion d'un fichier TOML absent.
-- Gestion d'une ressource manquante.
-
-### Tests d'intégration
-
-- Initialisation du gestionnaire.
-- Chargement des images.
-- Chargement des polices.
-- Chargement des sons.
-- Vérification du cache.
-- Initialisation du menu avec le thème.
-- Initialisation du jeu avec le thème.
-
-### Tests de non-régression
-
-- Démarrage normal de l'application.
-- Affichage du menu.
-- Lancement d'une partie.
-- Affichage des personnages.
-- Affichage des effets graphiques.
-- Lecture des sons.
-- Fin de partie et retour au menu.
+- **Unitaires** : thème valide ou invalide, couleur incorrecte, chemin interdit, TOML absent, ressource manquante.
+- **Intégration** : gestionnaire, caches, chargement des images, polices et sons, initialisation du menu et du jeu avec le thème.
+- **Non-régression (manuelle pour l'instant)** : démarrage, menu, lancement d'une partie, affichage des personnages et effets, sons, fin de partie et retour au menu.
 
 ## 12. Points de vigilance
 
@@ -1566,7 +937,7 @@ Le changement de thème devra être possible sans modification du code métier o
 
 ---
 
-## 15. Autres points
+## 15. Principes complémentaires
 
 ### Principes à respecter
 1. Le gestionnaire ne doit pas contenir de logique graphique.
@@ -1585,17 +956,8 @@ Par exemple resources.fermer() devra libérer proprement les ressources audio et
 Le chargement des images converties doit intervenir après l'initialisation du contexte graphique approprié. Le chargement audio doit également tenir compte de l'initialisation du mixer.
 
 
-### Taille écran: Physique vs Logique
-Revoir le nom des constantes.
-client/resolution.py: résolution logique du terrain
+### Taille écran : physique ou logique
 
-### Découpage de l'implémentation
+`client/resolution.py` porte la résolution logique du terrain. Le nom de ses constantes est à revoir pour ne pas la confondre avec la taille de la fenêtre (suivi : `development/status.md` §4).
 
-| Élément	| Responsabilité |
-| --- | --- |
-| Theme	 | Données visuelles validées |
-| chargeur_theme.py	| Lecture et validation TOML |
-| chargeur.py	| Chargement physique |
-| gestionnaire.py	| Accès, cache et cycle de vie |
-| affichage.py	| Utilisation des ressources pour dessiner |
-| menu.py	| Application du thème à Tkinter |
+Le découpage des modules est décrit au §3.2.

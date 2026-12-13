@@ -9,7 +9,7 @@
 -   Étape : 2 --- Gestionnaire central
 -   Document de conception associé :
     [`../resources/architecture.md`](../resources/architecture.md)
--   Document de suivi associé : [`../resources/resource_suivi.md`](../resources/resource_suivi.md)
+-   Suivi : `development/status.md` §4 (l'ancien `resource_suivi.md` a été supprimé en D6)
 -   Statut : Spécification de référence pour l'implémentation de l'étape
     2
 
@@ -774,7 +774,7 @@ sont toutes remplies :
     l'environnement le permet.
 11. Mettre à jour `../resources/architecture.md` si une décision
     d'implémentation diffère de cette spécification.
-12. Mettre à jour `../resources/resource_suivi.md` uniquement après vérification
+12. Mettre à jour le suivi (`development/status.md` §4) uniquement après vérification
     effective du code et des tests.
 
 **Règle de validation :** aucune tâche ne doit être cochée dans le suivi

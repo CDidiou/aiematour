@@ -398,10 +398,9 @@ Tous les documents se trouvent dans `docs/`, classés par thème.
 | Document | Contenu |
 |---|---|
 | [`client/display.md`](docs/client/display.md) | Affichage et interface graphique |
-| [`client/note_ui.md`](docs/client/note_ui.md) | Notes sur le thème et l'interface |
+| [`archive/ui_notes.md`](docs/archive/ui_notes.md) | Notes historiques sur le thème et l'interface (palettes) |
 | [`archive/tkinter.md`](docs/archive/tkinter.md) | Différences entre `tk` et `ttk` |
 | [`resources/architecture.md`](docs/resources/architecture.md) | Architecture des ressources et des thèmes |
-| [`resources/resource_suivi.md`](docs/resources/resource_suivi.md) | Suivi de la gestion des ressources |
 | [`archive/resources_step2.md`](docs/archive/resources_step2.md) | Étape 2 : gestionnaire central des ressources |
 
 ### Tests et évolutions
