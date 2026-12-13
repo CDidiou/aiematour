@@ -15,9 +15,6 @@ MARQUEUR_JEU = "--aiematour-jeu"
 
 
 def _lancer_jeu(arguments: Sequence[str]) -> None:
-    import importlib.util
-
-    print("SPEC JEU =", importlib.util.find_spec("aiematour.client.jeu"), flush=True)
     from aiematour.client.jeu import main as lancer_partie
     from aiematour.server.moteur.regles import NIVEAUX
 

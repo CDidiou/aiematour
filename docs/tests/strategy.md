@@ -733,4 +733,4 @@ autoritaire, puis aux tests de bout en bout avec deux clients.
 Il ne certifie pas que les tests passent : cette vérification nécessite
 le dépôt complet, ses dépendances et l'exécution de pytest.**
 
-**Manques identifiés lors de la migration documentaire (2026-12-13) :** pas de tests de contrat du protocole (`tests/commun/test_messages.py`, `test_protocole.py`) ; pas de test de `GestionnaireRessources` ; pas de test de `definir_pause` ni de `PrivilegeRefuse` pour le mode triche ; pas de test de salons (composant non implémenté). Suivi : `development/roadmap.md` et `development/status.md`.
+**Manques identifiés lors de la migration documentaire :** pas de tests de contrat du protocole (`tests/commun/test_messages.py`, `test_protocole.py`) ; pas de test de `GestionnaireRessources` ; pas de test de `definir_pause` ni de `PrivilegeRefuse` pour le mode triche ; pas de test de salons (composant non implémenté). Suivi : `development/roadmap.md` et `development/status.md`.

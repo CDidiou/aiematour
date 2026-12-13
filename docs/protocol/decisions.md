@@ -1,9 +1,9 @@
 # Décisions de protocole et d'architecture du serveur (V2.0)
 
-- **Statut :** Référence (règles définitives ; le code V1.0 de `messages.py` et `protocole.py` les applique, le serveur réseau reste à construire)
+- **Statut :** Référence des décisions V1 actées ; l'implémentation et les tests sont suivis séparément dans `development/status.md`
 - **Domaine :** Protocole
 - **Dernière vérification :** 2026-12-12
-- **Documents associés :** `protocol/specification.md` (enveloppe et messages), `protocol/implementation.md` (modèles et codec), `server/architecture.md` (composants), `server/lobby_manager.md` (salons), `development/status.md` (sujets encore ouverts), `archive/protocol_decisions_v1.0.md` (principes de départ)
+- **Documents associés :** `protocol/specification.md` (enveloppe et messages), `protocol/implementation.md` (modèles et codec), `server/architecture.md` (composants), `server/lobby_manager.md` (salons), `development/status.md` (registre des décisions et suivi de leur réalisation), `archive/protocol_decisions_v1.0.md` (principes de départ)
 - **Remplace :** l'ancien `mise_en_place_serveur.md` (fusionné ici en D4)
 
 Architecture volontairement minimaliste : **un serveur autoritaire, des connexions éphémères, des joueurs persistants pendant leur délai de reprise, et un état de partie qui survit aux connexions.**
@@ -191,7 +191,7 @@ En cas de jeton invalide ou expiré, le serveur renvoie un `refus` et ferme la c
 - Renouvelé après chaque reconnexion réussie.
 - Invalidé immédiatement après usage réussi, à la fin de la partie ou après expiration.
 
-Propriétés complémentaires proposées, non tranchées (`development/status.md` n° 5) : le jeton serait aussi associé à une partie et à un camp précis, limité aux opérations nécessaires à cette partie, et stocké côté serveur sous une forme permettant de le vérifier et de le révoquer.
+Décision V1 : chaque joueur dispose d'un jeton de session opaque ; le propriétaire dispose en outre d'un jeton propriétaire distinct. Les jetons sont générés avec `secrets.token_urlsafe(32)`, ont une durée de validité explicite, sont révoqués à la fermeture de session et renouvelés après une reconnexion réussie. Un jeton révoqué n'est jamais réutilisé. Le jeton de reprise est valable pendant la fenêtre de reconnexion de 60 secondes.
 
 ### Délais
 
@@ -200,7 +200,7 @@ Propriétés complémentaires proposées, non tranchées (`development/status.md
 | `delai_reconnexion` | 60 secondes | Temps laissé au joueur pour revenir |
 | `ttl_abandon_secondes` | 300 secondes | Durée de conservation d'une partie abandonnée avant nettoyage |
 
-Ces deux mécanismes n'ont pas la même finalité : le premier concerne la présence d'un joueur, le second le nettoyage des ressources d'une partie. Les valeurs sont des valeurs de départ configurables côté serveur, pas des contraintes du protocole.
+Ces deux mécanismes n'ont pas la même finalité : `delai_reconnexion` détermine la fenêtre pendant laquelle le joueur peut reprendre sa session ; `ttl_abandon_secondes` détermine la durée de conservation d'une partie déjà abandonnée avant nettoyage. La suspension intervient dès la déconnexion, sans temporisation de 10 secondes.
 
 ### À la déconnexion
 
@@ -265,7 +265,7 @@ Cela évite qu'un joueur soit pénalisé par une coupure réseau. Pour une parti
 
 Le suivi de présence est **par joueur**, jamais uniquement à partir d'une activité de session globale.
 
-> **Écart à résoudre.** `GestionnaireParties` laisse tourner la simulation 10 secondes après la déconnexion (`pause_sans_connexion_secondes`) au lieu de la suspendre immédiatement (`development/status.md` n° 11).
+> **Écart d'implémentation connu, et non décision ouverte.** Le code de `GestionnaireParties` doit être aligné sur cette règle : supprimer le délai de progression de 10 secondes (`pause_sans_connexion_secondes`) et suspendre immédiatement la simulation à la déconnexion.
 
 ## 6. Séquences et ticks
 
@@ -442,3 +442,77 @@ Les décisions sur les modèles V1.0 sont appliquées dans `commun/messages.py` 
 | Transport WebSocket, handshake, jetons, salons, reconnexion | À construire (étape 3 de `development/roadmap.md`) |
 
 Ordre d'implémentation : voir `development/roadmap.md`. L'ancienne sous-étape 4.0 (gel du protocole) correspond à l'étape 2 et les sous-étapes 4.1 à 4.6 à l'étape 3.
+
+
+## 11. Décisions complémentaires actées pour la V1
+
+Les décisions ci-dessous complètent les règles précédentes. Elles sont actées pour la V1 ; leur implémentation et leurs tests restent suivis dans `development/status.md`.
+
+### 11.1. Cardinalités et transitions des salons
+
+Pour la V1 : deux joueurs maximum par salon, un seul salon actif par joueur, aucun spectateur et aucun troisième joueur dans un salon complet. Les états restent `attente`, `en_cours` et `ferme`.
+
+Si un joueur quitte un salon en attente et que l'autre reste, le salon est conservé. Si le propriétaire quitte un salon en attente, la propriété est transférée au joueur restant. Si un joueur prêt se déconnecte, son état prêt est annulé. Une déconnexion pendant une partie applique le §11.2. Lorsque les deux participants ont quitté le salon, celui-ci est fermé.
+
+### 11.2. Reconnexion, suspension et abandon
+
+- La simulation est suspendue **immédiatement** dès qu'un joueur humain se déconnecte.
+- La suspension s'applique à toute la partie, même si l'autre joueur reste connecté.
+- La partie est conservée pendant 60 secondes pour permettre la reconnexion.
+- Une reconnexion réussie avant expiration rétablit la partie ; le serveur transmet un snapshot complet avant la reprise.
+- À l'expiration des 60 secondes sans reprise, la partie est abandonnée : défaite par abandon en duel, abandon de la partie solo.
+- Si les deux joueurs sont déconnectés, la partie reste suspendue. La fenêtre de reprise est suivie par joueur ; aucune activité de heartbeat ne doit prolonger indéfiniment l'existence de la partie.
+- Le heartbeat sert à détecter une connexion morte. Il ne constitue pas une activité de jeu et ne prolonge pas à lui seul la fenêtre d'abandon.
+- La fenêtre de reconnexion et la validité du jeton de reprise sont de 60 secondes.
+
+`pause_sans_connexion_secondes = 10.0` ne fait pas partie du comportement cible et doit être supprimé comme temporisation avant suspension. `ttl_abandon_secondes`, qui nettoie une partie déjà abandonnée, reste un mécanisme distinct.
+
+### 11.3. Typage des payloads
+
+Compléter les modèles Pydantic dans l'ordre suivant : `game_event.data`, `statistiques`, `mode`, `difficulte`, `reason`. `game_event.data` utilise des modèles spécifiques à chaque type d'événement plutôt qu'un dictionnaire libre. `reason` utilise des codes stables ; le texte explicatif reste destiné à l'affichage.
+
+### 11.4. Catégories d'erreurs et conséquences
+
+| Catégorie | Définition | Exemple |
+|---|---|---|
+| Erreur de protocole | Message impossible à interpréter ou violation du contrat | JSON invalide |
+| Refus métier | Message valide, mais action non autorisée ou impossible | Placement hors zone |
+| Erreur serveur | Incident interne pendant le traitement | Exception inattendue |
+
+Un refus métier ne ferme pas automatiquement la connexion. Un message malformé ou une violation grave du protocole peut entraîner sa fermeture. Le catalogue détaillé fixe les codes, conséquences et éventuelles tentatives autorisées.
+
+### 11.5. Tests de contrat
+
+Les tests indépendants de la logique métier couvrent les messages valides et invalides, les champs obligatoires/inconnus, les types incorrects, les limites, les versions incompatibles, les séquences, les transitions de connexion et la sérialisation/désérialisation.
+
+Fichiers prévus : `tests/commun/test_messages.py` et `tests/commun/test_protocole.py`. Ils précèdent l'intégration du transport WebSocket.
+
+### 11.6. Résultats classés, invités et solo
+
+- Solo : statistiques locales.
+- Duel entre deux joueurs identifiés : statistiques conservées côté serveur.
+- Duel avec invité : partie non classée, sans statistiques officielles.
+- Partie en mode triche : jamais classée.
+- Des statistiques locales d'invité peuvent être conservées, mais elles ne sont pas des résultats authentifiés.
+
+Statistiques locales, résultats officiels et historique des parties restent distincts.
+
+### 11.7. Autorisation du mode triche
+
+- L'autorisation globale est définie par `triche_autorisee` dans `config_server.yaml` et annoncée dans `welcome`.
+- Le mode triche est demandé à la création du salon et le choix est figé pour toute la partie.
+- Le serveur refuse le mode triche dès qu'un salon compte deux joueurs humains.
+- La pause volontaire liée au mode triche est réservée au propriétaire.
+- Le serveur vérifie chaque opération privilégiée ; le client ne peut pas s'accorder lui-même une autorisation.
+- Une partie démarrée en mode triche reste non classée de manière irréversible.
+
+La pause volontaire du mode triche est distincte de la suspension automatique à la déconnexion.
+
+### 11.8. Bibliothèques WebSocket côté serveur et client
+
+- Le serveur utilise Python `asyncio` avec `websockets`.
+- Le client peut utiliser une bibliothèque différente ; les deux extrémités ne partagent pas nécessairement la même API.
+- Un client synchrone tel que `websocket-client` est acceptable si ses opérations sont isolées dans un thread et ne bloquent jamais la boucle graphique Pygame. Un client asynchrone compatible peut également être choisi.
+- `websocket-client` n'est pas une dépendance obligatoire du moteur ni du mode solo.
+- `BoucleServeur` reste dans son thread à 20 Hz. Les échanges avec `asyncio` utilisent des snapshots indépendants et un transfert thread-safe, notamment `loop.call_soon_threadsafe`.
+- La bibliothèque cliente Android sera validée lors du portage, dans le respect de ces contraintes.

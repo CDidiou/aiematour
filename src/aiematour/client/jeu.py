@@ -97,7 +97,7 @@ def executer_boucle(
     log.info("Début de la partie")
 
     en_cours = True
-    issue_precedente = partie.issue_pour(session.camp)
+    issue_precedente = None     # et non pas: issue_precedente = partie.issue_pour(session.camp)
     while en_cours:
         pas_a_faire = accumulateur.pas_dus(horloge.tick(60) / 1000)
         en_cours, partie, choisi, nouveau_resultat, afficher_portee = (
