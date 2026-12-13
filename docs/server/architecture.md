@@ -1,5 +1,10 @@
 # Architecture du serveur
 
+- **Statut :** Référence (état d'implémentation du §15 à tenir à jour)
+- **Domaine :** Serveur
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `protocol/decisions.md`, `server/game_manager.md`, `server/lobby_manager.md`, `server/simulation_loop.md`
+
 ## 1. Objet et périmètre
 
 Ce document décrit l'architecture du sous-système serveur de **La Bataille des Tours**, en distinguant :

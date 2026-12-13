@@ -1,5 +1,7 @@
 # Protocole : modèles, codec et état de l'implémentation
 
+-   **Statut :** Référence (code) ; intégration réseau non réalisée
+-   **Domaine :** Protocole
 -   **Version du protocole :** V1.0
 -   **Rôle :** description technique du code qui applique le protocole
     (modèles, codec, désérialiseur, sérialiseur, connexions) et état de

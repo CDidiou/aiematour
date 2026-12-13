@@ -66,7 +66,7 @@ La colonne **Sûr** vaut `oui` quand la décision découle de ce qu'on a lu, et 
 | 7 | `client/tkinter.md` | 72 | Archiver (note générique `tk` / `ttk`, historique selon `todo.md` §7) | `archive/tkinter.md` | D2 | oui |
 | 8 | `evolutions/deploiement_android.md` | 109 | Garder (renommer) | `evolution/android_deployment.md` | D2 | oui |
 | 9 | `evolutions/evolution_serveurs.md` | 639 | Réduire (retirer ce que reprennent `todo.md` et la v2.0 : §3, 8, 9, 10, 11) | `evolution/server_evolution.md` | D4 (fait) | oui |
-| 10 | `evolutions/orga_docs.md` | 69 | Scinder : le formalisme d'en-tête reste, la structure cible disparaît | `development/docs_organization.md` | D7 | oui |
+| 10 | `evolutions/orga_docs.md` | 69 | Scinder : le formalisme d'en-tête reste, la structure cible disparaît | `development/docs_organization.md` | D7 (fait) | oui |
 | 11 | `moteur_jeu/niveaux.md` | 170 | Garder (renommer) | `engine/levels.md` | D2 | oui |
 | 12 | `moteur_jeu/personnages.md` | 259 | Garder (renommer) | `engine/characters.md` | D2 | oui |
 | 13 | `moteur_jeu/regles.md` | 279 | Garder (renommer) | `engine/rules.md` | D2 | oui |
@@ -84,7 +84,7 @@ La colonne **Sûr** vaut `oui` quand la décision découle de ce qu'on a lu, et 
 | 25 | `serveur/gestionnaire_parties.md` | 586 | Garder (renommer) | `server/game_manager.md` | D2 | oui |
 | 26 | `serveur/gestionnaire_salons.md` | 521 | Garder (renommer, aligner les états avec `messages.py` : `PRET` et `TERMINE`) | `server/lobby_manager.md` | D2 puis D5 (fait) | oui |
 | 27 | `serveur/mise_en_place_serveur.md` | 478 | Fusionner puis supprimer | dans les n° 22 et 24 | D4 (fait) | oui |
-| 28 | `tests/tests_unitaires.md` | 223 | Garder (renommer, corriger les chemins périmés) | `tests/engine_tests.md` | D2 puis D7 | oui |
+| 28 | `tests/tests_unitaires.md` | 223 | Garder (renommer, corriger les chemins périmés) | `tests/engine_tests.md` | D2 puis D7 (fait) | oui |
 | 29 | `tests/vision_globale_tests.md` | 733 | Garder (renommer) | `tests/strategy.md` | D2 | oui |
 | 30 | `todo/todo.md` | 581 | Scinder (voir §7), puis supprimer | voir §7 | D3 (fait) | oui |
 

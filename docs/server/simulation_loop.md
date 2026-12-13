@@ -1,5 +1,10 @@
 # Boucle de simulation
 
+- **Statut :** Référence
+- **Domaine :** Serveur
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `server/game_manager.md`, `protocol/websocket_asyncio.md`
+
 ## 1. Objectif
 
 La boucle de simulation transforme le temps réel en une succession de pas de simulation de durée constante. Elle orchestre l'avancement des parties sans intégrer elle-même les règles du jeu.

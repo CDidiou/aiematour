@@ -1,11 +1,13 @@
 # Organisation de la documentation
 
-- **Statut :** Référence (à compléter en D7 : index `docs/README.md` et en-têtes de tous les documents)
+- **Statut :** Référence
 - **Domaine :** Documentation
-- **Dernière vérification :** 2026-12-12
-- **Documents associés :** `development/docs_migration.md` (migration en cours)
+- **Dernière vérification :** 2026-12-13
+- **Documents associés :** `docs/README.md` (index), `development/docs_migration.md` (migration en cours, supprimé à la fin de D8)
 
 ## 1. Nommage
+
+L'index de la documentation est `docs/README.md` ; le `README.md` de la racine n'en reprend que les points d'entrée.
 
 - Tout ce qui est visible est en anglais : dossiers, noms de fichiers, libellés de navigation. Le contenu reste en français jusqu'à sa traduction.
 - Noms de fichiers en `snake_case`, sans répéter le nom du dossier (le fichier est `rules.md` dans `engine/`, pas `engine_rules.md`).

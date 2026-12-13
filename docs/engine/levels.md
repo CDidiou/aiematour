@@ -1,5 +1,10 @@
 # Niveaux de difficulté – La Bataille des Tours
 
+- **Statut :** Référence
+- **Domaine :** Moteur
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `engine/rules.md`, `engine/ai.md`
+
 ## 1. Objectif
 
 `Regles` est le système de configuration de la difficulté. Il regroupe les paramètres qui influencent l'équilibre d'une partie, sans modifier la logique de simulation dans `Partie`, `Soldat` ou `Tour`.

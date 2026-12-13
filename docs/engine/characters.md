@@ -1,5 +1,10 @@
 # Équilibrage des personnages – La Bataille des Tours
 
+- **Statut :** Référence (équilibrage)
+- **Domaine :** Moteur
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `engine/rules.md`, `engine/levels.md`
+
 ## 1. Objectif de l'équilibrage
 
 Le jeu propose six personnages possédant des caractéristiques différentes.

@@ -1,9 +1,14 @@
 # Tests unitaires — IA et moteur
 
+- **Statut :** Référence (commandes, état de référence et tests de l'IA)
+- **Domaine :** Tests
+- **Dernière vérification :** 2026-12-13
+- **Documents associés :** `tests/strategy.md` (inventaire complet de la suite), `engine/ai.md`, `server/game_manager.md`
+
 ## 1. Objectif
 
 Cette suite vérifie la première extraction de l'intelligence artificielle vers
-`src/aiematour/ai.py` et son intégration dans `src/aiematour/regles.py`.
+`src/aiematour/server/ai.py` et son intégration dans `src/aiematour/server/moteur/regles.py`.
 
 Elle vise à garantir que :
 
@@ -13,7 +18,7 @@ Elle vise à garantir que :
 - les paramètres des profils de difficulté continuent d'être appliqués ;
 - l'extraction conserve le comportement historique des apparitions.
 
-Les tests ne lancent aucune fenêtre Pygame ou Tkinter.
+Les tests ne lancent aucune fenêtre Pygame ou Tkinter (les tests client fixent `SDL_VIDEODRIVER=dummy` et `SDL_AUDIODRIVER=dummy`).
 
 ## 2. Prérequis et exécution
 
@@ -53,16 +58,20 @@ Le paquet `aiematour` doit alors être installé dans cet environnement
 de packaging utilisée prend en charge cet extra ; sinon installer le projet
 et `pytest` séparément).
 
-### 2.1. État de référence (étape 0)
+### 2.1. État de référence
 
-Résultat attendu de `python -m pytest -q` à la fin de la phase 1 :
+Résultat attendu de `python -m pytest -q` sur la branche principale :
 
 | Élément | Valeur attendue |
 |---|---|
-| Tests réussis | 643 avec Pygame et les dépendances de développement (616 à la fin de la phase 1, plus 27 ajoutés en phase 2) |
-| Tests ignorés | 0 ; sans Pygame, `tests/client/test_jeu.py` est ignoré (`importorskip`) et le total baisse d'autant |
+| Tests réussis | tous ; 636 relevés le 2026-12-11 sur le poste de développement (le total varie avec les dépendances installées) |
+| Tests ignorés | 0 ; sans Pygame, `tests/client/test_jeu.py` est ignoré (`importorskip`) |
 | Échecs | 0 |
 | Avertissements | 0 avec les dépendances de développement complètes |
+
+Les tests de configuration sont isolés de l'environnement du développeur : une fixture `isoler_environnement` (autouse, dans `tests/config/test_app_config.py`) neutralise `load_dotenv` et les variables `AIEMATOUR_CHEAT` et `CHEAT_KEY`, afin qu'un fichier `.env` local ne fasse pas échouer la suite.
+
+Vérifications statiques complémentaires : `mypy` (0 erreur attendue ; si les imports ne se résolvent pas, `MYPYPATH=src mypy --explicit-package-bases src`) et `ruff check` (des alertes préexistantes subsistent, voir `development/status.md`).
 
 Un test qui lève une exception dans un thread échoue désormais : `pyproject.toml`
 transforme `PytestUnhandledThreadExceptionWarning` en erreur. Les tests qui
@@ -74,9 +83,11 @@ car un thread qui plante avant la fin de la boucle ne vérifie plus rien.
 
 | Fichier | Périmètre |
 |---|---|
-| `tests/conftest.py` | Fixture de construction de règles personnalisées |
-| `tests/test_ai.py` | Tests unitaires de `IntelligenceArtificielle` |
-| `tests/test_regles_ai.py` | Tests d'intégration entre `Partie`, `Soldat` et l'IA |
+| `tests/conftest.py` | Fixtures partagées (`regles_factory`, `avancer_secondes`) |
+| `tests/server/test_ai.py` | Tests unitaires de `IntelligenceArtificielle` |
+| `tests/server/test_regles_ai.py` | Intégration entre `Partie`, `Soldat` et l'IA |
+
+Les autres fichiers de `tests/` (moteur, gestionnaire de parties, boucle, sérialiseur, client, configuration, ressources) sont inventoriés dans `tests/strategy.md`.
 
 ## 4. Tests de `ai.py`
 
@@ -195,18 +206,7 @@ Cela évite de modifier l'état aléatoire global du processus de test.
 Cette première suite couvre l'extraction de l'apparition des ennemis et son
 raccordement au moteur. Elle ne constitue pas une validation complète du jeu.
 
-Elle ne teste pas encore :
-
-- les déplacements et les collisions des soldats ;
-- les dégâts des combats et les relations force/faiblesse ;
-- les tirs et la destruction des tours ;
-- la consommation et la régénération de l'énergie ;
-- le placement des personnages par le joueur ;
-- la sérialisation JSON destinée au serveur WebSocket ;
-- la concurrence ou l'isolation de plusieurs parties dans un serveur.
-
-Ces sujets pourront être couverts par des suites complémentaires, sans
-mélanger leurs objectifs avec les tests de la première extraction.
+Les autres sujets (déplacements et collisions, combats, énergie, placement, sérialisation, gestionnaire de parties, boucle à pas fixe) sont couverts par d'autres fichiers décrits dans `tests/strategy.md`, qui signale aussi les manques (tests de contrat du protocole, gestionnaire de ressources, gestionnaire de salons).
 
 ## 8. Convention pour les évolutions futures
 

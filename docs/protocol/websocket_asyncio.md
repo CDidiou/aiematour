@@ -1,5 +1,10 @@
 # Thread de simulation et boucle `asyncio`
 
+- **Statut :** Conception (conclusion à confirmer à l'étape 3)
+- **Domaine :** Protocole / serveur
+- **Dernière vérification :** 2026-12-13
+- **Documents associés :** `server/architecture.md` §7.1, `server/simulation_loop.md`, `protocol/implementation.md` §8
+
 **Conclusion retenue (à confirmer à l'étape 3 de `development/roadmap.md`) :** garder `BoucleServeur` dans son thread à 20 Hz ; `sur_tick` ne fait que préparer un snapshot indépendant et le transmet à la boucle `asyncio` par `loop.call_soon_threadsafe` ; les envois WebSocket et le `seq` par connexion relèvent de la boucle réseau. Le callback reste court et n'attend jamais un client. Les sections suivantes expliquent le problème et justifient ce choix ; voir aussi `server/architecture.md` §7.1.
 
 ## 1. Le contexte dans AieMaTour

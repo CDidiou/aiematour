@@ -103,7 +103,7 @@ aiematour
 Ou directement avec Python :
 
 ```bash
-python -m aiematour
+python -m aiematour.client
 ```
 
 Le menu permet de consulter les caractéristiques des personnages, de choisir un niveau de difficulté, de modifier les réglages et de lancer une partie. La partie s'ouvre dans un processus séparé.
@@ -355,62 +355,12 @@ Consulter [`docs/tests/engine_tests.md`](docs/tests/engine_tests.md) et [`docs/t
 
 ## Documentation
 
-Tous les documents se trouvent dans `docs/`, classés par thème.
+Tous les documents se trouvent dans `docs/`. L'index [`docs/README.md`](docs/README.md) les classe par thème. Points d'entrée :
 
-### Architecture
-
-| Document | Contenu |
-|---|---|
-| [`architecture/client_server.md`](docs/architecture/client_server.md) | Architecture cible et décisions validées |
-| [`architecture/overview.md`](docs/architecture/overview.md) | Organisation générale du code |
-| [`architecture/engine.md`](docs/architecture/engine.md) | Conception du moteur de simulation |
-
-### Règles et moteur de jeu
-
-| Document | Contenu |
-|---|---|
-| [`engine/rules.md`](docs/engine/rules.md) | Règles détaillées du jeu |
-| [`engine/characters.md`](docs/engine/characters.md) | Caractéristiques des personnages |
-| [`engine/levels.md`](docs/engine/levels.md) | Paramètres et difficultés |
-| [`engine/ai.md`](docs/engine/ai.md) | Fonctionnement de l'intelligence artificielle |
-
-### Serveur
-
-| Document | Contenu |
-|---|---|
-| [`server/architecture.md`](docs/server/architecture.md) | Vue d'ensemble et état d'implémentation du serveur |
-| [`server/game_manager.md`](docs/server/game_manager.md) | Gestion des parties |
-| [`server/lobby_manager.md`](docs/server/lobby_manager.md) | Conception des salons (non implémentés) |
-| [`server/simulation_loop.md`](docs/server/simulation_loop.md) | Boucle de simulation à pas fixe |
-| [`protocol/decisions.md`](docs/protocol/decisions.md) | Règles du protocole et du serveur (handshake, jetons, reconnexion, synchronisation) |
-
-### Protocole
-
-| Document | Contenu |
-|---|---|
-| [`protocol/specification.md`](docs/protocol/specification.md) | Spécification des échanges |
-| [`protocol/implementation.md`](docs/protocol/implementation.md) | Modèles de messages et état d'implémentation |
-| [`archive/protocol_decisions_v1.0.md`](docs/archive/protocol_decisions_v1.0.md) | Décisions du protocole V1.0 |
-| [`protocol/websocket_asyncio.md`](docs/protocol/websocket_asyncio.md) | Thread de simulation et boucle `asyncio` |
-
-### Client et ressources
-
-| Document | Contenu |
-|---|---|
-| [`client/display.md`](docs/client/display.md) | Affichage et interface graphique |
-| [`archive/ui_notes.md`](docs/archive/ui_notes.md) | Notes historiques sur le thème et l'interface (palettes) |
-| [`archive/tkinter.md`](docs/archive/tkinter.md) | Différences entre `tk` et `ttk` |
-| [`resources/architecture.md`](docs/resources/architecture.md) | Architecture des ressources et des thèmes |
-| [`archive/resources_step2.md`](docs/archive/resources_step2.md) | Étape 2 : gestionnaire central des ressources |
-
-### Tests et évolutions
-
-| Document | Contenu |
-|---|---|
-| [`tests/engine_tests.md`](docs/tests/engine_tests.md) | Tests unitaires de l'IA et du moteur |
-| [`tests/strategy.md`](docs/tests/strategy.md) | Stratégie globale de test |
-| [`evolution/server_evolution.md`](docs/evolution/server_evolution.md) | Architecture des serveurs : évolutions possibles |
-| [`evolution/android_deployment.md`](docs/evolution/android_deployment.md) | Feuille de route : déploiement sur Android |
+- [`docs/architecture/client_server.md`](docs/architecture/client_server.md) : architecture cible et décisions validées ;
+- [`docs/development/roadmap.md`](docs/development/roadmap.md) : étapes et tags git ;
+- [`docs/architecture/overview.md`](docs/architecture/overview.md) : organisation du code ;
+- [`docs/tests/engine_tests.md`](docs/tests/engine_tests.md) : commandes de test et état de référence.
 
 ## Technologies
 

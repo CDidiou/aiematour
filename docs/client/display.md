@@ -1,5 +1,10 @@
 # Affichage du jeu --- La Bataille des Tours
 
+- **Statut :** Référence
+- **Domaine :** Client
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `resources/architecture.md`, `architecture/overview.md`
+
 ## 1. Rôle du client graphique
 
 Le client graphique est réalisé avec **Pygame-ce**. Il présente l'état

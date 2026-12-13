@@ -3,6 +3,7 @@
 -   **Statut :** Référence -- inventaire établi à partir de l'archive
     `tests.zip`
 -   **Domaine :** Qualité, validation et non-régression
+-   **Documents associés :** `tests/engine_tests.md` (commandes, état de référence), `development/roadmap.md`
 -   **Outil de test :** pytest
 -   **Périmètre examiné :** répertoire `tests/`
 -   **Dernière vérification des sources :** 2026-12-11
@@ -731,3 +732,5 @@ autoritaire, puis aux tests de bout en bout avec deux clients.
 **Ce document décrit la couverture visible dans l'archive `tests.zip`.
 Il ne certifie pas que les tests passent : cette vérification nécessite
 le dépôt complet, ses dépendances et l'exécution de pytest.**
+
+**Manques identifiés lors de la migration documentaire (2026-12-13) :** pas de tests de contrat du protocole (`tests/commun/test_messages.py`, `test_protocole.py`) ; pas de test de `GestionnaireRessources` ; pas de test de `definir_pause` ni de `PrivilegeRefuse` pour le mode triche ; pas de test de salons (composant non implémenté). Suivi : `development/roadmap.md` et `development/status.md`.

@@ -1,5 +1,10 @@
 # Gestionnaire de salons
 
+- **Statut :** Conception (composant non implémenté)
+- **Domaine :** Serveur
+- **Dernière vérification :** 2026-12-13
+- **Documents associés :** `protocol/decisions.md`, `protocol/specification.md` §6, `server/game_manager.md`
+
 ## 1. Rôle et périmètre
 
 Le `GestionnaireSalons` est un composant prévu dans l'architecture du serveur de parties de **La Bataille des Tours**. Il organise les joueurs avant le démarrage d'une partie et suit le cycle de vie du salon.

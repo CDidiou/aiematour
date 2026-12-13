@@ -1,5 +1,10 @@
 # Rôle de `ai.py` — Intelligence artificielle de La Bataille des Tours
 
+- **Statut :** Référence
+- **Domaine :** Moteur
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `engine/levels.md`, `tests/engine_tests.md`
+
 ## 1. Objectif
 
 Le module `ai.py` regroupe les décisions prises automatiquement par un camp contrôlé par l'ordinateur.

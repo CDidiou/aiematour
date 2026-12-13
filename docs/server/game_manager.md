@@ -1,5 +1,10 @@
 # Gestionnaire de parties
 
+- **Statut :** Référence
+- **Domaine :** Serveur
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `server/architecture.md`, `server/simulation_loop.md`
+
 ## 1. Rôle du composant
 
 `GestionnaireParties` est la couche d'hébergement située entre le moteur de jeu (`Partie`) et les composants qui pilotent une session : boucle de simulation, client local ou futur handler réseau.

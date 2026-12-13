@@ -1,5 +1,10 @@
 # Règles du jeu – La Bataille des Tours
 
+- **Statut :** Référence
+- **Domaine :** Moteur
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `engine/characters.md`, `engine/levels.md`, `engine/ai.md`
+
 ## 1. Présentation du jeu
 
 **La Bataille des Tours** est un jeu de stratégie en temps réel dans lequel deux camps déploient des personnages pour détruire les tours adverses.

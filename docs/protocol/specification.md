@@ -1,9 +1,10 @@
 # Protocole de communication — AieMaTour
 
-**Version du protocole décrite :** 1.0  
-**Statut :** spécification de référence en cours de consolidation  
-**Transport prévu :** WebSocket  
-**Autorité de l'état de jeu :** serveur
+- **Statut :** Référence (spécification des messages ; points ouverts au §15)
+- **Domaine :** Protocole
+- **Dernière vérification :** 2026-12-13
+- **Version du protocole décrite :** 1.0 (transport prévu : WebSocket ; autorité de l'état de jeu : serveur)
+- **Documents associés :** `protocol/decisions.md`, `protocol/implementation.md`, `development/status.md`
 
 Ce document définit le contrat applicatif JSON entre le client AieMaTour et le serveur. Il décrit l'enveloppe des messages, les identifiants, les grandes familles d'échanges et les règles de synchronisation.
 

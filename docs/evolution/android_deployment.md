@@ -1,5 +1,10 @@
 # Feuille de route : Déploiement du client Pygame vers Android
 
+- **Statut :** Piste (étape 8 de `development/roadmap.md`)
+- **Domaine :** Déploiement
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `evolution/deployment.md`, `architecture/client_server.md`
+
 Ce document détaille les étapes nécessaires pour adapter et compiler le client **Pygame** (architecture client-serveur WebSocket sur LAN) vers un appareil **Android** (téléphone ou tablette), sans remettre en cause l'architecture existante.
 
 ---

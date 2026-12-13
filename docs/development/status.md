@@ -1,9 +1,9 @@
-# Suivi des sujets de protocole
+# Suivi des sujets ouverts
 
-- **Statut :** En cours (tableau à tenir à jour à chaque décision)
-- **Domaine :** Protocole
-- **Dernière vérification :** 2026-12-12
-- **Documents associés :** `protocol/decisions.md`, `protocol/specification.md`, `protocol/implementation.md`, `development/roadmap.md` (étape 2)
+- **Statut :** En cours (tableaux à tenir à jour à chaque décision)
+- **Domaine :** Protocole (§1 à §3) et ressources du client (§4)
+- **Dernière vérification :** 2026-12-13
+- **Documents associés :** `protocol/decisions.md`, `protocol/specification.md`, `protocol/implementation.md`, `development/roadmap.md` (étape 2), `resources/architecture.md`
 
 ## 1. Objet
 

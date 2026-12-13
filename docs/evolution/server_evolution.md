@@ -1,5 +1,10 @@
 # Architecture des serveurs --- AieMaTour
 
+- **Statut :** Cible et pistes (comptes, résultats fiables, configuration serveur)
+- **Domaine :** Serveur
+- **Dernière vérification :** 2026-12-12
+- **Documents associés :** `development/roadmap.md`, `protocol/decisions.md`, `architecture/client_server.md`
+
 ## Objectif
 
 L'architecture distingue deux responsabilités :

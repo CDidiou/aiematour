@@ -1,5 +1,10 @@
 # Architecture du moteur de jeu
 
+- **Statut :** Référence
+- **Domaine :** Moteur
+- **Dernière vérification :** À vérifier (non relue depuis la migration)
+- **Documents associés :** `architecture/overview.md`, `engine/rules.md`, `server/simulation_loop.md`
+
 ## 1. Objet du document
 
 Ce document décrit l'architecture du moteur de **La Bataille des Tours** à partir de l'implémentation présente dans `src/aiematour/` et des documents de conception associés.
