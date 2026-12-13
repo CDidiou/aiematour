@@ -222,11 +222,11 @@ Leur puissance réelle est ensuite modulée par les multiplicateurs du profil de
 - `multiplicateur_attaque_ennemi`
 - `multiplicateur_vitesse_ennemi`
 
-Sur le profil Normal, ces coefficients valent 1,0. Les profils plus faciles les abaissent (par exemple 0,25 en Découverte) ; Expert les augmente (1,5).
+Sur le profil Normal, ces coefficients valent 1,0. Les profils plus faciles les abaissent (par exemple 0,25 en Découverte). Le profil Expert applique un multiplicateur de PV de 1,2 et un multiplicateur d’attaque de 1,1. Ces valeurs sont celles de `REGLES_EXPERT` dans `server/moteur/regles.py`.
 
 Cela permet de différencier les deux camps tout en conservant les mêmes profils de personnages.
 
-Les ennemis apparaissent automatiquement selon `pause_ennemi` (7 secondes en Normal).
+Les apparitions sont pilotées par `Regles.ia.pause` (7 secondes par défaut en Normal).
 
 ## 8. Destruction des tours et fin de partie
 
@@ -234,7 +234,7 @@ Les tours du joueur et les tours ennemies peuvent être entièrement détruites 
 
 - **Victoire** : toutes les tours ennemies sont détruites.
 - **Défaite** : toutes les tours du joueur sont détruites.
-- **Destruction simultanée** : si les dernières tours des deux camps tombent dans le même cycle de simulation, la partie est une victoire.
+- **Destruction simultanée** : si les dernières tours des deux camps sont détruites, la partie se termine sur une **égalité**. Le moteur laisse `vainqueur` à `None` lorsque aucun camp ne possède encore de tour vivante ; `Partie.issue_pour()` renvoie alors `egalite` pour les deux camps.
 
 ## 9. Philosophie générale de l'équilibrage
 

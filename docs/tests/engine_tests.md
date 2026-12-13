@@ -104,13 +104,14 @@ produite lorsque le compteur atteint zéro et que le délai est réinitialisé.
 ### 4.3. Nombre d'ennemis
 
 `test_nombre_ennemis_respecte_la_regle` vérifie que le nombre de décisions
-correspond à `Regles.nombre_ennemis`.
+correspond à `ParametresIA.nombre_par_vague`, fourni à l’IA via
+`Regles.ia`. Le paramètre appartient à `ParametresIA`, pas à `Regles`.
 
 ### 4.4. Bornes de position
 
-`test_positions_respectent_les_bornes` vérifie que l'IA demande une position
-comprise entre `position_ennemi_min` et `position_ennemi_max` et utilise
-`position_ennemi_y` pour l'ordonnée.
+`test_positions_respectent_les_bornes` vérifie que l'IA tire l'abscisse entre
+`ParametresIA.x_min` et `ParametresIA.x_max`. L'ordonnée est calculée à partir
+de `ParametresIA.distance_fond` et du camp par `y_depuis_le_fond()`.
 
 Le générateur de test contrôle la valeur retournée et mémorise les bornes
 passées à `randint`.
@@ -139,7 +140,7 @@ fonctionnement normal, l'IA utilise le générateur du module `random`.
 
 `test_un_dt_superieur_a_plusieurs_delais_ne_produit_qu_une_vague` documente
 un comportement historique à connaître : un appel à
-`decider_apparitions(dt)` ne produit au maximum qu'une vague, même si `dt`
+`IntelligenceArtificielle.decider(dt, energie, cout_de)` ne produit au maximum qu'une vague, même si `dt`
 dépasse plusieurs périodes.
 
 Le compteur peut rester négatif. Un appel ultérieur, même avec `dt=0`,
@@ -163,8 +164,9 @@ Ce test vérifie la frontière de responsabilité : l'IA fournit des décisions,
 ### 5.2. Multiplicateurs des profils
 
 `test_multiplicateurs_ennemis_appliques_aux_soldats` est exécuté pour chacun
-des six profils présents dans `NIVEAUX` : Découverte, Facile, Normal,
-Difficile, Expert et Cheat.
+des sept profils présents dans `NIVEAUX` : `decouverte` (Découverte),
+`facile` (Facile), `normal` (Normal), `difficile` (Difficile), `expert`
+(Expert), `cheat` (Cheat) et `duel` (Duel).
 
 Il vérifie que les points de vie et l'attaque d'un soldat ennemi sont calculés
 à partir des caractéristiques du personnage et des multiplicateurs du profil.

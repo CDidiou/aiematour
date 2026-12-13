@@ -70,14 +70,15 @@ soldats sont représentés par un cercle portant l'image du personnage
 lorsqu'elle est disponible. À défaut d'image, le rendu utilise la
 couleur du personnage et l'initiale de son nom.
 
-Les couleurs des camps sont relatives au camp affiché :
-
--   bleu pour le camp local (`mon_camp`) ;
--   rouge pour l'autre camp.
-
-Le rendu ne suppose donc pas que le camp A est toujours bleu :
-`dessiner(..., camp=...)` permet de choisir le point de vue. Les tours
-détruites sont dessinées en gris.
+`couleur_camp(camp, mon_camp, theme)` reçoit le camp de l'entité et le camp
+du joueur affiché. Dans l'implémentation actuelle, la couleur effective est
+sélectionnée par l'identité du camp (`Camp.A` ou `Camp.B`) : le thème consulte
+`game.terrain.camp_a` ou `game.terrain.camp_b`, puis les clés de repli
+`camps.bleu` ou `camps.rouge` et enfin les couleurs par défaut. Le paramètre
+`mon_camp` est transmis par `dessiner(..., camp=...)`, mais ne provoque pas
+actuellement d'inversion des couleurs : Camp.A reste associé à la couleur A
+et Camp.B à la couleur B quel que soit le point de vue. Les tours détruites
+sont dessinées en gris.
 
 ### 3.2. Panneau inférieur
 
@@ -199,11 +200,20 @@ Le contrôleur ne dessine aucun élément et ne fait pas progresser la
 simulation. Il renvoie l'état de continuation, la partie, l'index
 sélectionné et l'éventuel résultat de la dernière demande d'action.
 
-Le placement passe actuellement par `GestionnaireParties.poser()`
-lorsque le gestionnaire et la session sont fournis. Le moteur décide de
-l'acceptation et retourne un résultat affiché ensuite par le client. Un
-chemin direct vers `Partie.poser_avec_resultat()` existe également dans
-le contrôleur lorsque le gestionnaire/session ne sont pas fournis.
+Le contrôleur programme le placement avec
+`GestionnaireParties.programmer_poser(partie_id, owner_token, nom, x, y,
+client_action_id=...)`. Cette méthode ajoute une `ActionPose` à la file et
+retourne le numéro du prochain tick de traitement (`session.tick + 1`) ; ce
+retour indique uniquement le tick prévu et **ne confirme pas l’acceptation**.
+Au début du tick suivant, `GestionnaireParties.appliquer_actions()` transmet
+l’action au moteur, qui effectue la validation métier et produit le
+`ResultatAction` définitif. Si un `client_action_id` est fourni, le gestionnaire
+mémorise ce résultat pour permettre sa consultation ultérieure via
+`action_connue()`. Dans le contrôleur Pygame actuel, aucun identifiant n’est
+fourni et le résultat différé n’est pas encore récupéré ni affiché :
+`resultat_action` est remis à `None` après la mise en file. Le chemin local
+direct vers `Partie.poser_avec_resultat()` reste immédiat lorsque le
+gestionnaire et la session ne sont pas fournis.
 
 ## 9. Boucle principale et cadence
 

@@ -1,6 +1,12 @@
 # Feuille de route : Déploiement du client Pygame vers Android
 
-- **Statut :** Piste (étape 8 de `development/roadmap.md`)
+> **EN ATTENTE DE REFONTE — document obsolète.** Cette feuille de route décrit
+> une architecture et un client Pygame qui ne correspondent plus à la cible
+> actuelle. Ne pas l’utiliser comme procédure de déploiement ni corriger ses
+> étapes isolément. Elle sera réécrite à l’étape Android, après la migration
+> du client Pygame et la stabilisation de l’architecture réseau.
+
+- **Statut :** En attente de refonte (contenu historique, non applicable en l’état)
 - **Domaine :** Déploiement
 - **Dernière vérification :** À vérifier (non relue depuis la migration)
 - **Documents associés :** `evolution/deployment.md`, `architecture/client_server.md`

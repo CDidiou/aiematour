@@ -179,6 +179,25 @@ Le code de `GestionnaireParties` représente principalement une session solo : u
 
 La gestion d'un duel à deux joueurs, de deux jetons de joueur et de l'attribution dynamique des camps n'est pas implémentée dans ce gestionnaire actuel.
 
+### 4.6. Mode triche et configuration
+
+Le mode triche est porté par `SessionPartie.cheat_mode`, fixé à la création
+par `GestionnaireParties.creer()`. Il autorise les commandes privilégiées
+comme `definir_pause()` ; hors mode triche, cette commande lève
+`PrivilegeRefuse`. Le profil de règles `cheat` (`REGLES_CHEAT`) et le droit
+d’utiliser les commandes privilégiées sont deux notions explicites :
+`cheat_mode` peut être fourni à la création et, s’il est omis, est activé
+uniquement lorsque le profil transmis est `REGLES_CHEAT`.
+
+Pour le solo local, l’interrupteur est `game.cheat` dans
+`config/config_user.yaml`, ou la variable `AIEMATOUR_CHEAT` qui est prioritaire.
+La configuration du futur serveur est distincte : le point d’entrée
+`server/cli.py` utilise par défaut le chemin `config/config_server.yaml`,
+modifiable avec `--config`. **Le chargement de ce fichier et la lecture d’une
+option `triche_autorisee` ne sont pas encore implémentés** ; cette autorisation
+serveur reste à réaliser avant l’exposition du mode triche sur le réseau.
+Le client distant ne doit jamais pouvoir s’accorder lui-même ce droit.
+
 ## 5. Traitement des actions
 
 Deux chemins sont présents dans `GestionnaireParties`.
@@ -442,7 +461,7 @@ Ce déroulement est une description d'intégration cible fondée sur les briques
 
 `server/cli.py` définit :
 
-- `lire_arguments()` : lecture de l'argument `--config`, dont la valeur par défaut est `config/serveur.yaml` ;
+- `lire_arguments()` : lecture de l'argument `--config`, dont la valeur par défaut est `config/config_server.yaml` ;
 - `servir(config_path)` : coroutine destinée à démarrer le serveur ;
 - `main()` : configuration des logs et lancement de `servir()` avec `asyncio.run()`.
 
@@ -525,7 +544,7 @@ src/aiematour/server/
 | `gestionnaire_salons.py` | Salons, participants, disponibilité (à créer, voir `server/lobby_manager.md`) |
 | `game_manager.py` | Parties, actions, ticks, snapshots (présent) |
 
-Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/protocole.py`) ; il n'est pas nécessaire de créer un `serializer.py` séparé. Le gestionnaire de connexions orchestre les interactions entre les autres modules. Le moteur de jeu reste indépendant du transport.
+Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/protocole.py`). Le sérialiseur distinct `server/serializer.py` construit les snapshots publics. Le gestionnaire de connexions orchestre les interactions entre les autres modules. Le moteur de jeu reste indépendant du transport.
 
 ## 15. État d'implémentation
 
@@ -542,7 +561,7 @@ Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/pr
 | Compteur `seq` par connexion | Présent. |
 | Validation des messages client V1.0 | Présente dans `deserializer.py` et les modules communs. |
 | Adaptation de l'action de pose | Présente ; les autres actions de jeu ne sont pas adaptées par ce module. |
-| Snapshots et resynchronisation V1.0 | Sérialisation présente. |
+| Snapshots et resynchronisation V1.0 | Sérialisation présente dans `server/serializer.py` ; diffusion réseau non intégrée. |
 | Serveur WebSocket concret | Non présent dans les fichiers fournis. |
 | Handler réseau / orchestration du handshake | Non présent dans les fichiers fournis. |
 | Démarrage effectif via CLI | Non opérationnel : `servir()` lève `NotImplementedError`. |
