@@ -65,7 +65,7 @@ Résultat attendu de `python -m pytest -q` sur la branche principale :
 | Élément | Valeur attendue |
 |---|---|
 | Tests réussis | tous ; 636 relevés le 2026-12-11 sur le poste de développement (le total varie avec les dépendances installées) |
-| Tests ignorés | 0 ; sans Pygame, `tests/client/test_jeu.py` est ignoré (`importorskip`) |
+| Tests ignorés | 0 ; sans Pygame, `tests/client/test_game.py` est ignoré (`importorskip`) |
 | Échecs | 0 |
 | Avertissements | 0 avec les dépendances de développement complètes |
 

@@ -62,22 +62,22 @@ tests/
 ├── conftest.py
 │
 ├── client/
-│   ├── test_actions_joueur.py
-│   └── test_jeu.py
+│   ├── test_game.py
+│   └── test_player_actions.py
 │
 ├── commun/
-│   └── test_temps.py
+│   └── test_time.py
 │
 ├── config/
 │   └── test_app_config.py
 │
 ├── resources/
-│   ├── test_adaptateur_audio_tkinter.py
-│   ├── test_adaptateur_pygame.py
-│   ├── test_chargeur_ressources.py
-│   ├── test_chargeur_theme.py
-│   ├── test_chemins_ressources.py
-│   └── test_theme.py
+│   ├── test_pygame_adapter.py
+│   ├── test_resource_loader.py
+│   ├── test_resource_paths.py
+│   ├── test_theme.py
+│   ├── test_theme_loader.py
+│   └── test_tkinter_audio_adapter.py
 │
 └── server/
     ├── test_cli.py
@@ -184,7 +184,7 @@ peut donc nécessiter une mise à jour consciente des traces de référence.
 ### 4.3. Simulation à pas fixe et boucle de jeu
 
 **Fichiers :** `test_fixed_step.py`, `test_game_loop.py` et
-`commun/test_temps.py`.
+`commun/test_time.py`.
 
 Les tests vérifient plusieurs niveaux du mécanisme temporel :
 
@@ -318,7 +318,7 @@ indépendants.
 
 ### 5.1. Actions du joueur
 
-**Fichier :** `test_actions_joueur.py`
+**Fichier :** `test_player_actions.py`
 
 Les tests vérifient l'acceptation ou le refus des placements selon :
 
@@ -337,7 +337,7 @@ vérifient directement le comportement métier du moteur de placement.
 
 ### 5.2. Orchestration du jeu et contrôles
 
-**Fichier :** `test_jeu.py`
+**Fichier :** `test_game.py`
 
 Les tests portent sur :
 
@@ -358,7 +358,7 @@ dans le menu Tkinter.
 
 ## 6. Tests des composants communs et du temps
 
-**Fichier :** `commun/test_temps.py`
+**Fichier :** `commun/test_time.py`
 
 Ce fichier vérifie l'accumulateur temporel partagé :
 
@@ -413,7 +413,7 @@ Les tests couvrent :
 
 ### 8.2. Chargement du thème
 
-**Fichier :** `test_chargeur_theme.py`
+**Fichier :** `test_theme_loader.py`
 
 Les tests vérifient le chargement des thèmes TOML et le traitement des
 erreurs :
@@ -432,7 +432,7 @@ erreurs :
 
 ### 8.3. Sécurité des chemins de ressources
 
-**Fichier :** `test_chemins_ressources.py`
+**Fichier :** `test_resource_paths.py`
 
 Ce fichier vérifie notamment que les ressources restent dans leur racine
 autorisée :
@@ -451,7 +451,7 @@ proviennent de fichiers de configuration et de thèmes.
 
 ### 8.4. Chargeur de ressources
 
-**Fichier :** `test_chargeur_ressources.py`
+**Fichier :** `test_resource_loader.py`
 
 Les tests vérifient :
 
@@ -467,8 +467,8 @@ Les tests vérifient :
 
 ### 8.5. Adaptateurs graphiques et audio
 
-**Fichiers :** `test_adaptateur_pygame.py` et
-`test_adaptateur_audio_tkinter.py`.
+**Fichiers :** `test_pygame_adapter.py` et
+`test_tkinter_audio_adapter.py`.
 
 Les tests utilisent des objets factices pour contrôler les interactions
 avec les bibliothèques externes.
@@ -589,7 +589,7 @@ l'archive fournie :
                                       dans l'archive
 
   Tests dédiés du codec commun        Pas de fichier distinct
-                                      `tests/commun/test_protocole.py`
+                                      `tests/commun/test_protocol.py`
                                       dans l'archive ; une partie des cas
                                       de décodage est couverte par
                                       `test_deserializer.py`
@@ -749,4 +749,4 @@ autoritaire, puis aux tests de bout en bout avec deux clients.
 Il ne certifie pas que les tests passent : cette vérification nécessite
 le dépôt complet, ses dépendances et l'exécution de pytest.**
 
-**Manques identifiés lors de la migration documentaire :** pas de tests de contrat du protocole (`tests/commun/test_messages.py`, `test_protocole.py`) ; pas de test de `GestionnaireRessources` ; pas de test de `definir_pause` ni de `PrivilegeRefuse` pour le mode triche ; pas de test de salons (composant non implémenté). Suivi : `development/roadmap.md` et `development/status.md`.
+**Manques identifiés lors de la migration documentaire :** pas de tests de contrat du protocole (`tests/commun/test_messages.py`, `test_protocol.py`) ; pas de test de `GestionnaireRessources` ; pas de test de `definir_pause` ni de `PrivilegeRefuse` pour le mode triche ; pas de test de salons (composant non implémenté). Suivi : `development/roadmap.md` et `development/status.md`.

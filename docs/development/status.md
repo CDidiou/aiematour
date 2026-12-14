@@ -35,7 +35,7 @@ Toute modification ultérieure d'une décision V1 doit faire l'objet d'une déci
 | 10 | Catalogue des erreurs | Trois catégories : erreur de protocole, refus métier, erreur serveur ; un refus métier ne ferme pas automatiquement la connexion ; une violation grave peut entraîner sa fermeture | `protocol/decisions.md` §11.4 | Définir les codes détaillés et tester leurs conséquences |
 | 11 | Heartbeat, déconnexion, reconnexion et abandon | Suspension immédiate de la simulation dès la déconnexion ; partie conservée 60 s ; reprise avant expiration ; abandon à 60 s ; heartbeat distinct de l'activité métier et ne prolongeant pas seul le délai | `protocol/decisions.md` §5 et §11.2 | Aligner `GestionnaireParties` et tester les cas de déconnexion |
 | 12 | Compatibilité des versions | Pour la V1, version incompatible : `version_acceptee = false`, puis fermeture ; évolution postérieure à la 1.0 hors périmètre | `protocol/decisions.md` §4 | Test du refus de version |
-| 13 | Tests de contrat | Tests indépendants du moteur pour messages valides/invalides, champs obligatoires/inconnus, types, limites, versions, séquences, transitions et sérialisation | `protocol/decisions.md` §11.5 | Créer `tests/commun/test_messages.py` et `tests/commun/test_protocole.py` |
+| 13 | Tests de contrat | Tests indépendants du moteur pour messages valides/invalides, champs obligatoires/inconnus, types, limites, versions, séquences, transitions et sérialisation | `protocol/decisions.md` §11.5 | Créer `tests/commun/test_messages.py` et `tests/commun/test_protocol.py` |
 | 14 | Résultats classés, invités et solo | Solo : statistiques locales ; duel entre joueurs identifiés : statistiques serveur ; duel invité : non classé, sans statistiques officielles ; triche : jamais classée | `protocol/decisions.md` §11.6 | Implémenter et tester la séparation des statistiques |
 | 15 | Autorisation du mode triche | `triche_autorisee` dans `config_server.yaml`, annoncé dans `welcome` ; choix à la création du salon, figé pour la partie ; refus avec deux joueurs humains ; pause réservée au propriétaire ; serveur seul autorisateur ; partie non classée irréversiblement | `protocol/decisions.md` §11.7 | Implémenter les règles réseau et les tests d'autorisation |
 
@@ -69,7 +69,7 @@ Les points ci-dessous ne sont pas des arbitrages supplémentaires. Ils indiquent
 Fichiers prévus :
 
 - `tests/commun/test_messages.py` ;
-- `tests/commun/test_protocole.py`.
+- `tests/commun/test_protocol.py`.
 
 ### 4.2. Déconnexion et reconnexion
 

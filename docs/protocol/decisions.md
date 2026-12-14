@@ -485,7 +485,7 @@ Un refus métier ne ferme pas automatiquement la connexion. Un message malformé
 
 Les tests indépendants de la logique métier couvrent les messages valides et invalides, les champs obligatoires/inconnus, les types incorrects, les limites, les versions incompatibles, les séquences, les transitions de connexion et la sérialisation/désérialisation.
 
-Fichiers prévus : `tests/commun/test_messages.py` et `tests/commun/test_protocole.py`. Ils précèdent l'intégration du transport WebSocket.
+Fichiers prévus : `tests/commun/test_messages.py` et `tests/commun/test_protocol.py`. Ils précèdent l'intégration du transport WebSocket.
 
 ### 11.6. Résultats classés, invités et solo
 

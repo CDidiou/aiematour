@@ -108,7 +108,7 @@ limites, versions incompatibles, séquences, transitions de connexion et
 sérialisation/désérialisation.
 
 Fichiers prévus : - `tests/commun/test_messages.py` -
-`tests/commun/test_protocole.py`
+`tests/commun/test_protocol.py`
 
 Ces tests précèdent l'implémentation du transport WebSocket.
 
@@ -218,7 +218,7 @@ explicitement signalés.
 ## Étape 2 --- Compléter les tests de base et les contrats
 
 **Travail** - écrire `tests/commun/test_messages.py` et
-`tests/commun/test_protocole.py` ; - tester messages valides/invalides,
+`tests/commun/test_protocol.py` ; - tester messages valides/invalides,
 champs obligatoires/inconnus, limites, versions, séquences et
 sérialisation ; - compléter les tests de `GestionnaireRessources` :
 cache, préchargement, libération, fermetures répétées, utilisation après

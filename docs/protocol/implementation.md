@@ -370,7 +370,7 @@ relie.
 | Construction de `snapshot` | Présente (`tests/server/games/test_serializer.py`) |
 | `seq` par connexion, registre en mémoire | Présents (`tests/server/network/test_connection_manager.py`) |
 | Gestionnaire de parties, boucle de simulation | Présents |
-| Tests de contrat des modèles et du codec (`tests/commun/test_messages.py`, `test_protocole.py`) | **Absents** |
+| Tests de contrat des modèles et du codec (`tests/commun/test_messages.py`, `test_protocol.py`) | **Absents** |
 | Transport WebSocket, handshake, jetons, salons, reprise | Non présents (étape 3 de `development/roadmap.md`) |
 | Client multijoueur connecté au serveur | Non présent |
 

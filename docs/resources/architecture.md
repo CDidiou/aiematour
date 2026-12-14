@@ -849,10 +849,10 @@ Deux propriétés doivent être garanties : un thème accepté respecte intégra
 | Fichier (`tests/resources/`) | Responsabilité |
 |---|---|
 | `test_theme.py` | Modèles Pydantic : sections et champs obligatoires, couleurs `#RRGGBB`, effets, six images de personnages, ressources facultatives, champs inconnus refusés, immutabilité |
-| `test_chemins_ressources.py` | Sécurité des chemins : noms de thèmes, chemins absolus, traversées, chemins relatifs valides, liens symboliques, TOML détourné |
-| `test_chargeur_theme.py` | Chargement global : nominal, erreurs TOML, distinction des erreurs de validation, aucun chargement partiel |
-| `test_chargeur_ressources.py` | Chargeur physique, replis, ressources facultatives |
-| `test_adaptateur_pygame.py`, `test_adaptateur_audio_tkinter.py` | Adaptateurs |
+| `test_resource_paths.py` | Sécurité des chemins : noms de thèmes, chemins absolus, traversées, chemins relatifs valides, liens symboliques, TOML détourné |
+| `test_theme_loader.py` | Chargement global : nominal, erreurs TOML, distinction des erreurs de validation, aucun chargement partiel |
+| `test_resource_loader.py` | Chargeur physique, replis, ressources facultatives |
+| `test_pygame_adapter.py`, `test_tkinter_audio_adapter.py` | Adaptateurs |
 
 **Écart constaté (2026-12-13) :** aucun test du dépôt ne cible `GestionnaireRessources` (caches, préchargement, fermeture). Les critères du §9.9 (fermeture normale et répétée, vidage des caches, arrêt des sons, erreur de nettoyage isolée, refus des demandes après fermeture) restent à couvrir par `tests/resources/test_gestionnaire.py` avec des adaptateurs simulés.
 
