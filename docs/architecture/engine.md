@@ -17,18 +17,18 @@ Les principaux fichiers concernés sont :
 src/aiematour/
 ├── commun/
 │   ├── camp.py
-│   ├── personnages.py
+│   ├── characters.py
 │   ├── terrain.py
-│   └── temps.py
+│   └── timing.py
 └── server/
     ├── ai.py
     └── moteur/
         ├── __init__.py
-        ├── parametres.py
-        └── regles.py
+        ├── parameters.py
+        └── rules.py
 ```
 
-> **Périmètre.** Le cœur de la simulation est actuellement concentré dans `server/moteur/regles.py`. Le répertoire est nommé `server/moteur`, mais la classe `Partie` reste un moteur de simulation indépendant du transport réseau et de l'affichage.
+> **Périmètre.** Le cœur de la simulation est actuellement concentré dans `server/moteur/rules.py`. Le répertoire est nommé `server/moteur`, mais la classe `Partie` reste un moteur de simulation indépendant du transport réseau et de l'affichage.
 
 ## 2. Principes d'architecture
 
@@ -48,12 +48,12 @@ Le moteur suit plusieurs principes structurants :
 |---|---|
 | `commun/camp.py` — `Camp` | Identifie les deux camps et permet d'obtenir le camp adverse. |
 | `commun/terrain.py` | Définit les dimensions du terrain, les zones de pose et les positions initiales des tours. |
-| `commun/personnages.py` | Décrit les six personnages et leurs caractéristiques de base. |
-| `commun/temps.py` | Définit le pas fixe et l'accumulateur qui convertit le temps réel en pas de simulation. |
-| `moteur/parametres.py` | Regroupe les paramètres propres à chaque camp et ceux de l'IA. |
-| `moteur/regles.py` — `Regles` | Porte les paramètres communs et les profils de difficulté. |
-| `moteur/regles.py` — `Partie` | Détient l'état d'une partie, valide les placements et orchestre chaque pas. |
-| `moteur/regles.py` — `Soldat`, `Tour` | Représentent les unités combattantes et les tours. |
+| `commun/characters.py` | Décrit les six personnages et leurs caractéristiques de base. |
+| `commun/timing.py` | Définit le pas fixe et l'accumulateur qui convertit le temps réel en pas de simulation. |
+| `moteur/parameters.py` | Regroupe les paramètres propres à chaque camp et ceux de l'IA. |
+| `moteur/rules.py` — `Regles` | Porte les paramètres communs et les profils de difficulté. |
+| `moteur/rules.py` — `Partie` | Détient l'état d'une partie, valide les placements et orchestre chaque pas. |
+| `moteur/rules.py` — `Soldat`, `Tour` | Représentent les unités combattantes et les tours. |
 | `server/ai.py` | Décide des placements proposés par un camp contrôlé par l'IA. |
 
 ### Dépendances principales
@@ -62,15 +62,15 @@ Le moteur suit plusieurs principes structurants :
 commun/
   camp.py ───────────────┐
   terrain.py ────────────┤
-  personnages.py ────────┤
-  temps.py ──────────────┤
+  characters.py ────────┤
+  timing.py ──────────────┤
                          ▼
-server/ai.py ◄── moteur/parametres.py
+server/ai.py ◄── moteur/parameters.py
       ▲                  ▲
-      └──── moteur/regles.py
+      └──── moteur/rules.py
 ```
 
-`regles.py` utilise l'IA et les paramètres du moteur. `ai.py` dépend des paramètres et des types communs, mais ne dépend pas de `Partie` : cela évite une dépendance circulaire et maintient l'IA dans un rôle de contrôleur.
+`rules.py` utilise l'IA et les paramètres du moteur. `ai.py` dépend des paramètres et des types communs, mais ne dépend pas de `Partie` : cela évite une dépendance circulaire et maintient l'IA dans un rôle de contrôleur.
 
 ## 4. Modèle de données d'une partie
 
@@ -100,7 +100,7 @@ Le moteur et le client partagent ces coordonnées : le client peut donc représe
 
 ### 4.3. Personnages
 
-`commun/personnages.py` définit les six personnages sous forme d'instances immuables de `Personnage` :
+`commun/characters.py` définit les six personnages sous forme d'instances immuables de `Personnage` :
 
 - Golem
 - Ninja
@@ -162,7 +162,7 @@ Le fait de séparer paramètres par camp et paramètres communs évite de dupliq
 
 ### 5.3. Profils de difficulté
 
-Les profils sont définis dans `regles.py` et rassemblés dans le dictionnaire `NIVEAUX` :
+Les profils sont définis dans `rules.py` et rassemblés dans le dictionnaire `NIVEAUX` :
 
 - `decouverte`
 - `facile`
@@ -197,7 +197,7 @@ Le paramètre `camps_ia` permet donc de configurer une partie avec une IA sur un
 
 `Partie.avancer()` fait progresser la simulation d'un seul pas, soit `DT = 0,05 s`. La méthode ne reçoit ni durée ni heure courante.
 
-La constante est définie dans `commun/temps.py` :
+La constante est définie dans `commun/timing.py` :
 
 - fréquence : 20 pas par seconde ;
 - durée d'un pas : 0,05 seconde ;
@@ -379,7 +379,7 @@ Les tests présents dans l'archive `tests.zip` couvrent plusieurs propriétés i
 | Domaine | Fichiers de tests concernés | Vérifications principales |
 |---|---|---|
 | Règles et état terminal | `test_game_states.py` | Victoire, défaite, égalité et arrêt après fin de partie. |
-| Pas fixe | `test_fixed_step.py`, `tests/commun/test_time.py` | Un appel à `avancer()` correspond à un pas ; temporisations et accumulateur. |
+| Pas fixe | `test_fixed_step.py`, `tests/commun/test_timing.py` | Un appel à `avancer()` correspond à un pas ; temporisations et accumulateur. |
 | IA et intégration | `test_ai.py`, `test_ai_rules.py`, `test_ai_reference.py` | Décisions, coûts, zones, graine et traces de référence. |
 | Identifiants | `test_entity_ids.py` | Attribution et unicité des identifiants. |
 | Gestion de parties | `test_game_manager.py`, `test_game_loop.py` | Isolation et orchestration autour des parties. |
@@ -391,7 +391,7 @@ Cette liste décrit les tests identifiés dans l'archive fournie ; elle ne const
 
 Les points suivants décrivent l'état du code inspecté, et non des fonctionnalités supposées :
 
-- **Simulation centralisée** : la majorité des règles et du cycle de vie sont regroupés dans `regles.py`. Une extraction ultérieure en modules plus spécialisés pourrait réduire la taille de ce fichier, mais n'est pas nécessaire pour comprendre le fonctionnement actuel.
+- **Simulation centralisée** : la majorité des règles et du cycle de vie sont regroupés dans `rules.py`. Une extraction ultérieure en modules plus spécialisés pourrait réduire la taille de ce fichier, mais n'est pas nécessaire pour comprendre le fonctionnement actuel.
 - **IA intégrée à `Partie`** : `Partie.avancer()` appelle directement les IA configurées. Les actions humaines ou réseau doivent être injectées par la couche d'orchestration et passer par la même méthode de placement.
 - **Cibles et déplacements simples** : la recherche de cible et le mouvement sont calculés directement à chaque pas ; il n'y a pas de système de navigation ou de trajectoire complexe décrit dans le code examiné.
 - **Tirs non physiques** : `tirs` contient des effets temporaires d'affichage, pas des entités de projectile avec une simulation autonome.
@@ -404,7 +404,7 @@ Les pistes suivantes sont cohérentes avec la séparation actuelle, mais ne doiv
 
 1. **Formaliser un contrôleur commun** pour les humains et les IA : chacun produirait des actions, tandis que `Partie` conserverait la validation et l'application.
 2. **Exposer une vue en lecture seule à l'IA** si des stratégies nécessitent de connaître les unités et les tours, sans lui donner le droit de modifier l'état.
-3. **Découper `regles.py`** lorsque le volume le justifiera : entités, validation, combat, économie et cycle de partie pourraient devenir des modules distincts.
+3. **Découper `rules.py`** lorsque le volume le justifiera : entités, validation, combat, économie et cycle de partie pourraient devenir des modules distincts.
 4. **Renforcer les tests d'intégration** entre actions réseau, validation métier et progression déterministe de la partie.
 5. **Définir explicitement la frontière de sérialisation** entre état interne du moteur et représentation échangée avec les clients.
 

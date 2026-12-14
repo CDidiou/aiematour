@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from aiematour.resources.exceptions import GestionnaireFermeError
-from aiematour.resources.gestionnaire import GestionnaireRessources
+from aiematour.resources.manager import GestionnaireRessources
 
 
 class FauxChargeur:

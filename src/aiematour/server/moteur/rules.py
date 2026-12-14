@@ -12,11 +12,11 @@ from functools import partial
 from typing import Literal, Protocol
 
 from aiematour.commun.camp import Camp
-from aiematour.commun.personnages import PAR_NOM, Personnage
-from aiematour.commun.temps import DT
+from aiematour.commun.characters import PAR_NOM, Personnage
+from aiematour.commun.timing import DT
 from aiematour.commun.terrain import en_zone_de_pose, positions_tours
 from aiematour.server.ai import IntelligenceArtificielle
-from aiematour.server.moteur.parametres import ParametresCamp, ParametresIA
+from aiematour.server.moteur.parameters import ParametresCamp, ParametresIA
 
 
 class Positionnable(Protocol):

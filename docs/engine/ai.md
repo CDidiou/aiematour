@@ -54,7 +54,7 @@ Lorsque l'énergie suffit toujours (cas des profils actuels), le comportement es
 
 ## 4. Ce qui ne relève pas de `ai.py`
 
-Les règles communes aux unités et au monde restent dans le moteur (`regles.py`) :
+Les règles communes aux unités et au monde restent dans le moteur (`rules.py`) :
 
 - valider et appliquer les placements (zone, énergie) ;
 - créer les soldats et leur attribuer un identifiant ;
@@ -71,17 +71,17 @@ Les règles communes aux unités et au monde restent dans le moteur (`regles.py`
 
 | Module / classe | Rôle |
 |---|---|
-| `moteur/parametres.py` — `ParametresCamp`, `ParametresIA` | Valeurs de réglage par camp et pour l'IA |
-| `moteur/regles.py` — `Regles` | Paramètres d'une partie et profils de difficulté |
-| `moteur/regles.py` — `Partie` | État de la partie, validation des poses, orchestration |
-| `moteur/regles.py` — `Soldat` et `Tour` | État et comportements élémentaires des unités et des tours |
+| `moteur/parameters.py` — `ParametresCamp`, `ParametresIA` | Valeurs de réglage par camp et pour l'IA |
+| `moteur/rules.py` — `Regles` | Paramètres d'une partie et profils de difficulté |
+| `moteur/rules.py` — `Partie` | État de la partie, validation des poses, orchestration |
+| `moteur/rules.py` — `Soldat` et `Tour` | État et comportements élémentaires des unités et des tours |
 | `ai.py` — `IntelligenceArtificielle`, `ActionPose` | Décisions d'un camp |
 | `commun/camp.py`, `commun/terrain.py` | Les camps et la géométrie du terrain (zones de pose, `y_depuis_le_fond`) |
-| `commun/personnages.py` | Caractéristiques de base des six personnages |
+| `commun/characters.py` | Caractéristiques de base des six personnages |
 
 Les paramètres de difficulté restent définis dans `Regles` et dans `NIVEAUX`. `ai.py` consulte `ParametresIA` ; il ne redéfinit aucun profil.
 
-Dépendances : `regles.py` importe `ai.py`, et `ai.py` importe `moteur/parametres.py` (et non `regles.py`) pour éviter tout import circulaire.
+Dépendances : `rules.py` importe `ai.py`, et `ai.py` importe `moteur/parameters.py` (et non `rules.py`) pour éviter tout import circulaire.
 
 ## 6. Interface
 
@@ -140,7 +140,7 @@ Lorsque la partie n'est plus `en_cours`, `Partie.avancer()` s'arrête immédiate
 | `tests/server/engine/test_ai.py` | Délais, nombre de poses par vague, bornes de position, tirage reproductible, indépendance entre IA ; économie : ne propose que des personnages payables, budget décroissant, reste prête sans énergie, pas de rafale après une longue pénurie |
 | `tests/server/engine/test_ai_rules.py` | Intégration avec le moteur : les poses de l'IA créent des soldats dans le bon camp, consomment l'énergie, sont refusées sans énergie, restent dans la zone du camp ; une IA par camp demandé ; l'IA n'est plus sollicitée une fois la partie terminée |
 | `tests/server/engine/test_ai_reference.py` | Non-régression : décisions de l'IA à graine fixe (graine 42, 1 200 pas de 20 Hz, sans déplacement ni combat) pour chaque profil de `NIVEAUX`, et régularité exacte des vagues |
-| `tests/server/engine/test_fixed_step.py`, `tests/commun/test_time.py` | Pas fixe : `avancer()` sans durée, 20 pas = 1 s, première vague après `pause` secondes, recharges tenues au pas près ; accumulateur de temps réel |
+| `tests/server/engine/test_fixed_step.py`, `tests/commun/test_timing.py` | Pas fixe : `avancer()` sans durée, 20 pas = 1 s, première vague après `pause` secondes, recharges tenues au pas près ; accumulateur de temps réel |
 | `tests/server/engine/test_game_states.py`, `test_entity_ids.py` | Une IA factice vérifie que le moteur gère correctement la fin de partie et les identifiants de soldats |
 
 Une IA de remplacement doit seulement exposer `decider(dt, energie, cout_de)` : les tests de `Partie` s'appuient sur ce contrat.

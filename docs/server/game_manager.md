@@ -9,7 +9,7 @@
 
 `GestionnaireParties` est la couche d'hébergement située entre le moteur de jeu (`Partie`) et les composants qui pilotent une session : boucle de simulation, client local ou futur handler réseau.
 
-Son rôle est de gérer le cycle de vie des parties indépendantes et de fournir un accès contrôlé à leur moteur. Il ne contient pas les règles de combat ou de placement : ces règles restent dans `Partie`, dans `server/moteur/regles.py`.
+Son rôle est de gérer le cycle de vie des parties indépendantes et de fournir un accès contrôlé à leur moteur. Il ne contient pas les règles de combat ou de placement : ces règles restent dans `Partie`, dans `server/moteur/rules.py`.
 
 Le module est implémenté dans :
 
@@ -64,7 +64,7 @@ Il fournit ainsi une API d'hébergement autour du moteur sans rendre celui-ci d�
                +----------+----------+
                           |
                        Partie
-                 server/moteur/regles.py
+                 server/moteur/rules.py
                           |
                  règles et état du jeu
 

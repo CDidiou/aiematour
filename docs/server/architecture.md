@@ -21,18 +21,18 @@ Le code serveur examiné se trouve principalement dans :
 src/aiematour/
 ├── commun/
 │   ├── messages.py
-│   └── protocole.py
+│   └── protocol.py
 └── server/
     ├── ai.py
     ├── cli.py
     ├── deserializer.py
     ├── game_loop.py
     ├── game_manager.py
-    ├── gestionnaire_connexions.py
+    ├── connection_manager.py
     ├── serializer.py
     └── moteur/
-        ├── parametres.py
-        └── regles.py
+        ├── parameters.py
+        └── rules.py
 ```
 
 **État important :** les briques de gestion des parties, de simulation, de sérialisation, de désérialisation et de suivi des connexions existent. En revanche, le point d'entrée serveur réseau n'est pas terminé : `server/cli.py::servir()` lève actuellement `NotImplementedError`. Le transport WebSocket et l'orchestration complète des échanges ne sont donc pas opérationnels dans le code fourni.
@@ -60,7 +60,7 @@ L'architecture repose sur les principes suivants :
           messages client -> serveur
                     |
           [Contrat commun V1.0]
-       commun/messages.py + protocole.py
+       commun/messages.py + protocol.py
                     |
            [Désérialisation]
              server/deserializer.py
@@ -77,12 +77,12 @@ L'architecture repose sur les principes suivants :
         |                       |
         v                       |
  [Moteur de jeu]                |
- server/moteur/regles.py        |
+ server/moteur/rules.py        |
         |                       |
         +-----------------------+
                     |
           [Gestion des connexions]
-       server/gestionnaire_connexions.py
+       server/connection_manager.py
                     |
           enveloppe serveur avec seq
                     |
@@ -98,15 +98,15 @@ Ce schéma décrit les briques disponibles et leurs rôles logiques. Il ne signi
 
 | Module | Responsabilité |
 |---|---|
-| `server/moteur/regles.py` | Simulation, règles métier, validation des placements, combats et état terminal. |
+| `server/moteur/rules.py` | Simulation, règles métier, validation des placements, combats et état terminal. |
 | `server/ai.py` | Production d'intentions de placement pour un camp IA. |
 | `server/game_manager.py` | Registre des sessions, contrôle d'accès, actions, pause, ticks, snapshots et purge des parties inactives. |
 | `server/game_loop.py` | Boucle périodique qui fait avancer les parties éligibles. |
-| `server/gestionnaire_connexions.py` | Cycle de vie des connexions abstraites et attribution de `seq` par connexion. |
+| `server/connection_manager.py` | Cycle de vie des connexions abstraites et attribution de `seq` par connexion. |
 | `server/deserializer.py` | Décodage/validation des messages entrants et conversion de l'action de pose en commande moteur. |
 | `server/serializer.py` | Construction d'un état public et d'enveloppes `snapshot` V1.0 (une resynchronisation est servie par un `snapshot`). |
 | `commun/messages.py` | Modèles et validation des enveloppes et payloads du protocole. |
-| `commun/protocole.py` | Encodage et décodage JSON, validation des enveloppes et limites de taille. |
+| `commun/protocol.py` | Encodage et décodage JSON, validation des enveloppes et limites de taille. |
 | `server/cli.py` | Point d'entrée en ligne de commande ; démarrage serveur à compléter. |
 
 ## 4. Gestion des parties
@@ -314,7 +314,7 @@ Il faut éviter de transmettre à la boucle réseau un objet `GestionnairePartie
 
 ### 8.1. `GestionnaireConnexions`
 
-`server/gestionnaire_connexions.py` fournit un registre en mémoire de connexions abstraites.
+`server/connection_manager.py` fournit un registre en mémoire de connexions abstraites.
 
 Il sait :
 
@@ -371,7 +371,7 @@ Le compteur `seq` est stocké dans `Connexion`. Il commence en interne à zéro 
 
 `message_depuis_json()` :
 
-1. décode le JSON au moyen de `commun.protocole.decoder_message()` ;
+1. décode le JSON au moyen de `commun.protocol.decoder_message()` ;
 2. transforme les erreurs de décodage en erreurs applicatives stables ;
 3. vérifie que la racine est un objet ;
 4. vérifie la présence et le type du champ `type` ;
@@ -431,7 +431,7 @@ Le `tick` doit être un entier positif ou nul. Le `seq` doit être un entier sup
 
 ### 11.3. Sérialisation JSON
 
-Les fonctions `snapshot_vers_json()`, `session_vers_json()` et `partie_vers_json()` encodent les données validées en JSON via `commun.protocole.encoder_message()`.
+Les fonctions `snapshot_vers_json()`, `session_vers_json()` et `partie_vers_json()` encodent les données validées en JSON via `commun.protocol.encoder_message()`.
 
 `serialiser_partie()` et `session_vers_json()` sont conservées comme alias d'API historiques, mais produisent désormais un snapshot V1.0.
 
@@ -505,7 +505,7 @@ Un salon et une partie sont deux objets différents :
 - le salon organise les joueurs, leur présence, leur disponibilité et le lancement ;
 - la partie porte l'état du jeu et sa simulation.
 
-Un `GestionnaireSalons` est prévu dans l'architecture cible, avec des opérations telles que création, liste, entrée, sortie, prêt et démarrage. Aucun module `gestionnaire_salons.py` n'apparaît dans le code source fourni.
+Un `GestionnaireSalons` est prévu dans l'architecture cible, avec des opérations telles que création, liste, entrée, sortie, prêt et démarrage. Aucun module `lobby_manager.py` n'apparaît dans le code source fourni.
 
 ### 14.4. Transport WebSocket
 
@@ -532,19 +532,19 @@ Dès le départ :
 ```text
 src/aiematour/server/
     transport_websocket.py
-    gestionnaire_connexions.py
-    gestionnaire_salons.py
+    connection_manager.py
+    lobby_manager.py
     game_manager.py
 ```
 
 | Module | Responsabilité |
 |---|---|
 | `transport_websocket.py` | WebSocket, réception et émission (à créer) |
-| `gestionnaire_connexions.py` | Handshake, joueurs, jetons, présence (présent, incomplet) |
-| `gestionnaire_salons.py` | Salons, participants, disponibilité (à créer, voir `server/lobby_manager.md`) |
+| `connection_manager.py` | Handshake, joueurs, jetons, présence (présent, incomplet) |
+| `lobby_manager.py` | Salons, participants, disponibilité (à créer, voir `server/lobby_manager.md`) |
 | `game_manager.py` | Parties, actions, ticks, snapshots (présent) |
 
-Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/protocole.py`). Le sérialiseur distinct `server/serializer.py` construit les snapshots publics. Le gestionnaire de connexions orchestre les interactions entre les autres modules. Le moteur de jeu reste indépendant du transport.
+Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/protocol.py`). Le sérialiseur distinct `server/serializer.py` construit les snapshots publics. Le gestionnaire de connexions orchestre les interactions entre les autres modules. Le moteur de jeu reste indépendant du transport.
 
 ## 15. État d'implémentation
 
@@ -557,7 +557,7 @@ Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/pr
 | Idempotence des actions par `client_action_id` | Présente avec historique borné et suivi des actions en attente. |
 | Boucle à pas fixe de 20 Hz | Présente dans `game_loop.py`. |
 | Pause et expiration des parties inactives | Présentes dans `game_manager.py`. |
-| Registre de connexions et états de connexion | Présent dans `gestionnaire_connexions.py`. |
+| Registre de connexions et états de connexion | Présent dans `connection_manager.py`. |
 | Compteur `seq` par connexion | Présent. |
 | Validation des messages client V1.0 | Présente dans `deserializer.py` et les modules communs. |
 | Adaptation de l'action de pose | Présente ; les autres actions de jeu ne sont pas adaptées par ce module. |

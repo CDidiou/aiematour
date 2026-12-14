@@ -18,8 +18,8 @@ from aiematour.commun.messages import (
     EtatPublic,
     Snapshot,
 )
-from aiematour.commun.protocole import encoder_message
-from aiematour.server.moteur.regles import Partie
+from aiematour.commun.protocol import encoder_message
+from aiematour.server.moteur.rules import Partie
 
 if TYPE_CHECKING:
     from aiematour.server.game_manager import SessionPartie
@@ -49,7 +49,7 @@ def _etat_public_brut(
 ) -> JSONObject:
     """Construit l'état public, sans métadonnées de transport ni secret."""
     if not isinstance(partie, Partie):
-        raise TypeError("partie doit être une instance de moteur.regles.Partie")
+        raise TypeError("partie doit être une instance de moteur.rules.Partie")
 
     resultat: JSONObject = {
         "etat": partie.issue_pour(pour_camp),

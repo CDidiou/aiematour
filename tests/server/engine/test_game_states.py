@@ -10,7 +10,7 @@ Couvre notamment :
 import pytest
 
 from aiematour.commun.camp import Camp
-from aiematour.server.moteur.regles import Partie, Tour
+from aiematour.server.moteur.rules import Partie, Tour
 
 
 class IAControlee:

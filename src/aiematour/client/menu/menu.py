@@ -12,18 +12,18 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 from typing import cast
 
-from aiematour.client.menu.composants.bouton import creer_bouton
-from aiematour.client.menu.fenetres.fenetre_cartes import ouvrir_cartes
-from aiematour.client.menu.fenetres.fenetre_settings import (
+from aiematour.client.menu.composants.button import creer_bouton
+from aiematour.client.menu.fenetres.cards_window import ouvrir_cartes
+from aiematour.client.menu.fenetres.settings_window import (
     DIFFICULTES,
     ouvrir_settings,
 )
 from aiematour.config import app_config, logging_setup
 from aiematour.config.config_models import AppConfig
 from aiematour.resources.adaptateurs.audio_tkinter import AdaptateurAudioTkinter
-from aiematour.resources.adaptateurs.protocole import SonRessource
+from aiematour.resources.adaptateurs.protocol import SonRessource
 from aiematour.resources.adaptateurs.tkinter import AdaptateurTkinter
-from aiematour.resources.gestionnaire import GestionnaireRessources
+from aiematour.resources.manager import GestionnaireRessources
 
 logger = logging.getLogger(__name__)
 

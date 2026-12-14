@@ -19,7 +19,7 @@ from aiematour.commun.messages import (
     valider_message,
 )
 from aiematour.commun.messages import MessageInvalide as MessageCommunInvalide
-from aiematour.commun.protocole import (
+from aiematour.commun.protocol import (
     TAILLE_MAX_MESSAGE,
     ErreurProtocole,
     decoder_json,

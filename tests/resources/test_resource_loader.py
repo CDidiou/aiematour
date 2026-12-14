@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from aiematour.resources.chargeur import ChargeurRessources
+from aiematour.resources.loader import ChargeurRessources
 from aiematour.resources.exceptions import (
     RessourceChargementError,
     RessourceInconnueError,

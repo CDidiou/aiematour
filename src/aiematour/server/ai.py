@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from typing import Protocol, TypeVar
 
 from aiematour.commun.camp import Camp
-from aiematour.commun.personnages import PERSONNAGES, Personnage
+from aiematour.commun.characters import PERSONNAGES, Personnage
 from aiematour.commun.terrain import y_depuis_le_fond
-from aiematour.server.moteur.parametres import ParametresIA
+from aiematour.server.moteur.parameters import ParametresIA
 
 _T = TypeVar("_T")
 

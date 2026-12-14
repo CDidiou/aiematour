@@ -41,7 +41,7 @@ Plutôt que de multiplier les paramètres widget par widget ou écran par écran
 * **Moins de configuration répétitive :** éviter les sous-sections éparpillées quand les mêmes rôles (`fond`, `surface`, `accent`, `texte`) peuvent être réutilisés à travers les vues.
 * **Dérivation côté code :** les variantes d'état (survol, bordures, surfaces assombries/éclaircies) sont calculées automatiquement à partir des couleurs de base via un ajustement de luminosité (`_ajuster_luminosite`), centralisé dans une palette construite à un seul endroit.
 * **Séparation des responsabilités :**
-* `chargeur_theme.py` vérifie la sécurité des chemins et l'existence des fichiers ressources sur le disque, tandis que les adaptateurs/gestionnaires chargent les médias.
+* `theme_loader.py` vérifie la sécurité des chemins et l'existence des fichiers ressources sur le disque, tandis que les adaptateurs/gestionnaires chargent les médias.
 * `theme.py` porte la structure des sections et la validation des données (avec des valeurs par défaut sûres pour garder la compatibilité).
 * Les règles métier restent indépendantes de l'UI ; l'agencement et le rendu s'appuient sur les couleurs/styles résolus.
 

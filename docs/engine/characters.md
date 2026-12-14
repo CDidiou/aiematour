@@ -222,7 +222,7 @@ Leur puissance réelle est ensuite modulée par les multiplicateurs du profil de
 - `multiplicateur_attaque_ennemi`
 - `multiplicateur_vitesse_ennemi`
 
-Sur le profil Normal, ces coefficients valent 1,0. Les profils plus faciles les abaissent (par exemple 0,25 en Découverte). Le profil Expert applique un multiplicateur de PV de 1,2 et un multiplicateur d’attaque de 1,1. Ces valeurs sont celles de `REGLES_EXPERT` dans `server/moteur/regles.py`.
+Sur le profil Normal, ces coefficients valent 1,0. Les profils plus faciles les abaissent (par exemple 0,25 en Découverte). Le profil Expert applique un multiplicateur de PV de 1,2 et un multiplicateur d’attaque de 1,1. Ces valeurs sont celles de `REGLES_EXPERT` dans `server/moteur/rules.py`.
 
 Cela permet de différencier les deux camps tout en conservant les mêmes profils de personnages.
 

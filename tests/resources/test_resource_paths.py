@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from aiematour.resources.chargeur_theme import (
+from aiematour.resources.theme_loader import (
     charger_theme,
     verifier_chemin_ressource,
 )

@@ -15,14 +15,14 @@ Les principaux modules sont :
 
 | Module | Responsabilité |
 |---|---|
-| `client/jeu.py` | Point d'entrée de la partie Pygame : initialisation, fenêtre, boucle principale, cadence de rendu et progression de la simulation |
-| `client/affichage.py` | Dessin du terrain, des tours, des soldats, des portées, des tirs, du panneau inférieur et des écrans de fin |
-| `client/controles.py` | Traduction des événements Pygame en sélection ou demande de placement |
+| `client/game.py` | Point d'entrée de la partie Pygame : initialisation, fenêtre, boucle principale, cadence de rendu et progression de la simulation |
+| `client/display.py` | Dessin du terrain, des tours, des soldats, des portées, des tirs, du panneau inférieur et des écrans de fin |
+| `client/controls.py` | Traduction des événements Pygame en sélection ou demande de placement |
 | `client/resolution.py` | Adaptation de la surface logique à la fenêtre et conversion des coordonnées de souris |
 | `client/menu.py` | Menu d'accueil Tkinter : présentation des personnages, choix de difficulté et lancement du jeu |
 
-Le client n'est pas encore découplé du moteur serveur : `jeu.py` et
-`controles.py` importent actuellement `GestionnaireParties`,
+Le client n'est pas encore découplé du moteur serveur : `game.py` et
+`controls.py` importent actuellement `GestionnaireParties`,
 `SessionPartie` et/ou `Partie`. Cette dépendance est connue et devra
 disparaître lorsque le client communiquera avec le serveur par le
 protocole réseau.
@@ -46,7 +46,7 @@ Les dimensions du terrain et du panneau sont définies dans
 -   `MILIEU = HAUTEUR_TERRAIN // 2`
 -   `CENTRE_X = LARGEUR_TERRAIN // 2`
 
-La surface logique créée par `jeu.py` conserve ces dimensions quelle que
+La surface logique créée par `game.py` conserve ces dimensions quelle que
 soit la taille de la fenêtre. Les coordonnées de dessin et de placement
 restent donc exprimées dans ce repère.
 
@@ -95,14 +95,14 @@ logique. Il contient :
 
 La carte sélectionnée est encadrée en jaune. Les rectangles des cartes
 et de la barre d'énergie sont calculés par `rectangle_carte()` et
-`rectangle_energie()` dans `affichage.py`.
+`rectangle_energie()` dans `display.py`.
 
 ## 4. Images et ressources graphiques
 
 Les images des personnages sont chargées au démarrage de la partie par
-`charger_images(dossier)` dans `affichage.py`.
+`charger_images(dossier)` dans `display.py`.
 
-Pour chaque personnage de `commun/personnages.py`, le client recherche
+Pour chaque personnage de `commun/characters.py`, le client recherche
 le fichier indiqué par son attribut `image` dans le répertoire de
 ressources fourni par la configuration de l'application.
 
@@ -237,7 +237,7 @@ session de partie.
     surface à la fenêtre ;
 8.  `pygame.display.flip()` présente l'image.
 
-La simulation utilise un pas fixe défini dans `commun/temps.py` :
+La simulation utilise un pas fixe défini dans `commun/timing.py` :
 
 -   fréquence : **20 Hz** ;
 -   durée d'un pas : `DT = 0,05` seconde ;
@@ -291,7 +291,7 @@ Les niveaux proposés par le menu sont :
 -   Difficile ;
 -   Expert.
 
-Le lancement standard utilise le module `aiematour.client.jeu` avec
+Le lancement standard utilise le module `aiematour.client.game` avec
 l'option `--difficulty`. Le menu masque sa fenêtre pendant l'exécution
 du jeu, puis la réaffiche à la fin du processus.
 
@@ -315,10 +315,10 @@ encore un client réseau autonome.
 
 À ce stade :
 
--   `jeu.py` crée et pilote directement un `GestionnaireParties` local ;
--   `controles.py` appelle directement le gestionnaire pour demander un
+-   `game.py` crée et pilote directement un `GestionnaireParties` local ;
+-   `controls.py` appelle directement le gestionnaire pour demander un
     placement ;
--   `affichage.py` reçoit les objets de partie et les entités du moteur
+-   `display.py` reçoit les objets de partie et les entités du moteur
     et lit leurs attributs pour les dessiner ;
 -   le client importe donc encore des modules de `server`.
 
@@ -339,9 +339,9 @@ déjà achevée. Le suivi des étapes est décrit dans
 ## 14. Synthèse
 
 Le client graphique repose sur une surface logique fixe de 480 × 730
-pixels, redimensionnée pour s'adapter à la fenêtre. `affichage.py`
-dessine l'état de la partie, `controles.py` traduit les entrées,
-`resolution.py` gère l'échelle et les coordonnées, `jeu.py` orchestre la
+pixels, redimensionnée pour s'adapter à la fenêtre. `display.py`
+dessine l'état de la partie, `controls.py` traduit les entrées,
+`resolution.py` gère l'échelle et les coordonnées, `game.py` orchestre la
 boucle et `menu.py` fournit le menu d'accueil.
 
 Le rendu est limité à environ 60 FPS tandis que la simulation avance par

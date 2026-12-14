@@ -8,7 +8,7 @@
 ## 1. Objectif
 
 Cette suite vérifie la première extraction de l'intelligence artificielle vers
-`src/aiematour/server/ai.py` et son intégration dans `src/aiematour/server/moteur/regles.py`.
+`src/aiematour/server/ai.py` et son intégration dans `src/aiematour/server/moteur/rules.py`.
 
 Elle vise à garantir que :
 
@@ -148,7 +148,7 @@ déclenche alors une autre vague. Ce test protège le comportement extrait ;
 il ne signifie pas nécessairement que cette politique est idéale pour une
 future boucle serveur.
 
-## 5. Tests de l'intégration dans `regles.py`
+## 5. Tests de l'intégration dans `rules.py`
 
 ### 5.1. Exécution des décisions
 

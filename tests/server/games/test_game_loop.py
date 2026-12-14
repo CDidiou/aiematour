@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from aiematour.commun.temps import DT, MAX_RATTRAPAGE
+from aiematour.commun.timing import DT, MAX_RATTRAPAGE
 from aiematour.server.game_loop import BoucleServeur
 from aiematour.server.game_manager import GestionnaireParties
 

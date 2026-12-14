@@ -4,8 +4,8 @@ import pytest
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
-from aiematour.commun.protocole import encoder_message
-from aiematour.server.serveur_websocket import ServeurWebSocket
+from aiematour.commun.protocol import encoder_message
+from aiematour.server.websocket_server import ServeurWebSocket
 
 
 @pytest.mark.asyncio

@@ -29,7 +29,7 @@ La boucle repose sur les principes suivants :
 
 ## 3. Pas de simulation
 
-Les constantes temporelles sont définies dans `src/aiematour/commun/temps.py` :
+Les constantes temporelles sont définies dans `src/aiematour/commun/timing.py` :
 
 | Constante | Valeur | Signification |
 |---|---:|---|
@@ -297,7 +297,7 @@ Ces deux délais ne sont pas interchangeables : le premier décide si la simulat
 
 Les tests identifiés dans l'archive `tests.zip` couvrent notamment :
 
-- `tests/commun/test_time.py` : accumulateur, pas fixe et gestion du temps ;
+- `tests/commun/test_timing.py` : accumulateur, pas fixe et gestion du temps ;
 - `test_game_loop.py` : orchestration de la boucle serveur ;
 - `test_game_manager.py` : progression, sessions et gestion des parties ;
 - les tests du moteur : ordre et effets des pas, états terminaux et comportement des IA.
@@ -323,19 +323,19 @@ Ce document identifie les tests présents dans l'archive fournie ; il ne préten
 
 | Fichier | Responsabilité |
 |---|---|
-| `src/aiematour/commun/temps.py` | Constantes de fréquence, durée de pas, plafond de rattrapage et accumulateur |
+| `src/aiematour/commun/timing.py` | Constantes de fréquence, durée de pas, plafond de rattrapage et accumulateur |
 | `src/aiematour/server/game_loop.py` | Boucle périodique serveur, thread, ticks globaux et callback |
 | `src/aiematour/server/game_manager.py` | Avancement des sessions, actions en attente, compteurs de tick, pause et purge |
-| `src/aiematour/server/moteur/regles.py` | Simulation métier d'un pas de partie |
+| `src/aiematour/server/moteur/rules.py` | Simulation métier d'un pas de partie |
 | `src/aiematour/server/cli.py` | Point d'entrée prévu pour démarrer le serveur et sa boucle |
 
 ## 15. Références du projet
 
 - `docs/architecture/engine.md` — pas fixe, accumulateur et ordre interne d'un pas.
 - `docs/architecture/overview.md` — orchestration desktop et séparation des responsabilités.
-- `src/aiematour/commun/temps.py` — implémentation de `DT`, `MAX_RATTRAPAGE` et `AccumulateurDePas`.
+- `src/aiematour/commun/timing.py` — implémentation de `DT`, `MAX_RATTRAPAGE` et `AccumulateurDePas`.
 - `src/aiematour/server/game_loop.py` — implémentation de `BoucleServeur`.
 - `src/aiematour/server/game_manager.py` — gestion des sessions et progression des parties.
-- `tests/commun/test_time.py` et `tests/server/games/test_game_loop.py` — tests temporels et d'orchestration identifiés dans l'archive de tests.
+- `tests/commun/test_timing.py` et `tests/server/games/test_game_loop.py` — tests temporels et d'orchestration identifiés dans l'archive de tests.
 
 **Emplacement recommandé dans le dépôt :** `docs/server/simulation_loop.md`.

@@ -1,6 +1,6 @@
 import pytest
 
-from aiematour.server.gestionnaire_salons import GestionnaireSalons, SalonErreur
+from aiematour.server.lobby_manager import GestionnaireSalons, SalonErreur
 
 
 def test_creer_et_lister_salon_duel():

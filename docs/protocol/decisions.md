@@ -427,7 +427,7 @@ Ces tests d'intégration valident les décisions ci-dessus. Aucun n'est écrit �
 
 ## 11. État par rapport au code
 
-Les décisions sur les modèles V1.0 sont appliquées dans `commun/messages.py` et `commun/protocole.py` :
+Les décisions sur les modèles V1.0 sont appliquées dans `commun/messages.py` et `commun/protocol.py` :
 
 | Décision | État |
 |---|---|

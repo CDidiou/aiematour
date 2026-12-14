@@ -11,13 +11,13 @@ import logging
 from collections.abc import Iterable
 from pathlib import Path
 
-from aiematour.resources.adaptateurs.protocole import (
+from aiematour.resources.adaptateurs.protocol import (
     AdaptateurAudio,
     AdaptateurGraphique,
     SonRessource,
 )
-from aiematour.resources.chargeur import ChargeurRessources
-from aiematour.resources.chargeur_theme import charger_theme
+from aiematour.resources.loader import ChargeurRessources
+from aiematour.resources.theme_loader import charger_theme
 from aiematour.resources.exceptions import (
     GestionnaireFermeError,
     RessourceInconnueError,

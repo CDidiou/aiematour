@@ -35,8 +35,8 @@ sans tenter de partager des objets entre Tkinter et Pygame.
 
 ### 1.1 Inclus dans l'étape
 
--   création de `resources/chargeur.py` ;
--   création de `resources/gestionnaire.py` ;
+-   création de `resources/loader.py` ;
+-   création de `resources/manager.py` ;
 -   intégration du modèle `Theme` et du chargement TOML existants ;
 -   chargement à la demande des images et des polices ;
 -   chargement à la demande des effets sonores et de la musique dans le
@@ -52,7 +52,7 @@ sans tenter de partager des objets entre Tkinter et Pygame.
 L'étape 2 ne doit pas :
 
 -   modifier les règles métier ou le gameplay ;
--   refondre `menu.py`, `jeu.py` ou `affichage.py` ;
+-   refondre `menu.py`, `game.py` ou `display.py` ;
 -   remplacer Tkinter ou Pygame ;
 -   modifier le mécanisme de lancement des processus ;
 -   introduire un chargement asynchrone ou multithread ;
@@ -73,7 +73,7 @@ L'intégration progressive dans le menu et le jeu reste l'objet des
 L'étape 1 fournit déjà les éléments suivants :
 
 -   `theme.py` contient les modèles Pydantic du thème ;
--   `chargeur_theme.py` lit le TOML, valide le thème et résout les
+-   `theme_loader.py` lit le TOML, valide le thème et résout les
     références de ressources ;
 -   les chemins sont contrôlés afin d'empêcher les sorties du répertoire
     racine, y compris via les liens symboliques ;
@@ -114,7 +114,7 @@ Responsabilités conservées :
 Aucun chargement d'objet Tkinter ou Pygame ne doit être ajouté dans ce
 module.
 
-### 3.2 `chargeur_theme.py`
+### 3.2 `theme_loader.py`
 
 Responsabilités conservées :
 
@@ -125,7 +125,7 @@ Responsabilités conservées :
 
 Ce module reste indépendant des contextes graphiques.
 
-### 3.3 `chargeur.py`
+### 3.3 `loader.py`
 
 Ce module réalise le chargement physique des fichiers. Il ne décide pas
 du thème actif, ne gère pas de cache global et ne porte pas le cycle de
@@ -142,7 +142,7 @@ Responsabilités :
 -   traduire les erreurs de bibliothèque ou de fichier en erreurs
     explicites du domaine ressources.
 
-### 3.4 `gestionnaire.py`
+### 3.4 `manager.py`
 
 Ce module est la façade publique utilisée par les clients.
 
@@ -734,9 +734,9 @@ disponibles.
 L'étape 2 est considérée comme terminée lorsque les conditions suivantes
 sont toutes remplies :
 
-1.  `chargeur.py` charge les images et polices selon le contexte et les
+1.  `loader.py` charge les images et polices selon le contexte et les
     sons dans le contexte Pygame.
-2.  `gestionnaire.py` expose le thème, les catégories de ressources, le
+2.  `manager.py` expose le thème, les catégories de ressources, le
     préchargement et la fermeture.
 3.  Le chargement physique est différé jusqu'à la première demande ou au
     préchargement explicite.

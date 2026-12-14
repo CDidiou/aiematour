@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from aiematour.resources.adaptateurs.protocole import CanalAudio
+from aiematour.resources.adaptateurs.protocol import CanalAudio
 
 
 class SonBackend(Protocol):

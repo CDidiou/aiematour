@@ -47,9 +47,9 @@ Organisation indicative des fichiers :
 AieMaTour/
 ├── src/
 │   └── a i e m a t o u r/
-│       ├── regles.py
+│       ├── rules.py
 │       ├── ai.py
-│       ├── personnages.py
+│       ├── characters.py
 │       └── ...
 │
 ├── web/
@@ -243,7 +243,7 @@ Les identifiants de partie et les connexions devront être associés côté serv
 Cette étape précède le portage web.
 
 - Extraire dans `ai.py` les décisions propres au bot, notamment le choix et l'apparition des ennemis.
-- Garder dans `regles.py` les règles communes et l'exécution des actions.
+- Garder dans `rules.py` les règles communes et l'exécution des actions.
 - Vérifier que le jeu Pygame fonctionne toujours.
 - Ajouter ou compléter les tests du moteur.
 - Vérifier que le comportement et l'équilibrage n'ont pas changé.

@@ -162,13 +162,13 @@ Cette organisation est conservée.
 src/aiematour/
 ├── resources/
 │   ├── theme.py
-│   ├── chargeur_theme.py
-│   ├── chargeur.py
-│   ├── gestionnaire.py
+│   ├── theme_loader.py
+│   ├── loader.py
+│   ├── manager.py
 │   ├── exceptions.py
-│   └── adaptateurs/        # protocole.py, pygame.py, tkinter.py, audio_*.py
+│   └── adaptateurs/        # protocol.py, pygame.py, tkinter.py, audio_*.py
 ├── config/                 # app_config.py, config_models.py
-├── client/                 # affichage.py, controles.py, jeu.py, resolution.py, menu/
+├── client/                 # display.py, controls.py, game.py, resolution.py, menu/
 ├── commun/
 └── server/
 ```
@@ -176,11 +176,11 @@ src/aiematour/
 | Module | Responsabilité |
 |---|---|
 | `theme.py` | Modèles de données et validation des thèmes |
-| `chargeur_theme.py` | Lecture TOML, validation et résolution sécurisée des chemins (`verifier_chemin_ressource()`) |
-| `chargeur.py` | Chargement physique des images, polices et sons, replis ; ne gère aucun cache |
-| `gestionnaire.py` | Point d'accès unique, caches, préchargement, fermeture |
+| `theme_loader.py` | Lecture TOML, validation et résolution sécurisée des chemins (`verifier_chemin_ressource()`) |
+| `loader.py` | Chargement physique des images, polices et sons, replis ; ne gère aucun cache |
+| `manager.py` | Point d'accès unique, caches, préchargement, fermeture |
 | `adaptateurs/` | `AdaptateurGraphique` et `AdaptateurAudio` (contrats), implémentations Pygame et Tkinter, injectées dans le gestionnaire |
-| `client/affichage.py` | Utilisation des ressources pour dessiner (aucune logique de chargement) |
+| `client/display.py` | Utilisation des ressources pour dessiner (aucune logique de chargement) |
 
 Le gestionnaire ne contient aucune logique graphique : les conversions propres à chaque interface restent dans les adaptateurs et les composants d'interface.
 
@@ -415,7 +415,7 @@ Pour les ressources facultatives, cela doit déclencher le remplacement prévu.
 
 ## 6. Chargement des thèmes
 
-Le module `chargeur_theme.py` aura pour mission de charger un thème à partir de son nom.
+Le module `theme_loader.py` aura pour mission de charger un thème à partir de son nom.
 
 Exemple d'utilisation :
 
@@ -453,7 +453,7 @@ Les tests de ces règles sont décrits au §10.
 
 ## 7. Gestionnaire central des ressources
 
-Le module `gestionnaire.py` constituera le point d'accès principal aux ressources du client.
+Le module `manager.py` constituera le point d'accès principal aux ressources du client.
 
 Il devra exposer une interface simple et homogène, tout en masquant les mécanismes internes de chargement physique et de mise en cache.
 

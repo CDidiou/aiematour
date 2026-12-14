@@ -7,10 +7,10 @@ import tkinter.font as tkfont
 from collections.abc import Mapping
 from typing import cast
 
-from aiematour.client.menu.composants.bouton import creer_bouton
-from aiematour.client.menu.composants.carte_personnage import creer_carte_personnage
-from aiematour.commun.personnages import PERSONNAGES
-from aiematour.resources.gestionnaire import GestionnaireRessources
+from aiematour.client.menu.composants.button import creer_bouton
+from aiematour.client.menu.composants.character_card import creer_carte_personnage
+from aiematour.commun.characters import PERSONNAGES
+from aiematour.resources.manager import GestionnaireRessources
 
 _ATTRIBUT_IMAGES = "_images_personnages"
 

@@ -1,7 +1,7 @@
 """Chargement physique des ressources d'un thème.
 
 La lecture et la validation du thème restent du ressort de
-:mod:`chargeur_theme`. Ce module résout les références déclarées, vérifie
+:mod:`theme_loader`. Ce module résout les références déclarées, vérifie
 les fichiers et délègue la création des objets aux adaptateurs injectés.
 Il ne possède aucun cache : cette responsabilité appartient au
 ``GestionnaireRessources``.
@@ -16,12 +16,12 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from aiematour.resources.adaptateurs.protocole import (
+from aiematour.resources.adaptateurs.protocol import (
     AdaptateurAudio,
     AdaptateurGraphique,
     SonRessource,
 )
-from aiematour.resources.chargeur_theme import (
+from aiematour.resources.theme_loader import (
     charger_theme,
     verifier_chemin_ressource,
 )

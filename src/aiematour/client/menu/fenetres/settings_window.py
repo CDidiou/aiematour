@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from aiematour.client.menu.composants.bouton import creer_bouton
+from aiematour.client.menu.composants.button import creer_bouton
 from aiematour.config.config_models import AppConfig
 
 logger = logging.getLogger(__name__)

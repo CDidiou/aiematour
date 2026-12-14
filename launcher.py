@@ -4,7 +4,7 @@ import sys
 
 def main():
     if "--aiematour-jeu" in sys.argv:
-        from aiematour.client.jeu import main as jeu_main
+        from aiematour.client.game import main as jeu_main
 
         parser = argparse.ArgumentParser()
         parser.add_argument("--aiematour-jeu", action="store_true")

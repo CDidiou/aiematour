@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import cast
 
 from aiematour.resources.adaptateurs.audio_types import ModulePygame, SonBackend
-from aiematour.resources.adaptateurs.protocole import CanalAudio, SonRessource
+from aiematour.resources.adaptateurs.protocol import CanalAudio, SonRessource
 
 log = logging.getLogger(__name__)
 

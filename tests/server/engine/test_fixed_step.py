@@ -5,8 +5,8 @@ from itertools import pairwise
 import pytest
 
 from aiematour.commun.camp import Camp
-from aiematour.commun.temps import DT, FREQUENCE_SIMULATION
-from aiematour.server.moteur.regles import REGLES_NORMAL, Partie
+from aiematour.commun.timing import DT, FREQUENCE_SIMULATION
+from aiematour.server.moteur.rules import REGLES_NORMAL, Partie
 
 
 def test_avancer_n_accepte_plus_de_duree():

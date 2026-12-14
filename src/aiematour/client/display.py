@@ -8,7 +8,7 @@ from typing import cast
 import pygame
 
 from aiematour.commun.camp import Camp
-from aiematour.commun.personnages import PERSONNAGES
+from aiematour.commun.characters import PERSONNAGES
 from aiematour.commun.terrain import (
     CENTRE_X,
     HAUTEUR_PANNEAU,
@@ -17,7 +17,7 @@ from aiematour.commun.terrain import (
     MILIEU,
 )
 from aiematour.resources.theme import Theme
-from aiematour.server.moteur.regles import Partie, ResultatAction, Soldat, Tour
+from aiematour.server.moteur.rules import Partie, ResultatAction, Soldat, Tour
 
 BLANC, NOIR = (255, 255, 255), (20, 20, 20)
 BLEU, ROUGE = (50, 110, 230), (220, 60, 60)

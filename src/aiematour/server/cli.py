@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from aiematour.server.config_server import charger_config_serveur
-from aiematour.server.serveur_websocket import ServeurWebSocket
+from aiematour.server.websocket_server import ServeurWebSocket
 
 logger = logging.getLogger(__name__)
 CONFIG_PAR_DEFAUT = Path("config/serveur.yaml")

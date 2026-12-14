@@ -97,10 +97,10 @@ Conception : `resources/architecture.md`. Ce tableau remplace l'ancien suivi des
 
 | Étape d'origine | État | Constat dans le code | Reste à faire |
 |---|---|---|---|
-| 1. Socle des thèmes | Fait | `theme.py`, `chargeur_theme.py`, tests dans `tests/resources/` (chemins, liens symboliques, six images obligatoires) | Exécuter Ruff sur le paquet ; évaluer la course entre validation et ouverture d'un fichier (faible priorité) |
+| 1. Socle des thèmes | Fait | `theme.py`, `theme_loader.py`, tests dans `tests/resources/` (chemins, liens symboliques, six images obligatoires) | Exécuter Ruff sur le paquet ; évaluer la course entre validation et ouverture d'un fichier (faible priorité) |
 | 2. Gestionnaire central | Implémenté, test manquant | `GestionnaireRessources` (`image`, `police`, `son`, `precharger`, `fermer`), `ChargeurRessources`, adaptateurs Pygame et Tkinter | **Aucun test du gestionnaire** dans `tests/resources/` (le chargeur est testé) : écrire `test_gestionnaire.py` (caches, préchargement, fermeture idempotente, refus après fermeture) |
 | 3. Intégration du menu Tkinter | Partielle | `client/menu/menu.py` construit le gestionnaire et dérive sa palette du thème (`_palette_menu`) | Vérifier les styles encore codés en dur. Le menu sera remplacé par un menu Pygame à l'étape 6 de la roadmap |
-| 4. Intégration du jeu Pygame | Partielle | `client/jeu.py` crée le gestionnaire ; `client/affichage.py` lit le thème mais garde des couleurs de repli (`defaut=`) | Retirer ou justifier les couleurs de repli ; intégrer les sons du jeu |
+| 4. Intégration du jeu Pygame | Partielle | `client/game.py` crée le gestionnaire ; `client/display.py` lit le thème mais garde des couleurs de repli (`defaut=`) | Retirer ou justifier les couleurs de repli ; intégrer les sons du jeu |
 | 5. Thèmes multiples | Non commencé | Un seul thème (`resources/themes/classic.toml`) ; sélection par `display.theme` | Deuxième thème (idées de palettes : `archive/ui_notes.md`), test de changement au redémarrage |
 | 6. Packaging | Non vérifié | Aiguillage `--aiematour-jeu` dans `client/__main__.py` pour l'exécutable | Inclusion de `resources/`, chemins sous PyInstaller, lancement depuis un autre répertoire (`evolution/deployment.md`) |
 | (hors étapes) | À faire | `client/resolution.py` : résolution logique du terrain | Revoir le nom des constantes (taille physique ou logique) |

@@ -6,11 +6,11 @@ import pytest
 
 pygame = pytest.importorskip("pygame")
 
-from aiematour.client.controles import traiter_evenements
-from aiematour.client.jeu import selectionner_regles
+from aiematour.client.controls import traiter_evenements
+from aiematour.client.game import selectionner_regles
 from aiematour.commun.camp import Camp
 from aiematour.server.game_manager import GestionnaireParties
-from aiematour.server.moteur.regles import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Partie
+from aiematour.server.moteur.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Partie
 
 
 @pytest.mark.parametrize("difficulte", list(NIVEAUX))

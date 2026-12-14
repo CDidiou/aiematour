@@ -66,7 +66,7 @@ tests/
 │   └── test_player_actions.py
 │
 ├── commun/
-│   └── test_time.py
+│   └── test_timing.py
 │
 ├── config/
 │   └── test_app_config.py
@@ -184,7 +184,7 @@ peut donc nécessiter une mise à jour consciente des traces de référence.
 ### 4.3. Simulation à pas fixe et boucle de jeu
 
 **Fichiers :** `test_fixed_step.py`, `test_game_loop.py` et
-`commun/test_time.py`.
+`commun/test_timing.py`.
 
 Les tests vérifient plusieurs niveaux du mécanisme temporel :
 
@@ -358,7 +358,7 @@ dans le menu Tkinter.
 
 ## 6. Tests des composants communs et du temps
 
-**Fichier :** `commun/test_time.py`
+**Fichier :** `commun/test_timing.py`
 
 Ce fichier vérifie l'accumulateur temporel partagé :
 

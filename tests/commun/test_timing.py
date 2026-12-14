@@ -2,7 +2,7 @@
 
 import pytest
 
-from aiematour.commun.temps import (
+from aiematour.commun.timing import (
     DT,
     FREQUENCE_SIMULATION,
     MAX_RATTRAPAGE,

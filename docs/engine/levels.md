@@ -11,7 +11,7 @@
 
 Les paramètres sont organisés **par camp** : les deux camps (A et B) obéissent aux mêmes règles, mais chacun a ses propres valeurs. Un niveau de difficulté est un ensemble de valeurs différentes pour le camp B (l'adversaire) et pour les réglages communs ; le mode `duel` donne les mêmes valeurs aux deux camps.
 
-Les profils sont définis dans `regles.py` et exposés via le dictionnaire `NIVEAUX` :
+Les profils sont définis dans `rules.py` et exposés via le dictionnaire `NIVEAUX` :
 
 | Clé | Profil |
 |---|---|
@@ -36,7 +36,7 @@ Quatre familles coexistent :
 3. **Paramètres de l'IA** (`ParametresIA`) : le rythme et le placement des vagues de renforts.
 4. **Règles communes** (champs directs de `Regles`) : tours, détection, avantages/faiblesses.
 
-Les caractéristiques de base des six personnages restent dans `personnages.py`. Les profils modifient les règles et les paramètres des camps ; ils ne réécrivent pas les personnages un par un.
+Les caractéristiques de base des six personnages restent dans `characters.py`. Les profils modifient les règles et les paramètres des camps ; ils ne réécrivent pas les personnages un par un.
 
 ```python
 @dataclass(frozen=True)

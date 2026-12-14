@@ -3,7 +3,7 @@
 # Couche serveur : `game_manager`, `game_loop`, `serializer`, `deserializer`
 
 Ce document décrit les quatre modules qui séparent le moteur de jeu
-(`moteur/regles.py`) de ses consommateurs : le futur backend Flask /
+(`moteur/rules.py`) de ses consommateurs : le futur backend Flask /
 Socket.IO, mais aussi le client Pygame ou les tests. Aucun de ces modules ne
 dépend de Pygame, de Flask ou de Socket.IO.
 

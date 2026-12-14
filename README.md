@@ -113,13 +113,13 @@ Le menu permet de consulter les caractéristiques des personnages, de choisir un
 Il est également possible de lancer directement le jeu sans passer par le menu :
 
 ```bash
-python -m aiematour.client.jeu
+python -m aiematour.client.game
 ```
 
 Pour choisir une difficulté :
 
 ```bash
-python -m aiematour.client.jeu --difficulty normal
+python -m aiematour.client.game --difficulty normal
 ```
 
 Les niveaux proposés par le menu sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. La ligne de commande accepte en plus des profils de développement (`cheat`, `duel`). Leurs paramètres sont décrits dans [`docs/engine/levels.md`](docs/engine/levels.md).
@@ -256,7 +256,7 @@ Contient l'interface graphique, le menu d'accueil (Tkinter), les contrôles du j
 
 ### `commun`
 
-Contient les éléments partagés entre le client et le serveur : camps, personnages, terrain, gestion du temps de simulation, modèles de messages (`messages.py`) et encodage du protocole (`protocole.py`).
+Contient les éléments partagés entre le client et le serveur : camps, personnages, terrain, gestion du temps de simulation, modèles de messages (`messages.py`) et encodage du protocole (`protocol.py`).
 
 ### `config`
 

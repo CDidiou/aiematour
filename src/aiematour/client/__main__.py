@@ -15,8 +15,8 @@ MARQUEUR_JEU = "--aiematour-jeu"
 
 
 def _lancer_jeu(arguments: Sequence[str]) -> None:
-    from aiematour.client.jeu import main as lancer_partie
-    from aiematour.server.moteur.regles import NIVEAUX
+    from aiematour.client.game import main as lancer_partie
+    from aiematour.server.moteur.rules import NIVEAUX
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--difficulty", choices=NIVEAUX.keys(), default="normal")

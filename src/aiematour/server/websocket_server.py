@@ -14,18 +14,18 @@ from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
 from aiematour.commun.messages import VERSION_PROTOCOLE
-from aiematour.commun.protocole import (
+from aiematour.commun.protocol import (
     ErreurProtocole,
     decoder_json,
     decoder_message,
     encoder_message,
 )
-from aiematour.server.gestionnaire_connexions import (
+from aiematour.server.connection_manager import (
     Connexion,
     GestionnaireConnexions,
     preparer_enveloppe_serveur,
 )
-from aiematour.server.gestionnaire_salons import (
+from aiematour.server.lobby_manager import (
     GestionnaireSalons,
     SalonErreur,
     SalonInterne,

@@ -9,9 +9,9 @@ import json
 import pytest
 
 from aiematour.commun.camp import Camp
-from aiematour.commun.protocole import VERSION_PROTOCOLE
+from aiematour.commun.protocol import VERSION_PROTOCOLE
 from aiematour.server.game_manager import GestionnaireParties
-from aiematour.server.moteur.regles import REGLES_NORMAL, Partie
+from aiematour.server.moteur.rules import REGLES_NORMAL, Partie
 from aiematour.server.serializer import (
     partie_vers_json,
     serialiser_partie,

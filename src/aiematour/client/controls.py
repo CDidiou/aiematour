@@ -4,17 +4,17 @@ import logging
 from collections.abc import Iterable
 import pygame
 
-from aiematour.client.affichage import rectangle_carte
+from aiematour.client.display import rectangle_carte
 from aiematour.client.resolution import Resolution
 from aiematour.commun.camp import Camp
-from aiematour.commun.personnages import PERSONNAGES
-from aiematour.resources.gestionnaire import GestionnaireRessources
+from aiematour.commun.characters import PERSONNAGES
+from aiematour.resources.manager import GestionnaireRessources
 from aiematour.server.game_manager import (
     GestionnaireParties,
     PrivilegeRefuse,
     SessionPartie,
 )
-from aiematour.server.moteur.regles import Partie, Regles, ResultatAction
+from aiematour.server.moteur.rules import Partie, Regles, ResultatAction
 
 logger = logging.getLogger(__name__)
 

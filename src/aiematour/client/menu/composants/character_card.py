@@ -6,7 +6,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from collections.abc import Mapping
 
-from aiematour.commun.personnages import Personnage
+from aiematour.commun.characters import Personnage
 
 # Couleurs de repli si aucune palette dérivée n'est fournie.
 _OR_BORDURE = "#C9A227"

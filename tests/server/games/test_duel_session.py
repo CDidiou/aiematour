@@ -16,7 +16,7 @@ from aiematour.server.game_manager import (
     PrivilegeRefuse,
     SessionPartie,
 )
-from aiematour.server.moteur.regles import REGLES_CHEAT, Partie
+from aiematour.server.moteur.rules import REGLES_CHEAT, Partie
 
 # Zones de pose : le camp A joue en bas (y > 300), le camp B en haut (y < 300).
 POSE_A = (100, 450)
@@ -245,7 +245,7 @@ def test_meme_action_id_programme_par_deux_joueurs_est_execute_deux_fois(gm, due
 
 
 def test_l_historique_est_borne_par_joueur(duel):
-    from aiematour.server.moteur.regles import ResultatAction
+    from aiematour.server.moteur.rules import ResultatAction
 
     ok = ResultatAction(True, "ok", "ok")
     duel.memoriser_action("de-bob", ok, joueur_id="bob")

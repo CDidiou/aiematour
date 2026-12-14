@@ -4,8 +4,8 @@ from dataclasses import replace
 
 import pytest
 
-from aiematour.commun.temps import FREQUENCE_SIMULATION
-from aiematour.server.moteur.regles import Regles
+from aiematour.commun.timing import FREQUENCE_SIMULATION
+from aiematour.server.moteur.rules import Regles
 
 
 @pytest.fixture

@@ -30,9 +30,9 @@ est raccordé à un serveur WebSocket.
 | Couche | Module | Responsabilité |
 |---|---|---|
 | Modèles de messages | `commun.messages` | Enveloppes strictes, payloads typés, registres `MESSAGES_CLIENT` et `MESSAGES_SERVEUR`, `valider_message(direction=…)` |
-| Codec JSON | `commun.protocole` | Taille, syntaxe JSON, constantes interdites, validation par direction |
+| Codec JSON | `commun.protocol` | Taille, syntaxe JSON, constantes interdites, validation par direction |
 | Adaptateur entrant | `server.deserializer` | Validation des messages client, conversion de l'action de pose en commande moteur, codes d'erreur stables |
-| Connexions | `server.gestionnaire_connexions` | Objets connexion, états, compteur `seq` sortant |
+| Connexions | `server.connection_manager` | Objets connexion, états, compteur `seq` sortant |
 | Sérialisation | `server.serializer` | État public et enveloppes `snapshot` |
 | Parties | `server.game_manager` | Sessions de partie, actions, snapshots, cycle de vie |
 | Simulation | `server.moteur` | Règles et état officiel |
@@ -55,7 +55,7 @@ Tous les modèles V1.0 dérivent de `Enveloppe` (voir `specification.md`
 | `tick` | entier strict `>= 0` | Obligatoire pour `snapshot`, `game_event`, `partie_finished` |
 | `seq` | entier strict `>= 1` | Interdit côté client (`EnveloppeClient`, même `null`), obligatoire côté serveur (`EnveloppeServeur`) |
 
-`server/gestionnaire_connexions.py` définit `EtatConnexion`
+`server/connection_manager.py` définit `EtatConnexion`
 (`EN_ATTENTE`, `PROTOCOLE_ACCEPTE`, `IDENTIFIEE`, `FERMEE`, voir
 `protocol/decisions.md` §3), `Connexion`, `GestionnaireConnexions` et
 `preparer_enveloppe_serveur()`.
@@ -214,7 +214,7 @@ modèle autorise explicitement `None`.
 
 ## 5. Codec JSON
 
-`commun/protocole.py` définit `VERSION_PROTOCOLE = "1.0"`,
+`commun/protocol.py` définit `VERSION_PROTOCOLE = "1.0"`,
 `TAILLE_MAX_MESSAGE = 4096` et trois fonctions, toutes avec une
 `direction` (`"client"` ou `"serveur"`) **obligatoire** :
 
@@ -411,9 +411,9 @@ Points de cohérence restants :
 
 | Élément | Source |
 |---|---|
-| Codec JSON | `src/aiematour/commun/protocole.py` |
+| Codec JSON | `src/aiematour/commun/protocol.py` |
 | Enveloppes, payloads, registres, validation | `src/aiematour/commun/messages.py` |
-| Connexion, états, compteur `seq` | `src/aiematour/server/gestionnaire_connexions.py` |
+| Connexion, états, compteur `seq` | `src/aiematour/server/connection_manager.py` |
 | Validation des messages entrants, conversion d'action | `src/aiematour/server/deserializer.py` |
 | Snapshots et états publics | `src/aiematour/server/serializer.py` |
 | Point d'entrée serveur incomplet | `src/aiematour/server/cli.py` |

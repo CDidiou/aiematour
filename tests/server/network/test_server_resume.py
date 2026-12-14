@@ -16,7 +16,7 @@ from ws_bench import (
     serveur_banc,  # noqa: F401  (fixture « banc »)
 )
 
-from aiematour.server.serveur_websocket import (
+from aiematour.server.websocket_server import (
     CODE_CONNEXION_REMPLACEE,
     ServeurWebSocket,
 )

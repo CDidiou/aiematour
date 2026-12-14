@@ -35,17 +35,17 @@ src/aiematour/
 │   ├── menu/
 │   │   ├── composants/
 │   │   └── fenetres/
-│   ├── affichage.py
-│   ├── controles.py
-│   ├── jeu.py
+│   ├── display.py
+│   ├── controls.py
+│   ├── game.py
 │   └── resolution.py
 │
 ├── commun/
 │   ├── camp.py
 │   ├── messages.py
-│   ├── personnages.py
-│   ├── protocole.py
-│   ├── temps.py
+│   ├── characters.py
+│   ├── protocol.py
+│   ├── timing.py
 │   └── terrain.py
 │
 ├── config/
@@ -55,22 +55,22 @@ src/aiematour/
 │
 ├── resources/
 │   ├── adaptateurs/
-│   ├── chargeur.py
-│   ├── chargeur_theme.py
+│   ├── loader.py
+│   ├── theme_loader.py
 │   ├── exceptions.py
-│   ├── gestionnaire.py
+│   ├── manager.py
 │   └── theme.py
 │
 └── server/
     ├── moteur/
-    │   ├── parametres.py
-    │   └── regles.py
+    │   ├── parameters.py
+    │   └── rules.py
     ├── ai.py
     ├── cli.py
     ├── deserializer.py
     ├── game_loop.py
     ├── game_manager.py
-    ├── gestionnaire_connexions.py
+    ├── connection_manager.py
     └── serializer.py
 ```
 
@@ -101,10 +101,10 @@ Le paquet `client` contient deux interfaces distinctes.
 
 Les fenêtres et composants du menu sont répartis dans :
 
--   `menu/composants/bouton.py` ;
--   `menu/composants/carte_personnage.py` ;
--   `menu/fenetres/fenetre_cartes.py` ;
--   `menu/fenetres/fenetre_settings.py`.
+-   `menu/composants/button.py` ;
+-   `menu/composants/character_card.py` ;
+-   `menu/fenetres/cards_window.py` ;
+-   `menu/fenetres/settings_window.py`.
 
 Le menu et le jeu Pygame sont donc deux contextes d'interface distincts.
 Le lancement du jeu utilise un sous-processus ; le menu ne possède pas
@@ -112,7 +112,7 @@ directement l'instance de partie.
 
 #### Client Pygame
 
-`client/jeu.py` orchestre l'exécution du jeu desktop :
+`client/game.py` orchestre l'exécution du jeu desktop :
 
 -   chargement de la configuration et des journaux ;
 -   sélection du profil de règles ;
@@ -123,12 +123,12 @@ directement l'instance de partie.
 -   exécution de la boucle interactive ;
 -   destruction de la session et fermeture des ressources à l'arrêt.
 
-`client/affichage.py` dessine l'état du jeu : terrain, tours, soldats,
+`client/display.py` dessine l'état du jeu : terrain, tours, soldats,
 tirs, panneaux, barres de vie, textes, portée et écrans de fin de
 partie. Le rendu reçoit l'état courant ; il ne constitue pas le moteur
 de simulation.
 
-`client/controles.py` traduit les événements Pygame en interactions de
+`client/controls.py` traduit les événements Pygame en interactions de
 jeu. Il gère notamment la sélection d'un personnage, les clics de
 placement, les options d'affichage et les événements de fenêtre. Pour
 les placements, il transmet la demande au gestionnaire de parties
@@ -141,9 +141,9 @@ redimensionnée.
 
 #### Flux du client desktop
 
-1.  Le menu Tkinter lance `aiematour.client.jeu` dans un processus
+1.  Le menu Tkinter lance `aiematour.client.game` dans un processus
     séparé et transmet la difficulté.
-2.  `client.jeu.main()` charge la configuration, initialise Pygame et
+2.  `client.game.main()` charge la configuration, initialise Pygame et
     les ressources.
 3.  Le client crée un `GestionnaireParties`, puis une `SessionPartie`.
 4.  `executer_boucle()` collecte les événements, demande les placements,
@@ -166,11 +166,11 @@ dépend pas de Pygame.
 | Module | Responsabilité |
 |---|---|
 | `camp.py` | Définit `Camp.A` et `Camp.B`, ainsi que la propriété `adverse`. Les camps sont symétriques ; le rôle humain ou IA n'est pas porté par l'énumération. |
-| `personnages.py` | Définit le modèle `Personnage` et les données des personnages. |
+| `characters.py` | Définit le modèle `Personnage` et les données des personnages. |
 | `terrain.py` | Définit les dimensions logiques du terrain, les zones de pose, les positions des tours et les conversions de position depuis le fond du camp. |
-| `temps.py` | Définit le pas fixe, les limites de rattrapage et `AccumulateurDePas`. |
+| `timing.py` | Définit le pas fixe, les limites de rattrapage et `AccumulateurDePas`. |
 | `messages.py` | Définit les modèles Pydantic stricts des enveloppes et des messages du protocole V1.0, dans les deux sens. |
-| `protocole.py` | Définit les constantes, le codec JSON, les contrôles d'enveloppe et la limite de taille des messages. |
+| `protocol.py` | Définit les constantes, le codec JSON, les contrôles d'enveloppe et la limite de taille des messages. |
 
 #### Terrain et camps
 
@@ -184,7 +184,7 @@ codent pas intrinsèquement « joueur » et « adversaire ».
 
 #### Temps de simulation
 
-`commun/temps.py` fixe la fréquence de simulation à 20 Hz :
+`commun/timing.py` fixe la fréquence de simulation à 20 Hz :
 
 -   `DT = 0,05` seconde ;
 -   `MAX_RATTRAPAGE = 0,25` seconde.
@@ -203,7 +203,7 @@ appelant lui demande d'exécuter un tick.
 : enveloppes, profils, salons, actions, snapshots, resynchronisation et
 événements.
 
-`protocole.py` encode et décode les objets JSON, vérifie la structure
+`protocol.py` encode et décode les objets JSON, vérifie la structure
 générale, refuse les valeurs JSON non valides et limite la taille d'un
 message à 4096 octets. La validation détaillée des messages V1.0 est
 déléguée aux modèles de `messages.py`.
@@ -212,10 +212,10 @@ déléguée aux modèles de `messages.py`.
 
 Le moteur est séparé des interfaces graphiques et du transport réseau.
 
-`server/moteur/parametres.py` définit les paramètres immuables des camps
+`server/moteur/parameters.py` définit les paramètres immuables des camps
 (`ParametresCamp`) et de l'IA (`ParametresIA`).
 
-`server/moteur/regles.py` contient notamment :
+`server/moteur/rules.py` contient notamment :
 
 -   `Regles` et les profils de difficulté ;
 -   les classes `Tour` et `Soldat` ;
@@ -325,7 +325,7 @@ lui-même l'envoi WebSocket.
 
 ### 3.7 Connexions, désérialisation et sérialisation
 
-`server/gestionnaire_connexions.py` fournit les objets `Connexion` et
+`server/connection_manager.py` fournit les objets `Connexion` et
 `GestionnaireConnexions`.
 
 Une connexion possède son propre cycle de vie et son compteur de
@@ -389,7 +389,7 @@ injectés, met en cache les images, polices et sons, permet le
 préchargement et ferme proprement les adaptateurs.
 
 `ChargeurRessources` effectue le chargement effectif des ressources.
-`chargeur_theme.py` charge et vérifie le thème et ses chemins.
+`theme_loader.py` charge et vérifie le thème et ses chemins.
 `theme.py` définit les modèles de thème et leurs validations.
 
 Les interfaces concrètes sont fournies par les adaptateurs :
@@ -397,7 +397,7 @@ Les interfaces concrètes sont fournies par les adaptateurs :
 -   `adaptateurs/pygame.py` et `adaptateurs/audio_pygame.py` ;
 -   `adaptateurs/tkinter.py` et `adaptateurs/audio_tkinter.py`.
 
-`adaptateurs/protocole.py` définit les interfaces attendues des
+`adaptateurs/protocol.py` définit les interfaces attendues des
 adaptateurs graphiques et audio. Le gestionnaire de ressources ne dépend
 donc pas directement des détails de Pygame ou de Tkinter.
 
@@ -406,7 +406,7 @@ donc pas directement des détails de Pygame ou de Tkinter.
 ### 4.1 Une action de placement en mode desktop
 
 1.  Le joueur sélectionne un personnage dans l'interface Pygame.
-2.  `controles.py` convertit le clic en coordonnées logiques via
+2.  `controls.py` convertit le clic en coordonnées logiques via
     `Resolution`.
 3.  Le contrôleur transmet le placement à `GestionnaireParties` (via sa
     file d'actions dans le flux normal du client).
@@ -431,7 +431,7 @@ réimplémenter les règles de zone ou de coût énergétique.
 6.  Le compteur `tick` de la session est incrémenté.
 7.  Un callback éventuel est appelé après le tick.
 
-Le client desktop utilise son accumulateur dans `client/jeu.py`.
+Le client desktop utilise son accumulateur dans `client/game.py`.
 `BoucleServeur` utilise le même mécanisme pour les parties hébergées.
 
 ### 4.3 Rendu
@@ -493,8 +493,8 @@ Les sources établissent les invariants suivants :
 Cette architecture décrit les sources examinées, pas une architecture
 réseau entièrement déployée.
 
-Les modules `messages.py`, `protocole.py`, `deserializer.py`,
-`serializer.py` et `gestionnaire_connexions.py` fournissent des briques
+Les modules `messages.py`, `protocol.py`, `deserializer.py`,
+`serializer.py` et `connection_manager.py` fournissent des briques
 de protocole et de gestion de connexion. Il reste à les intégrer dans un
 serveur de transport concret : acceptation des connexions, orchestration
 du handshake, association des joueurs et salons, routage des actions,

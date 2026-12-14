@@ -77,16 +77,16 @@ Quitter
 AieMaTour/
 ├── src/
 │   ├── commun/                  # partagé client + serveur
-│   │   ├── protocole.py         # version, types de messages, constantes
+│   │   ├── protocol.py         # version, types de messages, constantes
 │   │   ├── messages.py          # modèles pydantic des messages
 │   │   └── donnees/             # personnages, niveaux (données pures)
 │   │
 │   ├── server/
 │   │   ├── moteur/              # règles, camps, simulation (aucune dépendance réseau)
-│   │   │   ├── regles.py
+│   │   │   ├── rules.py
 │   │   │   ├── partie.py
 │   │   │   ├── camp.py
-│   │   │   └── personnages.py
+│   │   │   └── characters.py
 │   │   ├── ia.py                # contrôleur IA
 │   │   ├── game_manager.py      # salons, parties, accès
 │   │   ├── game_loop.py         # pas fixe 20 Hz
@@ -103,8 +103,8 @@ AieMaTour/
 │       ├── reglages.py          # configuration locale (adresse, pseudo, affichage)
 │       ├── reseau.py            # connexion, reconnexion, files de messages
 │       ├── etat_client.py       # derniers snapshots + interpolation
-│       ├── affichage.py         # rendu Pygame
-│       ├── controles.py         # entrées -> intentions
+│       ├── display.py         # rendu Pygame
+│       ├── controls.py         # entrées -> intentions
 │       ├── resolution.py
 │       └── __main__.py
 │
@@ -347,8 +347,8 @@ protocole:
 | `reglages.py` | adresse du serveur, pseudo, résolution, plein écran, volume, touches |
 | `reseau.py` | connexion WebSocket dans un thread dédié, files de messages, reconnexion |
 | `etat_client.py` | derniers snapshots, interpolation, temps de référence |
-| `affichage.py` | rendu : terrain retourné pour le camp B, entités, panneau d'énergie, écran de fin |
-| `controles.py` | entrées → intentions `poser` (le client ne décrémente jamais l'énergie lui-même) |
+| `display.py` | rendu : terrain retourné pour le camp B, entités, panneau d'énergie, écran de fin |
+| `controls.py` | entrées → intentions `poser` (le client ne décrémente jamais l'énergie lui-même) |
 | `resolution.py` | conversion fenêtre ↔ repère logique, y compris l'inversion du camp B |
 
 Points d'attention :
@@ -468,7 +468,7 @@ Indication pour git dans l'avancement:
 
 ### Étape 3 : protocole réseau
 
-- Écrire `commun/protocole.py` et `commun/messages.py` (version, types, modèles).
+- Écrire `commun/protocol.py` et `commun/messages.py` (version, types, modèles).
 - Étendre `serializer` (`pour_camp`, `tick`) et `deserializer` (nouveaux messages).
 - Documenter le protocole dans `docs/protocol/implementation.md`.
 

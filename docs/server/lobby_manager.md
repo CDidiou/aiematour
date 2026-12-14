@@ -1,6 +1,6 @@
 # Gestionnaire de salons
 
-- **Statut :** Première implémentation disponible dans `src/aiematour/server/gestionnaire_salons.py` ; démarrage de partie encore à réaliser
+- **Statut :** Première implémentation disponible dans `src/aiematour/server/lobby_manager.py` ; démarrage de partie encore à réaliser
 - **Domaine :** Serveur
 - **Dernière vérification :** 2026-12-13
 - **Documents associés :** `protocol/decisions.md`, `protocol/specification.md` §6, `server/game_manager.md`
@@ -509,7 +509,7 @@ Documents de conception utilisés :
 Sources de code vérifiées :
 
 - `src/aiematour/server/game_manager.py` — gestionnaire de parties existant, distinct du gestionnaire de salons.
-- `src/aiematour/server/gestionnaire_connexions.py` — primitives de suivi des connexions.
+- `src/aiematour/server/connection_manager.py` — primitives de suivi des connexions.
 - `src/aiematour/commun/messages.py` — modèles V1.0 des messages de salon.
 - `src/aiematour/server/cli.py` — point d'entrée serveur, dont le démarrage réseau reste à compléter.
 

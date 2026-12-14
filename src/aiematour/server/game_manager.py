@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from aiematour.commun.camp import Camp
-from aiematour.server.moteur.regles import (
+from aiematour.server.moteur.rules import (
     NIVEAUX,
     REGLES_CHEAT,
     REGLES_DUEL,

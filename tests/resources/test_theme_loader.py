@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from aiematour.resources.chargeur_theme import charger_theme
+from aiematour.resources.theme_loader import charger_theme
 
 # ---------------------------------------------------------------------------
 # Données de référence

@@ -162,7 +162,7 @@ Ces points corrigent la documentation ; ils ne changent pas les règles
 ou l'équilibrage :
 
 -   Destruction simultanée des deux camps : **égalité**, conformément à
-    `regles.py` (`actualiser_etat()` et `issue_pour()`).
+    `rules.py` (`actualiser_etat()` et `issue_pour()`).
 -   Difficulté Expert : PV × **1,2** et attaque × **1,1**. Ne pas
     modifier le code pour retrouver l'ancien multiplicateur documentaire
     de 1,5.

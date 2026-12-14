@@ -12,18 +12,18 @@ from typing import cast
 
 import pygame
 
-from aiematour.client.affichage import dessiner
-from aiematour.client.controles import traiter_evenements
+from aiematour.client.display import dessiner
+from aiematour.client.controls import traiter_evenements
 from aiematour.client.resolution import Resolution
-from aiematour.commun.temps import AccumulateurDePas
+from aiematour.commun.timing import AccumulateurDePas
 from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.config import app_config, logging_setup
 from aiematour.config.config_models import AppConfig
 from aiematour.resources.adaptateurs.audio_pygame import AdaptateurAudioPygame
 from aiematour.resources.adaptateurs.pygame import AdaptateurPygame
-from aiematour.resources.gestionnaire import GestionnaireRessources
+from aiematour.resources.manager import GestionnaireRessources
 from aiematour.server.game_manager import GestionnaireParties, SessionPartie
-from aiematour.server.moteur.regles import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Regles
+from aiematour.server.moteur.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Regles
 
 log = logging.getLogger(__name__)
 

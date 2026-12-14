@@ -3,7 +3,7 @@
 from aiematour.commun.camp import Camp
 from aiematour.commun.terrain import MILIEU
 from aiematour.server.ai import ActionPose
-from aiematour.server.moteur.regles import REGLES_NORMAL, Partie
+from aiematour.server.moteur.rules import REGLES_NORMAL, Partie
 
 
 def _poser_trois_soldats(partie, camp=Camp.A):

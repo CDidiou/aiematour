@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from aiematour.commun.protocole import (
+from aiematour.commun.protocol import (
     TAILLE_MAX_MESSAGE,
     ErreurProtocole,
     decoder_message,

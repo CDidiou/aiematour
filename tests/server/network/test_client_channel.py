@@ -12,8 +12,8 @@ import json
 import pytest
 from websockets.exceptions import ConnectionClosedError
 
-from aiematour.server.gestionnaire_connexions import Connexion
-from aiematour.server.serveur_websocket import CanalClient
+from aiematour.server.connection_manager import Connexion
+from aiematour.server.websocket_server import CanalClient
 
 
 class FausseSocket:

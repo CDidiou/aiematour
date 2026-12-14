@@ -4,7 +4,7 @@ import threading
 
 import pytest
 
-from aiematour.server.gestionnaire_connexions import (
+from aiematour.server.connection_manager import (
     Connexion,
     EtatConnexion,
     GestionnaireConnexions,

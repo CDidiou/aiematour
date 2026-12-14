@@ -18,8 +18,8 @@ from itertools import pairwise
 import pytest
 
 from aiematour.commun.camp import Camp
-from aiematour.commun.temps import DT
-from aiematour.server.moteur.regles import NIVEAUX, Partie
+from aiematour.commun.timing import DT
+from aiematour.server.moteur.rules import NIVEAUX, Partie
 
 PAS, GRAINE = 1200, 42
 
