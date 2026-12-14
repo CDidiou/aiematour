@@ -87,6 +87,26 @@ class GestionnaireSalons:
             participant.pret = True
             return salon
 
+    def annuler_pret(self, joueur_id: str) -> SalonInterne | None:
+        """Retire l'état « prêt » d'un joueur (ex. après une déconnexion).
+
+        Tolérant : sans effet, et sans erreur, si le joueur n'est dans aucun
+        salon ou si le salon n'est plus en attente. Renvoie le salon concerné,
+        ou ``None`` si rien n'a été modifié.
+        """
+        with self._lock:
+            salon_id = self._salon_joueur.get(joueur_id)
+            salon = self._salons.get(salon_id) if salon_id else None
+            if salon is None or salon.statut != "attente":
+                return None
+            participant = next(
+                (p for p in salon.participants if p.joueur_id == joueur_id), None
+            )
+            if participant is None or not participant.pret:
+                return None
+            participant.pret = False
+            return salon
+
     def quitter(self, joueur_id: str) -> SalonInterne | None:
         with self._lock:
             salon_id = self._salon_joueur.pop(joueur_id, None)
