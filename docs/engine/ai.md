@@ -50,7 +50,7 @@ Chaque IA est associée à un camp et à une partie. À chaque pas de simulation
 5. si elle a proposé au moins une pose, `attente` augmente de `pause` (le retard éventuel est conservé) ;
 6. si elle n'a pas pu payer **un seul** personnage, elle ne propose rien et `attente` est ramenée à 0 : elle reste prête et réessaie à chaque pas dès que son énergie le permet, sans accumuler de retard qui déclencherait ensuite des vagues en rafale.
 
-Lorsque l'énergie suffit toujours (cas des profils actuels), le comportement est identique à celui de l'ancienne IA gratuite, tirage aléatoire compris : le test `tests/server/test_reference_ia.py` le garantit sur tous les profils : personnages et abscisses de la trace sont ceux de l'ancienne IA.
+Lorsque l'énergie suffit toujours (cas des profils actuels), le comportement est identique à celui de l'ancienne IA gratuite, tirage aléatoire compris : le test `tests/server/engine/test_ai_reference.py` le garantit sur tous les profils : personnages et abscisses de la trace sont ceux de l'ancienne IA.
 
 ## 4. Ce qui ne relève pas de `ai.py`
 
@@ -137,11 +137,11 @@ Lorsque la partie n'est plus `en_cours`, `Partie.avancer()` s'arrête immédiate
 
 | Fichier | Ce qui est vérifié |
 |---|---|
-| `tests/server/test_ai.py` | Délais, nombre de poses par vague, bornes de position, tirage reproductible, indépendance entre IA ; économie : ne propose que des personnages payables, budget décroissant, reste prête sans énergie, pas de rafale après une longue pénurie |
-| `tests/server/test_regles_ai.py` | Intégration avec le moteur : les poses de l'IA créent des soldats dans le bon camp, consomment l'énergie, sont refusées sans énergie, restent dans la zone du camp ; une IA par camp demandé ; l'IA n'est plus sollicitée une fois la partie terminée |
-| `tests/server/test_reference_ia.py` | Non-régression : décisions de l'IA à graine fixe (graine 42, 1 200 pas de 20 Hz, sans déplacement ni combat) pour chaque profil de `NIVEAUX`, et régularité exacte des vagues |
-| `tests/server/test_pas_fixe.py`, `tests/commun/test_temps.py` | Pas fixe : `avancer()` sans durée, 20 pas = 1 s, première vague après `pause` secondes, recharges tenues au pas près ; accumulateur de temps réel |
-| `tests/server/test_etats_partie.py`, `test_ids_entites.py` | Une IA factice vérifie que le moteur gère correctement la fin de partie et les identifiants de soldats |
+| `tests/server/engine/test_ai.py` | Délais, nombre de poses par vague, bornes de position, tirage reproductible, indépendance entre IA ; économie : ne propose que des personnages payables, budget décroissant, reste prête sans énergie, pas de rafale après une longue pénurie |
+| `tests/server/engine/test_ai_rules.py` | Intégration avec le moteur : les poses de l'IA créent des soldats dans le bon camp, consomment l'énergie, sont refusées sans énergie, restent dans la zone du camp ; une IA par camp demandé ; l'IA n'est plus sollicitée une fois la partie terminée |
+| `tests/server/engine/test_ai_reference.py` | Non-régression : décisions de l'IA à graine fixe (graine 42, 1 200 pas de 20 Hz, sans déplacement ni combat) pour chaque profil de `NIVEAUX`, et régularité exacte des vagues |
+| `tests/server/engine/test_fixed_step.py`, `tests/commun/test_temps.py` | Pas fixe : `avancer()` sans durée, 20 pas = 1 s, première vague après `pause` secondes, recharges tenues au pas près ; accumulateur de temps réel |
+| `tests/server/engine/test_game_states.py`, `test_entity_ids.py` | Une IA factice vérifie que le moteur gère correctement la fin de partie et les identifiants de soldats |
 
 Une IA de remplacement doit seulement exposer `decider(dt, energie, cout_de)` : les tests de `Partie` s'appuient sur ce contrat.
 

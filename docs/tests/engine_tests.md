@@ -36,8 +36,8 @@ uv run pytest -q
 Pour lancer un seul fichier :
 
 ```bash
-uv run pytest -q tests/server/test_ai.py
-uv run pytest -q tests/server/test_regles_ai.py
+uv run pytest -q tests/server/engine/test_ai.py
+uv run pytest -q tests/server/engine/test_ai_rules.py
 ```
 
 Pour obtenir le détail de chaque test :
@@ -84,8 +84,8 @@ car un thread qui plante avant la fin de la boucle ne vérifie plus rien.
 | Fichier | Périmètre |
 |---|---|
 | `tests/conftest.py` | Fixtures partagées (`regles_factory`, `avancer_secondes`) |
-| `tests/server/test_ai.py` | Tests unitaires de `IntelligenceArtificielle` |
-| `tests/server/test_regles_ai.py` | Intégration entre `Partie`, `Soldat` et l'IA |
+| `tests/server/engine/test_ai.py` | Tests unitaires de `IntelligenceArtificielle` |
+| `tests/server/engine/test_ai_rules.py` | Intégration entre `Partie`, `Soldat` et l'IA |
 
 Les autres fichiers de `tests/` (moteur, gestionnaire de parties, boucle, sérialiseur, client, configuration, ressources) sont inventoriés dans `tests/strategy.md`.
 

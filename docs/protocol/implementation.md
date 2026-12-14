@@ -366,9 +366,9 @@ relie.
 |---|---|
 | Enveloppe, modèles client et serveur, validation stricte | Présents |
 | Codec JSON avec direction obligatoire, limite 4 096 octets, rejet de `NaN` et `Infinity` | Présent |
-| Désérialisation des messages client, conversion de `poser_personnage` | Présentes (`tests/server/test_deserializer.py`) |
-| Construction de `snapshot` | Présente (`tests/server/test_serializer.py`) |
-| `seq` par connexion, registre en mémoire | Présents (`tests/server/test_gestionnaire_connexions.py`) |
+| Désérialisation des messages client, conversion de `poser_personnage` | Présentes (`tests/server/games/test_deserializer.py`) |
+| Construction de `snapshot` | Présente (`tests/server/games/test_serializer.py`) |
+| `seq` par connexion, registre en mémoire | Présents (`tests/server/network/test_connection_manager.py`) |
 | Gestionnaire de parties, boucle de simulation | Présents |
 | Tests de contrat des modèles et du codec (`tests/commun/test_messages.py`, `test_protocole.py`) | **Absents** |
 | Transport WebSocket, handshake, jetons, salons, reprise | Non présents (étape 3 de `development/roadmap.md`) |

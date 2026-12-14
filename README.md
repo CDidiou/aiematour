@@ -334,7 +334,7 @@ python -m pytest tests/config
 Exécuter un fichier particulier :
 
 ```bash
-python -m pytest tests/server/test_pas_fixe.py
+python -m pytest tests/server/engine/test_fixed_step.py
 ```
 
 Les tests couvrent notamment :

@@ -80,18 +80,34 @@ tests/
 │   └── test_theme.py
 │
 └── server/
-    ├── test_ai.py
-    ├── test_deserializer.py
-    ├── test_etats_partie.py
-    ├── test_game_loop.py
-    ├── test_game_manager.py
-    ├── test_gestionnaire_connexions.py
-    ├── test_graine.py
-    ├── test_ids_entites.py
-    ├── test_pas_fixe.py
-    ├── test_reference_ia.py
-    ├── test_regles_ai.py
-    └── test_serializer.py
+    ├── test_cli.py
+    ├── test_config_server.py
+    │
+    ├── engine/
+    │   ├── test_ai.py
+    │   ├── test_ai_reference.py
+    │   ├── test_ai_rules.py
+    │   ├── test_entity_ids.py
+    │   ├── test_fixed_step.py
+    │   ├── test_game_states.py
+    │   └── test_seed.py
+    │
+    ├── games/
+    │   ├── test_deserializer.py
+    │   ├── test_duel_session.py
+    │   ├── test_game_loop.py
+    │   ├── test_game_manager.py
+    │   └── test_serializer.py
+    │
+    └── network/
+        ├── test_client_channel.py
+        ├── test_connection_manager.py
+        ├── test_lobby_broadcast.py
+        ├── test_lobby_manager.py
+        ├── test_message_handling.py
+        ├── test_server_resume.py
+        ├── test_websocket_server.py
+        └── ws_bench.py
 ```
 
 La structure suit globalement celle des paquets applicatifs : `client`,
@@ -105,7 +121,7 @@ l'architecture réseau.
 
 ### 4.1. Règles et états de partie
 
-**Fichier :** `test_etats_partie.py`
+**Fichier :** `test_game_states.py`
 
 Les tests couvrent notamment :
 
@@ -118,7 +134,7 @@ Les tests couvrent notamment :
 -   l'arrêt de la simulation après la fin ;
 -   le refus d'un placement après la fin.
 
-**Fichier :** `test_regles_ai.py`
+**Fichier :** `test_ai_rules.py`
 
 Ce fichier vérifie l'intégration entre les décisions de l'IA et le
 moteur :
@@ -152,7 +168,7 @@ Les tests unitaires de l'IA portent sur :
 -   le comportement lorsque l'énergie manque ;
 -   l'absence de rafale après une longue attente.
 
-**Fichier :** `test_reference_ia.py`
+**Fichier :** `test_ai_reference.py`
 
 Ce fichier constitue un test de non-régression plus strict. Il compare
 les décisions de l'IA à des traces de référence pour les niveaux
@@ -167,7 +183,7 @@ peut donc nécessiter une mise à jour consciente des traces de référence.
 
 ### 4.3. Simulation à pas fixe et boucle de jeu
 
-**Fichiers :** `test_pas_fixe.py`, `test_game_loop.py` et
+**Fichiers :** `test_fixed_step.py`, `test_game_loop.py` et
 `commun/test_temps.py`.
 
 Les tests vérifient plusieurs niveaux du mécanisme temporel :
@@ -185,7 +201,7 @@ Les tests vérifient plusieurs niveaux du mécanisme temporel :
 -   l'appel du callback après chaque tick ;
 -   le déclenchement de la purge des parties abandonnées.
 
-`test_pas_fixe.py` vérifie également que `Partie.avancer()` n'accepte
+`test_fixed_step.py` vérifie également que `Partie.avancer()` n'accepte
 plus de durée : le moteur progresse par pas, et non en fonction d'un
 delta temporel arbitraire transmis par le client.
 
@@ -222,7 +238,7 @@ lorsque plusieurs joueurs partageront un serveur.
 
 ### 4.5. Connexions
 
-**Fichier :** `test_gestionnaire_connexions.py`
+**Fichier :** `test_connection_manager.py`
 
 Les tests couvrent :
 
@@ -276,7 +292,7 @@ sont échangés avec un pair distant.
 
 ### 4.7. Graines aléatoires et identifiants d'entités
 
-**Fichier :** `test_graine.py`
+**Fichier :** `test_seed.py`
 
 Les tests vérifient :
 
@@ -290,7 +306,7 @@ Les tests vérifient :
 -   le comportement de la graine lors d'un redémarrage ;
 -   la non-exposition de la graine au client.
 
-**Fichier :** `test_ids_entites.py`
+**Fichier :** `test_entity_ids.py`
 
 Les tests vérifient que les identifiants des tours et des soldats sont
 uniques et stables, qu'ils ne sont pas réutilisés après la mort d'un
@@ -508,7 +524,7 @@ python -m pytest tests/config
 python -m pytest tests/resources
 
 # Un fichier
-python -m pytest tests/server/test_game_manager.py
+python -m pytest tests/server/games/test_game_manager.py
 
 # Afficher les tests collectés sans les exécuter
 python -m pytest --collect-only

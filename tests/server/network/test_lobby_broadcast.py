@@ -8,7 +8,7 @@ avec le nouvel état (message déjà défini par le protocole, aucun nouveau typ
 
 import asyncio
 
-from banc_ws import (
+from ws_bench import (
     DELAI_RECONNEXION,
     attendre,
     msg,

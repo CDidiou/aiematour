@@ -8,7 +8,7 @@ que le refactor ne change rien d'observable.
 import json
 
 import pytest
-from banc_ws import msg, recevoir, serveur_banc  # noqa: F401  (fixture « banc »)
+from ws_bench import msg, recevoir, serveur_banc  # noqa: F401  (fixture « banc »)
 
 PING = {"horodatage_client": 12.5}
 

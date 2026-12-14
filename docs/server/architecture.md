@@ -592,14 +592,14 @@ L'archive de tests fournie contient des tests couvrant plusieurs composants du s
 
 | Domaine | Fichiers |
 |---|---|
-| Décisions de l'IA et règles associées | `test_ai.py`, `test_regles_ai.py`, `test_reference_ia.py` |
+| Décisions de l'IA et règles associées | `test_ai.py`, `test_ai_rules.py`, `test_ai_reference.py` |
 | Désérialisation des actions | `test_deserializer.py` |
-| États de partie | `test_etats_partie.py` |
-| Boucle de simulation | `test_game_loop.py`, `test_pas_fixe.py` |
+| États de partie | `test_game_states.py` |
+| Boucle de simulation | `test_game_loop.py`, `test_fixed_step.py` |
 | Gestionnaire de parties | `test_game_manager.py` |
-| Connexions et séquences | `test_gestionnaire_connexions.py` |
-| Graine et reproductibilité | `test_graine.py` |
-| Identifiants d'entités | `test_ids_entites.py` |
+| Connexions et séquences | `test_connection_manager.py` |
+| Graine et reproductibilité | `test_seed.py` |
+| Identifiants d'entités | `test_entity_ids.py` |
 | Sérialisation | `test_serializer.py` |
 
 Ces tests vérifient les briques unitaires et certaines interactions internes. L'archive ne fournit pas de preuve de tests bout en bout avec un vrai transport WebSocket et deux clients connectés. Ce manque est cohérent avec l'absence actuelle de transport et de handler réseau dans les sources.

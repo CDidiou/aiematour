@@ -378,10 +378,10 @@ Les tests présents dans l'archive `tests.zip` couvrent plusieurs propriétés i
 
 | Domaine | Fichiers de tests concernés | Vérifications principales |
 |---|---|---|
-| Règles et état terminal | `test_etats_partie.py` | Victoire, défaite, égalité et arrêt après fin de partie. |
-| Pas fixe | `test_pas_fixe.py`, `tests/commun/test_temps.py` | Un appel à `avancer()` correspond à un pas ; temporisations et accumulateur. |
-| IA et intégration | `test_ai.py`, `test_regles_ai.py`, `test_reference_ia.py` | Décisions, coûts, zones, graine et traces de référence. |
-| Identifiants | `test_ids_entites.py` | Attribution et unicité des identifiants. |
+| Règles et état terminal | `test_game_states.py` | Victoire, défaite, égalité et arrêt après fin de partie. |
+| Pas fixe | `test_fixed_step.py`, `tests/commun/test_temps.py` | Un appel à `avancer()` correspond à un pas ; temporisations et accumulateur. |
+| IA et intégration | `test_ai.py`, `test_ai_rules.py`, `test_ai_reference.py` | Décisions, coûts, zones, graine et traces de référence. |
+| Identifiants | `test_entity_ids.py` | Attribution et unicité des identifiants. |
 | Gestion de parties | `test_game_manager.py`, `test_game_loop.py` | Isolation et orchestration autour des parties. |
 | Sérialisation | `test_serializer.py`, `test_deserializer.py` | Conversion des données de partie et des actions. |
 

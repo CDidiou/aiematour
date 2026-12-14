@@ -336,6 +336,6 @@ Ce document identifie les tests présents dans l'archive fournie ; il ne préten
 - `src/aiematour/commun/temps.py` — implémentation de `DT`, `MAX_RATTRAPAGE` et `AccumulateurDePas`.
 - `src/aiematour/server/game_loop.py` — implémentation de `BoucleServeur`.
 - `src/aiematour/server/game_manager.py` — gestion des sessions et progression des parties.
-- `tests/commun/test_temps.py` et `tests/server/test_game_loop.py` — tests temporels et d'orchestration identifiés dans l'archive de tests.
+- `tests/commun/test_temps.py` et `tests/server/games/test_game_loop.py` — tests temporels et d'orchestration identifiés dans l'archive de tests.
 
 **Emplacement recommandé dans le dépôt :** `docs/server/simulation_loop.md`.

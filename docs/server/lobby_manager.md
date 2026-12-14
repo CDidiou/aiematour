@@ -409,7 +409,7 @@ Cette table décrit les besoins fonctionnels, pas un schéma JSON définitif. Le
 | Démarrage depuis un salon | Parcours cible décrit, non implémenté. |
 | Association salon / `partie_id` | Prévue dans le modèle, non implémentée. |
 | Messages de salon | Modèles V1.0 présents dans `commun/messages.py` (`CreerSalon`, `Salon`, `SalonPublic`, `ParticipantSalon`…), intégration serveur non réalisée. |
-| Tests dédiés au gestionnaire | Aucun fichier `test_gestionnaire_salons.py` dans l'archive de tests fournie. |
+| Tests dédiés au gestionnaire | Aucun fichier `test_lobby_manager.py` dans l'archive de tests fournie. |
 | Transport WebSocket et handshake complet | Non opérationnels dans les sources examinées. |
 
 Le gestionnaire de parties existant est principalement orienté session solo avec un propriétaire associé à `Camp.A`. Il ne remplace pas le gestionnaire de salons et ne fournit pas à lui seul la gestion d'un duel à deux joueurs.

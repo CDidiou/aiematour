@@ -172,4 +172,4 @@ from dataclasses import replace
 regles = replace(REGLES_NORMAL, ia=replace(REGLES_NORMAL.ia, pause=3))
 ```
 
-Un changement du rythme ou des paramètres de l'IA (`ia.pause`, `nombre_par_vague`, positions...) fait échouer `tests/server/test_reference_ia.py`, qui fige les décisions de l'IA à graine fixe sur chaque profil : mettre alors à jour ses valeurs de référence, en connaissance de cause. Les réglages de puissance des soldats et des tours n'y interviennent pas : la trace est mesurée sans déplacement ni combat.
+Un changement du rythme ou des paramètres de l'IA (`ia.pause`, `nombre_par_vague`, positions...) fait échouer `tests/server/engine/test_ai_reference.py`, qui fige les décisions de l'IA à graine fixe sur chaque profil : mettre alors à jour ses valeurs de référence, en connaissance de cause. Les réglages de puissance des soldats et des tours n'y interviennent pas : la trace est mesurée sans déplacement ni combat.

@@ -550,7 +550,7 @@ Ces limites ne remettent pas en cause le rôle du gestionnaire comme couche d'h�
 
 ## 16. Tests associés
 
-Les tests présents dans `tests/server/test_game_manager.py` couvrent notamment :
+Les tests présents dans `tests/server/games/test_game_manager.py` couvrent notamment :
 
 | Domaine | Comportement vérifié |
 |---|---|
@@ -569,7 +569,7 @@ Les tests présents dans `tests/server/test_game_manager.py` couvrent notamment 
 | Compteur `tick` | Chaque partie possède son propre compteur. |
 | Réinitialisation | Le redémarrage vide la file et remet le tick à zéro. |
 
-`tests/server/test_game_loop.py` complète ces vérifications sur l'appel périodique du gestionnaire. `tests/server/test_gestionnaire_connexions.py` couvre le compteur `seq` et le cycle d'état des connexions, qui sont des responsabilités distinctes.
+`tests/server/games/test_game_loop.py` complète ces vérifications sur l'appel périodique du gestionnaire. `tests/server/network/test_connection_manager.py` couvre le compteur `seq` et le cycle d'état des connexions, qui sont des responsabilités distinctes.
 
 ### Point de cohérence entre source et tests
 
