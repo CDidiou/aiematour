@@ -13,6 +13,7 @@ from banc_ws import (
     attendre,
     msg,
     recevoir,
+    serveur_banc,  # noqa: F401  (fixture « banc »)
 )
 
 from aiematour.server.serveur_websocket import (

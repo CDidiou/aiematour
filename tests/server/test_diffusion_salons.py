@@ -14,6 +14,7 @@ from banc_ws import (
     msg,
     recevoir,
     rien_a_recevoir,
+    serveur_banc,  # noqa: F401  (fixture « banc »)
 )
 
 PING = {"horodatage_client": 1.0}
