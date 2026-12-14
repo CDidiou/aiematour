@@ -5,92 +5,22 @@ réellement 60 secondes (decisions.md §5, §9 critères 3 à 6 et 13, §11.1).
 """
 
 import asyncio
-import json
-from dataclasses import dataclass, field
 
-import pytest
-from websockets.asyncio.client import ClientConnection, connect
-from websockets.asyncio.server import serve
+from banc_ws import (
+    DELAI_RECONNEXION,
+    Banc,
+    Horloge,
+    attendre,
+    msg,
+    recevoir,
+)
 
-from aiematour.commun.protocole import encoder_message
 from aiematour.server.serveur_websocket import (
     CODE_CONNEXION_REMPLACEE,
     ServeurWebSocket,
 )
 
-DELAI = 60
-
-
-class Horloge:
-    def __init__(self) -> None:
-        self.t = 0.0
-
-    def __call__(self) -> float:
-        return self.t
-
-
-def msg(type_, payload=None):
-    return encoder_message(
-        {"version_protocole": "1.0", "type": type_, "payload": payload or {}},
-        direction="client",
-    )
-
-
-async def recevoir(ws: ClientConnection) -> dict:
-    return json.loads(await asyncio.wait_for(ws.recv(), timeout=2))
-
-
-async def attendre(condition, delai=2.0):
-    """Attend qu'une condition côté serveur devienne vraie (sans sleep fixe)."""
-    fin = asyncio.get_running_loop().time() + delai
-    while not condition():
-        if asyncio.get_running_loop().time() > fin:
-            raise AssertionError("condition non atteinte dans le délai")
-        await asyncio.sleep(0.005)
-
-
-@dataclass
-class Banc:
-    serveur: ServeurWebSocket
-    horloge: Horloge
-    port: int
-    clients: list = field(default_factory=list)
-
-    async def saluer(self) -> tuple[ClientConnection, dict]:
-        """Ouvre une socket et fait le hello ; renvoie (socket, welcome)."""
-        ws = await connect(f"ws://127.0.0.1:{self.port}")
-        self.clients.append(ws)
-        await ws.send(msg("hello", {"version_client": "test"}))
-        return ws, await recevoir(ws)
-
-    async def ouvrir(self, pseudo, jeton=None):
-        """Handshake complet ; renvoie (socket, welcome, réponse à connexion)."""
-        ws, welcome = await self.saluer()
-        payload = {"pseudo": pseudo}
-        if jeton is not None:
-            payload["jeton_reprise"] = jeton
-        await ws.send(msg("connexion", payload))
-        return ws, welcome, await recevoir(ws)
-
-    async def couper(self, ws, joueur_id):
-        """Ferme la socket et attend que le serveur ait enregistré la déconnexion."""
-        await ws.close()
-        await attendre(lambda: self.serveur.joueurs[joueur_id].connexion is None)
-
-
-@pytest.fixture
-async def banc():
-    horloge = Horloge()
-    serveur = ServeurWebSocket(
-        host="127.0.0.1", port=0, delai_reconnexion_s=DELAI, horloge=horloge
-    )
-    serveur._server = await serve(serveur._gerer_client, "127.0.0.1", 0)
-    port = serveur._server.sockets[0].getsockname()[1]
-    banc = Banc(serveur, horloge, port)
-    yield banc
-    for ws in banc.clients:
-        await ws.close()
-    await serveur.fermer()
+DELAI = DELAI_RECONNEXION
 
 
 async def creer_salon_duel(ws) -> str:
