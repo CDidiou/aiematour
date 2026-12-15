@@ -172,21 +172,25 @@ async def test_la_deconnexion_demarre_le_delai_de_reprise(banc):
 
 
 async def test_la_deconnexion_annule_le_pret_de_ce_joueur_seulement(banc):
-    wa, _, ca = await banc.ouvrir("Alice")
-    wb, _, _ = await banc.ouvrir("Bob")
-    alice = ca["payload"]["profil"]["joueur_id"]
+    wa, _, _ = await banc.ouvrir("Alice")
+    wb, _, cb = await banc.ouvrir("Bob")
+    bob = cb["payload"]["profil"]["joueur_id"]
     salon_id = await creer_salon_duel(wa)
     await wb.send(msg("rejoindre_salon", {"salon_id": salon_id}))
     await recevoir(wb)
-    for ws in (wa, wb):
-        await ws.send(msg("pret"))
-        await recevoir(ws)
+    await recevoir(wa)  # notification de l'arrivée de Bob
+    # Seule Alice est prête (si les deux l'étaient, la partie démarrerait).
+    await wa.send(msg("pret"))
+    await recevoir(wa)
     participants = banc.serveur.salons.obtenir(salon_id).participants
-    assert [p.pret for p in participants] == [True, True]
+    assert [p.pret for p in participants] == [True, False]
 
-    await banc.couper(wa, alice)
+    await banc.couper(wb, bob)  # Bob part : le prêt d'Alice n'est pas touché
 
-    assert [p.pret for p in participants] == [False, True]
+    assert [p.pret for p in participants] == [True, False]
+    await banc.couper(wa, banc.serveur.salons.obtenir(salon_id).participants[0].joueur_id)
+
+    assert [p.pret for p in participants] == [False, False]
 
 
 async def test_le_pret_reste_annule_apres_la_reprise(banc):

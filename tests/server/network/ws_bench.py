@@ -75,6 +75,32 @@ class Client:
     pseudo: str = ""
 
 
+# ----------------------------------------------------------------------
+# Parties : lancer un duel, faire avancer la simulation, poser une action
+# ----------------------------------------------------------------------
+
+POSE_A = (100, 450)  # le camp A joue en bas du terrain, le camp B en haut
+POSE_B = (100, 150)
+
+
+async def lire_jusqu(ws: ClientConnection, type_message: str, delai: float = 2.0) -> list[dict[str, Any]]:
+    """Lit les messages jusqu'au premier de ce type (inclus) et les renvoie tous."""
+    lus: list[dict[str, Any]] = []
+    while not lus or lus[-1]["type"] != type_message:
+        lus.append(await recevoir(ws, delai))
+    return lus
+
+
+def action(partie_id: str, action_id: str, personnage: str = "Ninja", pos: tuple[float, float] = POSE_A) -> str:
+    """Message client ``action`` : poser ``personnage`` en ``pos``."""
+    x, y = pos
+    return msg(
+        "action",
+        {"action_id": action_id, "action_type": "poser_personnage", "personnage": personnage, "x": x, "y": y},
+        partie_id=partie_id,
+    )
+
+
 @dataclass
 class Banc:
     serveur: ServeurWebSocket
@@ -108,6 +134,55 @@ class Banc:
         """Ferme la socket et attend que le serveur ait enregistré la déconnexion."""
         await ws.close()
         await attendre(lambda: self.serveur.joueurs[joueur_id].connexion is None)
+
+
+    async def avancer(self, pas: int = 1) -> None:
+        """Fait avancer la simulation de ``pas`` pas, sans thread ni attente réelle."""
+        for _ in range(pas):
+            self.serveur.boucle.tick_une_fois()
+            await asyncio.sleep(0)  # laisse la boucle réseau traiter la notification du pas
+
+    async def lancer_duel(self, energie: float = 100) -> "Duel":
+        """Alice crée un duel, Bob le rejoint, les deux se déclarent prêts.
+
+        Renvoie la partie une fois ``debut_partie`` et le premier snapshot reçus
+        par les deux joueurs. Les deux camps reçoivent ``energie`` pour que les
+        poses ne dépendent pas de la recharge.
+        """
+        alice = await self.joueur("Alice")
+        bob = await self.joueur("Bob")
+        await alice.ws.send(msg("creer_salon", {"mode": "duel"}))
+        salon_id = (await recevoir(alice.ws))["payload"]["salon"]["salon_id"]
+        await bob.ws.send(msg("rejoindre_salon", {"salon_id": salon_id}))
+        await alice.ws.send(msg("pret"))
+        await bob.ws.send(msg("pret"))
+        avant_alice = await lire_jusqu(alice.ws, "snapshot")
+        avant_bob = await lire_jusqu(bob.ws, "snapshot")
+        partie_id = avant_alice[-1]["partie_id"]
+        duel = Duel(self, alice, bob, salon_id, partie_id, avant_alice, avant_bob)
+        for camp in duel.partie().energie:
+            duel.partie().energie[camp] = energie
+        return duel
+
+
+@dataclass
+class Duel:
+    """Une partie en cours entre Alice (camp A) et Bob (camp B)."""
+
+    banc: Banc
+    alice: Client
+    bob: Client
+    salon_id: str
+    partie_id: str
+    avant_alice: list[dict[str, Any]]  # tout ce qu'Alice a reçu jusqu'au premier snapshot
+    avant_bob: list[dict[str, Any]]
+
+    @property
+    def session(self):
+        return self.banc.serveur.parties.obtenir(self.partie_id)
+
+    def partie(self):
+        return self.session.partie
 
 
 @pytest.fixture(name="banc")

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import secrets
 import threading
-import time
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -71,7 +70,9 @@ class GestionnaireSalons:
                 raise SalonErreur("salon_complet")
             if salon.mode == "solo":
                 raise SalonErreur("salon_solo_prive")
-            salon.participants.append(Participant(joueur_id, pseudo, camp="B"))
+            # Camp resté libre : si le créateur est parti, le nouveau venu prend le A.
+            camp: Literal["A", "B"] = "B" if any(p.camp == "A" for p in salon.participants) else "A"
+            salon.participants.append(Participant(joueur_id, pseudo, camp=camp))
             self._salon_joueur[joueur_id] = salon_id
             return salon
 
@@ -105,6 +106,43 @@ class GestionnaireSalons:
             if participant is None or not participant.pret:
                 return None
             participant.pret = False
+            return salon
+
+    @staticmethod
+    def peut_demarrer(salon: SalonInterne) -> bool:
+        """Vrai si le salon, en attente, a tout ce qu'il faut pour lancer sa partie.
+
+        Un salon solo démarre dès que son joueur est prêt ; un duel, quand ses
+        deux joueurs le sont.
+        """
+        if salon.statut != "attente":
+            return False
+        attendus = 1 if salon.mode == "solo" else 2
+        return len(salon.participants) == attendus and all(p.pret for p in salon.participants)
+
+    def demarrer(self, salon_id: str, partie_id: str) -> SalonInterne:
+        """Fait passer le salon à ``en_cours`` en le liant à sa partie."""
+        with self._lock:
+            salon = self.obtenir(salon_id)
+            if not self.peut_demarrer(salon):
+                raise SalonErreur("salon_non_pret")
+            salon.statut = "en_cours"
+            salon.partie_id = partie_id
+            return salon
+
+    def terminer(self, salon_id: str) -> SalonInterne:
+        """Ferme le salon d'une partie finie : ses joueurs sont libérés.
+
+        Tolérant : sans effet sur un salon déjà fermé. Les participants restent
+        listés dans le salon (état final), mais ne lui sont plus rattachés et
+        peuvent en créer ou en rejoindre un autre.
+        """
+        with self._lock:
+            salon = self._salons[salon_id]
+            for participant in salon.participants:
+                if self._salon_joueur.get(participant.joueur_id) == salon_id:
+                    del self._salon_joueur[participant.joueur_id]
+            salon.statut = "ferme"
             return salon
 
     def quitter(self, joueur_id: str) -> SalonInterne | None:

@@ -6,6 +6,7 @@ import logging
 import secrets
 import time
 import uuid
+from collections import deque
 from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass, field
 from typing import Any
@@ -13,6 +14,7 @@ from typing import Any
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
+from aiematour.commun.characters import PERSONNAGES
 from aiematour.commun.messages import VERSION_PROTOCOLE
 from aiematour.commun.protocol import (
     ErreurProtocole,
@@ -24,6 +26,13 @@ from aiematour.server.connection_manager import (
     Connexion,
     GestionnaireConnexions,
     preparer_enveloppe_serveur,
+)
+from aiematour.server.game_loop import BoucleServeur
+from aiematour.server.game_manager import (
+    AccesRefuse,
+    GestionnaireParties,
+    PartieInconnue,
+    SessionPartie,
 )
 from aiematour.server.lobby_manager import (
     GestionnaireSalons,
@@ -38,28 +47,124 @@ logger = logging.getLogger(__name__)
 CODE_CONNEXION_REMPLACEE = 4001
 
 
+def _oublier_echec(futur: asyncio.Future[None]) -> None:
+    """Consomme le résultat d'un envoi en fond : seul l'inattendu est journalisé."""
+    if futur.cancelled():
+        return
+    erreur = futur.exception()
+    if erreur is not None and not isinstance(erreur, ConnectionClosed):
+        logger.error("Échec d'un envoi en fond", exc_info=erreur)
+
+
 @dataclass(eq=False)
 class CanalClient:
     """Point unique d'émission vers une connexion WebSocket.
 
-    Tout message serveur → client passe par ``envoyer``. Le verrou rend
-    indissociables l'attribution du ``seq`` et l'écriture sur la socket : même
-    si plusieurs tâches émettent en même temps vers le même client (réponse à
-    sa requête, notification déclenchée par l'autre joueur, plus tard les
-    snapshots), l'ordre d'arrivée des messages suit exactement l'ordre des
-    ``seq`` (decisions.md §6 : toute rupture de ``seq`` déclenche une resync).
+    Tout message serveur → client passe par ce canal, dans une file unique :
+    l'ordre d'émission est l'ordre *de la demande*, quelle que soit la façon
+    dont elle est faite. ``envoyer`` attend que le message soit parti ;
+    ``envoyer_en_fond`` rend la main aussitôt (notification à un autre
+    joueur). Le ``seq`` est attribué au moment de l'écriture sur la socket,
+    seul moment où l'ordre ne peut plus changer : l'ordre d'arrivée suit
+    exactement celui des ``seq`` (decisions.md §6 : toute rupture de ``seq``
+    déclenche une resync) *et* celui des changements d'état qu'ils annoncent.
     """
 
     ws: ServerConnection
     connexion: Connexion
     # Joueur identifié sur ce canal ; ``None`` tant que ``connexion`` n'a pas abouti.
     joueur: Joueur | None = None
-    _verrou: asyncio.Lock = field(default_factory=asyncio.Lock, init=False, repr=False)
+    # --- Diffusion de partie (voir ``ServeurWebSocket._servir``) -------------
+    # ``True`` dès que la partie a été présentée à ce canal (début ou reprise) :
+    # avant cela, la diffusion périodique ne lui envoie rien.
+    presente: bool = False
+    # Tick du dernier snapshot envoyé sur ce canal.
+    dernier_tick_envoye: int | None = None
+    # Un snapshot plus récent est attendu ; plusieurs demandes se fondent en une.
+    snapshot_demande: bool = False
+    tache_service: asyncio.Task[None] | None = field(default=None, repr=False)
+    _file: deque[tuple[Callable[[], Awaitable[None]], asyncio.Future[None]]] = field(
+        default_factory=deque, init=False, repr=False
+    )
+    _pompe: asyncio.Task[None] | None = field(default=None, init=False, repr=False)
 
-    async def envoyer(self, type_message: str, payload: dict[str, Any], *, partie_id: str | None = None) -> None:
-        async with self._verrou:
-            message = preparer_enveloppe_serveur(type_message, payload, connexion=self.connexion, partie_id=partie_id)
+    def _poster(self, ecrire: Callable[[], Awaitable[None]]) -> asyncio.Future[None]:
+        """Met une écriture en file ; démarre la pompe si elle est au repos."""
+        futur: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self._file.append((ecrire, futur))
+        if self._pompe is None or self._pompe.done():
+            self._pompe = asyncio.create_task(self._vider())
+        return futur
+
+    async def _vider(self) -> None:
+        while self._file:
+            ecrire, futur = self._file.popleft()
+            if futur.done():  # l'appelant a renoncé (annulation)
+                continue
+            try:
+                await ecrire()
+            except asyncio.CancelledError:
+                futur.cancel()  # pompe arrêtée : personne ne doit attendre indéfiniment
+                raise
+            except Exception as exc:  # noqa: BLE001  (l'échec est transmis à l'appelant)
+                if not futur.done():
+                    futur.set_exception(exc)
+            else:
+                if not futur.done():
+                    futur.set_result(None)
+
+    def fermer(self) -> None:
+        """Abandonne les envois en attente : la connexion est terminée."""
+        if self._pompe is not None and not self._pompe.done():
+            self._pompe.cancel()
+        while self._file:
+            self._file.popleft()[1].cancel()
+
+    async def _ecrire(
+        self, type_message: str, payload: dict[str, Any], partie_id: str | None, tick: int | None
+    ) -> None:
+        message = preparer_enveloppe_serveur(
+            type_message, payload, connexion=self.connexion, partie_id=partie_id, tick=tick
+        )
+        await self.ws.send(encoder_message(message, direction="serveur"))
+
+    async def envoyer(
+        self,
+        type_message: str,
+        payload: dict[str, Any],
+        *,
+        partie_id: str | None = None,
+        tick: int | None = None,
+    ) -> None:
+        """Envoie un message et attend qu'il soit écrit ; propage l'échec d'écriture."""
+        await self._poster(lambda: self._ecrire(type_message, payload, partie_id, tick))
+
+    def envoyer_en_fond(self, type_message: str, payload: dict[str, Any]) -> None:
+        """Met un message en file sans attendre (le destinataire n'est pas l'appelant).
+
+        Un destinataire parti n'est pas une erreur : il se resynchronisera à
+        son retour. Tout autre échec est journalisé.
+        """
+        futur = self._poster(lambda: self._ecrire(type_message, payload, None, None))
+        futur.add_done_callback(_oublier_echec)
+
+    async def envoyer_snapshot(self, construire: Callable[[int], dict[str, Any]]) -> int:
+        """Envoie un snapshot construit *au moment de l'écriture*, et renvoie son tick.
+
+        ``construire(seq)`` est appelée quand vient le tour du message : l'état
+        envoyé est donc le plus récent possible. Le ``seq`` n'est consommé que
+        si la construction réussit (un échec ne laisse pas de trou).
+        """
+        ticks: list[int] = []
+
+        async def ecrire() -> None:
+            message = construire(self.connexion.dernier_seq_emis + 1)
+            self.connexion.prochain_seq()
             await self.ws.send(encoder_message(message, direction="serveur"))
+            ticks.append(message["tick"])
+
+        await self._poster(ecrire)
+        return ticks[0]
 
     async def refuser(self, demande: str, code: str, message: str) -> None:
         await self.envoyer("refus", {"code": code[:128], "message": message[:256], "type_demande": demande})
@@ -90,7 +195,26 @@ class Joueur:
         return self.canal.connexion if self.canal is not None else None
 
 
+@dataclass
+class PartieReseau:
+    """Ce que la couche réseau sait d'une partie en cours : qui la joue.
+
+    ``jetons`` associe à chaque joueur le jeton secret que ``GestionnaireParties``
+    lui a attribué ; il ne quitte jamais le serveur. Une fois la partie
+    terminée, l'objet subsiste tant qu'un joueur n'a pas reçu sa fin
+    (``fin_a_livrer``), par exemple parce qu'il était déconnecté.
+    """
+
+    partie_id: str
+    salon_id: str
+    joueurs: list[str]
+    jetons: dict[str, str] = field(repr=False)
+    terminee: bool = False
+    fin_a_livrer: set[str] = field(default_factory=set)
+
+
 HandlerSalon = Callable[[CanalClient, Joueur, dict[str, Any]], Awaitable[None]]
+HandlerPartie = Callable[[CanalClient, Joueur, PartieReseau, dict[str, Any]], Awaitable[None]]
 
 
 class ServeurWebSocket:
@@ -106,6 +230,7 @@ class ServeurWebSocket:
         nom_serveur: str = "AieMaTour",
         horloge: Callable[[], float] | None = None,
         intervalle_expiration_s: float = 1.0,
+        parties: GestionnaireParties | None = None,
     ) -> None:
         self.host, self.port = host, port
         self.triche_autorisee = triche_autorisee
@@ -120,6 +245,15 @@ class ServeurWebSocket:
         self._taches_fond: set[asyncio.Task[None]] = set()
         self.connexions = GestionnaireConnexions()
         self.salons = GestionnaireSalons()
+        # Parties : la simulation tourne dans le thread de ``boucle`` ; ce thread
+        # ne touche jamais une socket, il prévient la boucle asyncio (§ sur_tick).
+        self.parties = parties or GestionnaireParties(
+            delai_reconnexion_secondes=float(delai_reconnexion_s), horloge=self._horloge
+        )
+        self.boucle = BoucleServeur(self.parties, sur_tick=self._sur_tick)
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._parties_reseau: dict[str, PartieReseau] = {}
+        self._partie_du_joueur: dict[str, str] = {}
         self.joueurs: dict[str, Joueur] = {}
         self._jetons: dict[str, str] = {}
         self._server: Any = None
@@ -131,6 +265,12 @@ class ServeurWebSocket:
             "pret": self._pret,
             "quitter_salon": self._quitter_salon,
         }
+        # Opérations de jeu : le joueur doit être dans la partie désignée.
+        self._handlers_partie: dict[str, HandlerPartie] = {
+            "action": self._action,
+            "resync_request": self._resync_request,
+            "abandonner": self._abandonner,
+        }
 
     # ------------------------------------------------------------------
     # Cycle de vie du serveur
@@ -139,14 +279,18 @@ class ServeurWebSocket:
     async def demarrer(self) -> None:
         self._server = await serve(self._gerer_client, self.host, self.port, max_size=4096, ping_interval=20, ping_timeout=20)
         logger.info("Serveur %s à l'écoute sur %s:%s", self.nom_serveur, self.host, self.port)
+        self._loop = asyncio.get_running_loop()
         self._tache_expiration = asyncio.create_task(self._boucle_expiration())
+        self.boucle.demarrer()
         try:
             await self._server.serve_forever()
         finally:
             await self._arreter_taches()
+            await asyncio.to_thread(self.boucle.arreter)
 
     async def fermer(self) -> None:
         await self._arreter_taches()
+        await asyncio.to_thread(self.boucle.arreter)
         if self._server is not None:
             self._server.close()
             await self._server.wait_closed()
@@ -191,6 +335,7 @@ class ServeurWebSocket:
             del self.joueurs[joueur.joueur_id]
             purges.append(joueur.joueur_id)
             logger.info("Joueur %s expiré (reprise non effectuée)", joueur.joueur_id)
+            self._oublier_joueur(joueur.joueur_id)
             if salon_quitte is not None:
                 self._diffuser_salon(salon_quitte)
         return purges
@@ -200,6 +345,7 @@ class ServeurWebSocket:
     # ------------------------------------------------------------------
 
     async def _gerer_client(self, ws: ServerConnection) -> None:
+        self._loop = asyncio.get_running_loop()
         canal = CanalClient(ws, self.connexions.creer())
         try:
             if not await self._handshake(canal):
@@ -215,7 +361,7 @@ class ServeurWebSocket:
                     await canal.envoyer("error", {"code": "message_invalide", "message": str(exc)[:256]})
                     await ws.close(code=1002, reason="Message invalide")
                     break
-                if not await self._traiter(canal, msg["type"], msg["payload"]):
+                if not await self._traiter(canal, msg["type"], msg["payload"], msg.get("partie_id")):
                     break
         except (TimeoutError, ErreurProtocole) as exc:
             logger.info("Handshake interrompu : %s", exc)
@@ -223,6 +369,7 @@ class ServeurWebSocket:
             pass
         finally:
             self._deconnecter(canal)
+            canal.fermer()
 
     async def _handshake(self, canal: CanalClient) -> bool:
         """Attend le ``hello`` et répond ``welcome`` ; ``False`` si la connexion doit se terminer."""
@@ -260,13 +407,16 @@ class ServeurWebSocket:
             salon = self.salons.annuler_pret(joueur.joueur_id)
             if salon is not None:
                 self._diffuser_salon(salon)
+            self._suspendre_partie(joueur)
         self.connexions.fermer(canal.connexion.connexion_id)
 
     # ------------------------------------------------------------------
     # Aiguillage des messages
     # ------------------------------------------------------------------
 
-    async def _traiter(self, canal: CanalClient, typ: str, payload: dict[str, Any]) -> bool:
+    async def _traiter(
+        self, canal: CanalClient, typ: str, payload: dict[str, Any], partie_id: str | None = None
+    ) -> bool:
         """Traite un message ; ``False`` si la connexion doit être fermée ensuite."""
         if typ == "connexion":
             return await self._connexion(canal, payload)
@@ -280,8 +430,14 @@ class ServeurWebSocket:
         handler = self._handlers.get(typ)
         if handler is not None:
             await handler(canal, joueur, payload)
-        elif typ in {"action", "resync_request", "abandonner"}:
-            await canal.refuser(typ, "partie_non_demarree", "Le transport de partie sera activé avec le démarrage des parties.")
+        elif typ in self._handlers_partie:
+            partie = self._partie_du(joueur.joueur_id)
+            if partie is None:
+                await canal.refuser(typ, "partie_non_demarree", "Vous n'êtes dans aucune partie.")
+            elif partie_id != partie.partie_id:
+                await canal.refuser(typ, "partie_inconnue", "Cette partie n'est pas la vôtre.")
+            else:
+                await self._handlers_partie[typ](canal, joueur, partie, payload)
         else:
             await canal.refuser(typ, "operation_non_supportee", "Opération non prise en charge.")
         return True
@@ -322,6 +478,11 @@ class ServeurWebSocket:
         if remplacee is not None and remplacee is not canal.ws:
             self._fermer_en_fond(remplacee, CODE_CONNEXION_REMPLACEE, "Connexion remplacée")
         await canal.envoyer("connecte", {"profil": {"pseudo": joueur.pseudo, "joueur_id": joueur.joueur_id}, "jeton_reprise": joueur.jeton})
+        if token:
+            # Joueur en partie : snapshot complet avant que la simulation reprenne.
+            partie = self._partie_du(joueur.joueur_id)
+            if partie is not None:
+                self._servir(canal, partie, joueur.joueur_id, reprise=True)
         return True
 
     # ------------------------------------------------------------------
@@ -333,6 +494,9 @@ class ServeurWebSocket:
         await canal.envoyer("salons", {"salons": salons})
 
     async def _creer_salon(self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]) -> None:
+        if payload["mode"] == "solo" and payload.get("difficulte") == "cheat" and not self.triche_autorisee:
+            await canal.refuser("creer_salon", "triche_interdite", "Le mode triche n'est pas autorisé sur ce serveur.")
+            return
         try:
             salon = self.salons.creer(joueur.joueur_id, joueur.pseudo, payload["mode"], payload.get("difficulte"))
         except SalonErreur as exc:
@@ -355,10 +519,21 @@ class ServeurWebSocket:
         except SalonErreur as exc:
             await canal.refuser("pret", str(exc), "Impossible de modifier l'état prêt.")
             return
+        # Dernier joueur prêt : la partie est créée tout de suite, de sorte que
+        # le salon annoncé à tous est déjà « en_cours ».
+        partie = self._creer_partie(salon) if self.salons.peut_demarrer(salon) else None
         self._diffuser_salon(salon, sauf=joueur.joueur_id)
         await canal.envoyer("salon", {"salon": self.salons.public(salon)})
+        if partie is not None:
+            self._lancer_partie(partie)
 
     async def _quitter_salon(self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]) -> None:
+        actuel = self.salons.salon_du_joueur(joueur.joueur_id)
+        if actuel is not None and actuel.statut == "en_cours":
+            # Quitter n'est pas abandonner : l'adversaire ne doit pas perdre sa partie
+            # par un message ambigu. L'abandon est un acte explicite.
+            await canal.refuser("quitter_salon", "partie_en_cours", "Une partie est en cours : utilisez abandonner.")
+            return
         salon = self.salons.quitter(joueur.joueur_id)
         if salon is None:
             await canal.refuser("quitter_salon", "pas_dans_un_salon", "Vous n'êtes dans aucun salon.")
@@ -378,34 +553,291 @@ class ServeurWebSocket:
                 continue
             joueur = self.joueurs.get(participant.joueur_id)
             if joueur is not None and joueur.canal is not None:
-                self._envoyer_en_fond(joueur.canal, "salon", {"salon": self.salons.public(salon)})
+                joueur.canal.envoyer_en_fond("salon", {"salon": self.salons.public(salon)})
+
+    # ------------------------------------------------------------------
+    # Parties : démarrage, échanges de jeu, fin
+    # ------------------------------------------------------------------
+
+    def _partie_du(self, joueur_id: str) -> PartieReseau | None:
+        partie_id = self._partie_du_joueur.get(joueur_id)
+        return self._parties_reseau.get(partie_id) if partie_id else None
+
+    def _creer_partie(self, salon: SalonInterne) -> PartieReseau:
+        """Crée la partie d'un salon prêt et passe le salon à ``en_cours``.
+
+        Duel : le joueur du camp A du salon prend le camp A. Solo : le joueur
+        affronte l'IA, à la difficulté du salon (``normal`` par défaut).
+        """
+        participants = sorted(salon.participants, key=lambda p: p.camp)
+        if salon.mode == "solo":
+            session = self.parties.creer(salon.difficulte or "normal", joueur_id=participants[0].joueur_id)
+        else:
+            session = self.parties.creer_duel(participants[0].joueur_id, participants[1].joueur_id)
+        try:
+            self.salons.demarrer(salon.salon_id, session.partie_id)
+        except SalonErreur:
+            self.parties.detruire(session.partie_id)
+            raise
+        partie = PartieReseau(
+            session.partie_id,
+            salon.salon_id,
+            [p.joueur_id for p in session.participants],
+            {p.joueur_id: p.token for p in session.participants},
+        )
+        self._parties_reseau[partie.partie_id] = partie
+        for joueur_id in partie.joueurs:
+            self._partie_du_joueur[joueur_id] = partie.partie_id
+        return partie
+
+    def _lancer_partie(self, partie: PartieReseau) -> None:
+        """Présente la partie à chaque joueur : ``debut_partie`` puis snapshot."""
+        for joueur_id in partie.joueurs:
+            joueur = self.joueurs.get(joueur_id)
+            if joueur is not None and joueur.canal is not None:
+                self._servir(joueur.canal, partie, joueur_id, debut=True)
+            elif joueur is not None:
+                self._suspendre_partie(joueur)
+
+    @staticmethod
+    def _payload_debut(partie: PartieReseau, session: SessionPartie, joueur_id: str) -> dict[str, Any]:
+        participant = session.participant(joueur_id)
+        assert participant is not None
+        camp = participant.camp
+        catalogue = [
+            {
+                "nom": p.nom,
+                "cout": round(session.partie.cout_personnage(camp, p)),
+                "pv": p.pv,
+                "attaque": p.attaque,
+                "vitesse": p.vitesse,
+                "portee": p.portee,
+                "fort_contre": p.fort_contre,
+                "faible_contre": p.faible_contre,
+            }
+            for p in PERSONNAGES
+        ]
+        return {
+            "salon_id": partie.salon_id,
+            "camp": camp.value,
+            "catalogue": catalogue,
+            "graine": session.partie.seed,
+            "difficulte": session.difficulte,
+        }
+
+    @staticmethod
+    def _payload_fin(session: SessionPartie) -> dict[str, Any]:
+        vainqueur = session.partie.vainqueur
+        return {
+            "vainqueur": vainqueur.value if vainqueur is not None else None,
+            "egalite": vainqueur is None,
+            "statistiques": {"ticks": session.tick},
+            "raison": session.raison_fin or "tours_detruites",
+        }
+
+    def _servir(
+        self,
+        canal: CanalClient,
+        partie: PartieReseau,
+        joueur_id: str,
+        *,
+        debut: bool = False,
+        reprise: bool = False,
+    ) -> None:
+        """Demande l'envoi à ``canal`` de ce que la partie lui doit.
+
+        Un seul service tourne par canal. Pendant qu'il envoie (client lent),
+        les demandes suivantes se fondent en une seule : le client reçoit
+        ensuite l'état *le plus récent*, jamais une file de snapshots périmés.
+        """
+        if debut or reprise:
+            canal.presente = True
+        canal.snapshot_demande = True
+        if canal.tache_service is None or canal.tache_service.done():
+            canal.tache_service = self._lancer_en_fond(
+                self._servir_canal(canal, partie, joueur_id, debut=debut, reprise=reprise)
+            )
+
+    async def _servir_canal(
+        self, canal: CanalClient, partie: PartieReseau, joueur_id: str, *, debut: bool, reprise: bool
+    ) -> None:
+        try:
+            if debut:
+                session = self.parties.obtenir(partie.partie_id)
+                await canal.envoyer("debut_partie", self._payload_debut(partie, session, joueur_id), partie_id=partie.partie_id)
+            while canal.snapshot_demande:
+                canal.snapshot_demande = False
+                session = await self._envoyer_snapshot(canal, partie, joueur_id, reprise=reprise)
+                reprise = False
+                self._constater_fin(partie, session, sauf=canal)
+                if partie.terminee and joueur_id in partie.fin_a_livrer:
+                    await canal.envoyer(
+                        "partie_finished", self._payload_fin(session), partie_id=partie.partie_id, tick=session.tick
+                    )
+                    self._fin_livree(partie, joueur_id)
+        except ConnectionClosed:
+            pass  # il se resynchronisera à son retour
+        except (PartieInconnue, AccesRefuse):
+            logger.warning("Partie %s introuvable pendant un envoi", partie.partie_id)
+            self._clore_suivi(partie)
+        except Exception:
+            logger.exception("Échec du service de la partie %s", partie.partie_id)
+        finally:
+            if canal.tache_service is asyncio.current_task():
+                canal.tache_service = None
+
+    async def _envoyer_snapshot(
+        self, canal: CanalClient, partie: PartieReseau, joueur_id: str, *, reprise: bool
+    ) -> SessionPartie:
+        token = partie.jetons[joueur_id]
+
+        def construire(seq: int) -> dict[str, Any]:
+            if reprise:
+                return self.parties.reconnecter(partie.partie_id, token, seq=seq)
+            return self.parties.snapshot(partie.partie_id, token, seq=seq)
+
+        canal.dernier_tick_envoye = await canal.envoyer_snapshot(construire)
+        return self.parties.obtenir(partie.partie_id)
+
+    def _constater_fin(self, partie: PartieReseau, session: SessionPartie, *, sauf: CanalClient | None = None) -> None:
+        """Si la partie vient de se terminer : libère le salon et prévient les joueurs."""
+        if partie.terminee or session.partie.etat == "en_cours":
+            return
+        partie.terminee = True
+        partie.fin_a_livrer = set(partie.joueurs)
+        self.salons.terminer(partie.salon_id)
+        for joueur_id in partie.joueurs:
+            joueur = self.joueurs.get(joueur_id)
+            canal = joueur.canal if joueur is not None else None
+            if canal is not None and canal is not sauf and canal.presente:
+                self._servir(canal, partie, joueur_id)
+
+    def _fin_livree(self, partie: PartieReseau, joueur_id: str) -> None:
+        partie.fin_a_livrer.discard(joueur_id)
+        if self._partie_du_joueur.get(joueur_id) == partie.partie_id:
+            del self._partie_du_joueur[joueur_id]
+        if not partie.fin_a_livrer:
+            self._parties_reseau.pop(partie.partie_id, None)
+
+    def _clore_suivi(self, partie: PartieReseau) -> None:
+        """La session a disparu du gestionnaire : on oublie la partie et on libère le salon."""
+        self._parties_reseau.pop(partie.partie_id, None)
+        for joueur_id in partie.joueurs:
+            if self._partie_du_joueur.get(joueur_id) == partie.partie_id:
+                del self._partie_du_joueur[joueur_id]
+        if not partie.terminee:
+            partie.terminee = True
+            self.salons.terminer(partie.salon_id)
+
+    def _oublier_joueur(self, joueur_id: str) -> None:
+        """Un joueur est purgé : plus rien à lui livrer."""
+        partie = self._partie_du(joueur_id)
+        if partie is not None:
+            partie.fin_a_livrer.discard(joueur_id)
+            self._fin_livree(partie, joueur_id)
+
+    def _suspendre_partie(self, joueur: Joueur) -> None:
+        """Le joueur n'est plus joignable : sa partie est suspendue aussitôt."""
+        partie = self._partie_du(joueur.joueur_id)
+        if partie is None or partie.terminee:
+            return
+        try:
+            self.parties.marquer_connecte(partie.partie_id, partie.jetons[joueur.joueur_id], False)
+        except (PartieInconnue, AccesRefuse):
+            logger.warning("Suspension impossible : partie %s introuvable", partie.partie_id)
+
+    # --- Pont thread de simulation -> boucle asyncio -------------------
+
+    def _sur_tick(self, _gestionnaire: GestionnaireParties) -> None:
+        """Appelé par le thread de simulation après chaque pas : ne fait que prévenir.
+
+        Aucune socket n'est touchée ici (elles appartiennent à la boucle
+        asyncio) et rien n'attend les clients : un client lent ne ralentit
+        pas la simulation.
+        """
+        loop = self._loop
+        if loop is None:
+            return
+        try:
+            loop.call_soon_threadsafe(self._verifier_parties)
+        except RuntimeError:  # boucle fermée : le serveur s'arrête
+            pass
+
+    def _verifier_parties(self) -> None:
+        """Dans la boucle asyncio : diffuse les nouveaux états, constate les fins."""
+        for partie in list(self._parties_reseau.values()):
+            try:
+                session = self.parties.obtenir(partie.partie_id)
+            except PartieInconnue:
+                self._clore_suivi(partie)
+                continue
+            self._constater_fin(partie, session)
+            if partie.terminee:
+                continue
+            for joueur_id in partie.joueurs:
+                joueur = self.joueurs.get(joueur_id)
+                canal = joueur.canal if joueur is not None else None
+                if canal is not None and canal.presente and canal.dernier_tick_envoye != session.tick:
+                    self._servir(canal, partie, joueur_id)
+
+    # --- Messages de jeu ------------------------------------------------
+
+    async def _action(self, canal: CanalClient, joueur: Joueur, partie: PartieReseau, payload: dict[str, Any]) -> None:
+        try:
+            reponse = self.parties.poser_action(
+                partie.partie_id,
+                partie.jetons[joueur.joueur_id],
+                payload["personnage"],
+                payload["x"],
+                payload["y"],
+                client_action_id=payload["action_id"],
+            )
+        except (PartieInconnue, AccesRefuse):
+            await canal.refuser("action", "partie_inconnue", "Cette partie n'existe plus.")
+            return
+        if reponse.conflit:
+            # Refus métier : la connexion reste ouverte, rien n'a été exécuté.
+            await canal.refuser("action", "action_id_reutilise", "Cet action_id a déjà servi pour une autre action.")
+            return
+        resultat = reponse.resultat
+        corps: dict[str, Any] = {
+            "action_id": payload["action_id"],
+            "status": "accepted" if resultat.acceptee else "rejected",
+        }
+        if reponse.applied_tick is not None:
+            corps["applied_tick"] = reponse.applied_tick
+        if not resultat.acceptee:
+            corps["reason"] = resultat.code[:128]
+        await canal.envoyer("action_result", corps, partie_id=partie.partie_id, tick=reponse.applied_tick)
+
+    async def _resync_request(
+        self, canal: CanalClient, joueur: Joueur, partie: PartieReseau, payload: dict[str, Any]
+    ) -> None:
+        # Les valeurs du client sont informatives : la réponse est un snapshot complet ordinaire.
+        self._servir(canal, partie, joueur.joueur_id)
+
+    async def _abandonner(self, canal: CanalClient, joueur: Joueur, partie: PartieReseau, payload: dict[str, Any]) -> None:
+        try:
+            self.parties.abandonner(partie.partie_id, partie.jetons[joueur.joueur_id])
+        except (PartieInconnue, AccesRefuse):
+            await canal.refuser("abandonner", "partie_inconnue", "Cette partie n'existe plus.")
+            return
+        self._verifier_parties()  # fin immédiate : snapshot final et partie_finished
 
     # ------------------------------------------------------------------
     # Tâches détachées
     # ------------------------------------------------------------------
 
-    def _lancer_en_fond(self, coroutine: Coroutine[Any, Any, None]) -> None:
+    def _lancer_en_fond(self, coroutine: Coroutine[Any, Any, None]) -> asyncio.Task[None] | None:
         try:
             asyncio.get_running_loop()
         except RuntimeError:  # aucune boucle : aucune connexion à servir
             coroutine.close()
-            return
+            return None
         tache = asyncio.create_task(coroutine)
         self._taches_fond.add(tache)
         tache.add_done_callback(self._taches_fond.discard)
-
-    def _envoyer_en_fond(self, canal: CanalClient, type_message: str, payload: dict[str, Any]) -> None:
-        """Envoie sans attendre ; l'ordre des ``seq`` reste garanti par le canal."""
-        self._lancer_en_fond(self._envoyer_silencieusement(canal, type_message, payload))
-
-    @staticmethod
-    async def _envoyer_silencieusement(canal: CanalClient, type_message: str, payload: dict[str, Any]) -> None:
-        try:
-            await canal.envoyer(type_message, payload)
-        except ConnectionClosed:
-            pass  # le destinataire est parti : il se resynchronisera à son retour
-        except Exception:
-            logger.exception("Échec d'envoi de %s", type_message)
+        return tache
 
     def _fermer_en_fond(self, ws: ServerConnection, code: int, raison: str) -> None:
         """Ferme ``ws`` sans bloquer l'appelant.

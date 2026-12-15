@@ -113,10 +113,8 @@ async def test_creer_un_salon_ne_notifie_personne_d_autre(banc):
 
 async def test_un_salon_solo_n_envoie_rien_en_plus(banc):
     alice = await banc.joueur("Alice")
-    await alice.ws.send(msg("creer_salon", {"mode": "solo"}))
-    await recevoir(alice.ws)
 
-    await alice.ws.send(msg("pret"))
+    await alice.ws.send(msg("creer_salon", {"mode": "solo"}))
     await recevoir(alice.ws)
 
     await rien_a_recevoir(alice.ws)
@@ -132,15 +130,13 @@ async def test_la_deconnexion_d_un_joueur_pret_est_notifiee_a_l_autre(banc):
     await alice.ws.send(msg("pret"))
     await recevoir(alice.ws)
     await recevoir(bob.ws)
-    await bob.ws.send(msg("pret"))
-    await recevoir(bob.ws)
-    await recevoir(alice.ws)
+    # Bob n'est pas prêt : si les deux l'étaient, la partie démarrerait.
 
     await banc.couper(alice.ws, alice.joueur_id)
     notification = await recevoir(bob.ws)
 
     assert pseudos(notification) == ["Alice", "Bob"]
-    assert prets(notification) == [False, True]  # le prêt d'Alice est annulé
+    assert prets(notification) == [False, False]  # le prêt d'Alice est annulé
 
 
 async def test_la_deconnexion_d_un_joueur_pas_pret_ne_notifie_rien(banc):

@@ -51,6 +51,23 @@ class ActionPose:  # action: Poser. Plus tard: abandonner, changer_controleur, .
     joueur_id: str | None = None
 
 
+@dataclass(frozen=True)
+class ReponseAction:
+    """Réponse du gestionnaire à une pose demandée par un joueur.
+
+    ``applied_tick`` est le tick auquel la pose prend effet (le prochain pas
+    de simulation) ; il vaut ``None`` pour un refus. ``rejouee`` signale que la
+    réponse est le résultat mémorisé d'une action déjà traitée. ``conflit``
+    signale un ``client_action_id`` déjà utilisé avec un autre contenu : rien
+    n'a été exécuté et ``resultat`` est alors celui de l'action d'origine.
+    """
+
+    resultat: ResultatAction
+    applied_tick: int | None = None
+    rejouee: bool = False
+    conflit: bool = False
+
+
 @dataclass
 class ParticipantPartie:
     """Un joueur humain d'une partie : son camp, son jeton et sa présence.
@@ -93,6 +110,11 @@ class SessionPartie:
     # même identifiant d'action sans collision.
     _actions_vues: dict[tuple[str, str], ResultatAction] = field(default_factory=dict)
     _actions_ordre: dict[str, deque[str]] = field(default_factory=dict)
+    # Même clé : (empreinte du contenu, tick d'application) des actions posées
+    # par ``poser_action``, pour détecter la réutilisation d'un identifiant.
+    _actions_meta: dict[tuple[str, str], tuple[tuple[str, float, float], int]] = field(
+        default_factory=dict
+    )
     en_pause: bool = False
     # Code stable de fin anormale (ex. « abandon »), repris dans les snapshots.
     raison_fin: str | None = None
@@ -144,6 +166,7 @@ class SessionPartie:
         limite: int = 64,
         *,
         joueur_id: str | None = None,
+        meta: tuple[tuple[str, float, float], int] | None = None,
     ) -> None:
         """Mémorise le résultat d'une action ; ``limite`` s'applique par joueur."""
         joueur_id = joueur_id or self.proprietaire.joueur_id
@@ -151,10 +174,14 @@ class SessionPartie:
         if cle in self._actions_vues:
             return
         self._actions_vues[cle] = resultat
+        if meta is not None:
+            self._actions_meta[cle] = meta
         ordre = self._actions_ordre.setdefault(joueur_id, deque())
         ordre.append(client_action_id)
         while len(ordre) > limite:
-            self._actions_vues.pop((joueur_id, ordre.popleft()), None)
+            ancien = (joueur_id, ordre.popleft())
+            self._actions_vues.pop(ancien, None)
+            self._actions_meta.pop(ancien, None)
 
     def action_connue(
         self, client_action_id: str, joueur_id: str | None = None
@@ -334,6 +361,7 @@ class GestionnaireParties:
             session._actions_en_attente.clear()
             session._actions_vues.clear()
             session._actions_ordre.clear()
+            session._actions_meta.clear()
             for participant in session.participants:
                 participant.connecte = True
                 participant.deconnecte_depuis = None
@@ -387,18 +415,41 @@ class GestionnaireParties:
         """
         session, participant = self._exiger_participant(partie_id, owner_token)
         with session.verrou:
-            maintenant = self._horloge()
-            if connecte:
-                self._appliquer_expiration(session, maintenant)
-                if not participant.connecte:
-                    session.toucher(maintenant)
-                participant.connecte = True
-                participant.deconnecte_depuis = None
-            elif participant.connecte:
-                participant.connecte = False
-                participant.deconnecte_depuis = maintenant
-                session.toucher(maintenant)
+            self._changer_presence(session, participant, connecte)
         return session
+
+    def _changer_presence(
+        self, session: SessionPartie, participant: ParticipantPartie, connecte: bool
+    ) -> None:
+        """Cœur de ``marquer_connecte`` ; le verrou de la session doit être tenu."""
+        maintenant = self._horloge()
+        if connecte:
+            self._appliquer_expiration(session, maintenant)
+            if not participant.connecte:
+                session.toucher(maintenant)
+            participant.connecte = True
+            participant.deconnecte_depuis = None
+        elif participant.connecte:
+            participant.connecte = False
+            participant.deconnecte_depuis = maintenant
+            session.toucher(maintenant)
+
+    def reconnecter(
+        self, partie_id: str, owner_token: str, *, seq: int
+    ) -> dict[str, Any]:
+        """Reprise d'un joueur : le marque présent et renvoie son snapshot complet.
+
+        Les deux gestes forment une seule section critique : la simulation ne
+        peut pas avancer entre l'instant où le joueur redevient présent et
+        celui où l'état qu'on lui envoie est figé (decisions.md §11.2 : le
+        snapshot complet précède la reprise). Une reprise tardive applique
+        d'abord l'abandon : le snapshot décrit alors une partie terminée.
+        """
+        session, participant = self._exiger_participant(partie_id, owner_token)
+        with session.verrou:
+            self._changer_presence(session, participant, True)
+            session.toucher(self._horloge())
+            return serialiser_snapshot(session, seq=seq, pour_camp=participant.camp)
 
     def _appliquer_expiration(self, session: SessionPartie, maintenant: float) -> None:
         """Termine par abandon la partie dont un joueur n'est pas revenu à temps.
@@ -476,6 +527,72 @@ class GestionnaireParties:
                 )
 
             return resultat
+
+    def poser_action(
+        self,
+        partie_id: str,
+        owner_token: str,
+        nom: str,
+        x: float,
+        y: float,
+        *,
+        client_action_id: str,
+    ) -> ReponseAction:
+        """Pose demandée par un joueur, avec idempotence stricte.
+
+        Comme ``poser``, mais renvoie le tick d'application et distingue :
+        - la répétition fidèle d'une action (résultat d'origine renvoyé, rien
+          n'est réexécuté) ;
+        - la réutilisation d'un identifiant avec un autre contenu (``conflit`` :
+          rien n'est exécuté, decisions.md §7).
+        """
+        session, participant = self._exiger_participant(partie_id, owner_token)
+        empreinte = (nom, float(x), float(y))
+        cle = (participant.joueur_id, client_action_id)
+        with session.verrou:
+            session.toucher(self._horloge())
+
+            connu = session.action_connue(client_action_id, participant.joueur_id)
+            if connu is not None:
+                meta = session._actions_meta.get(cle)
+                if meta is not None and meta[0] != empreinte:
+                    return ReponseAction(connu, conflit=True)
+                return ReponseAction(
+                    connu, applied_tick=meta[1] if meta else None, rejouee=True
+                )
+
+            if not session.connecte:
+                # Non mémorisé : le même identifiant pourra être renvoyé après la reprise.
+                return ReponseAction(
+                    ResultatAction(
+                        False,
+                        "partie_suspendue",
+                        "La partie est suspendue : un joueur est déconnecté.",
+                    )
+                )
+
+            resultat = session.partie.poser_avec_resultat(participant.camp, nom, x, y)
+            tick = session.tick + 1  # pris en compte dès le prochain pas
+            session.memoriser_action(
+                client_action_id,
+                resultat,
+                joueur_id=participant.joueur_id,
+                meta=(empreinte, tick) if resultat.acceptee else None,
+            )
+            return ReponseAction(resultat, applied_tick=tick if resultat.acceptee else None)
+
+    def abandonner(self, partie_id: str, owner_token: str) -> SessionPartie:
+        """Le joueur abandonne : son adversaire l'emporte (l'IA en solo).
+
+        Sans effet si la partie est déjà terminée (l'abandon est idempotent).
+        """
+        session, participant = self._exiger_participant(partie_id, owner_token)
+        with session.verrou:
+            if session.partie.etat == "en_cours":
+                session.partie.terminer_par_abandon(participant.camp)
+                session.raison_fin = "abandon"
+            session.toucher(self._horloge())
+        return session
 
     def definir_pause(
         self,
