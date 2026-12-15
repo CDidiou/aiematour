@@ -46,6 +46,9 @@ logger = logging.getLogger(__name__)
 # une reprise de session : le client sait qu'il ne doit pas se reconnecter en boucle.
 CODE_CONNEXION_REMPLACEE = 4001
 
+# Capacité d'un salon en V1 : deux joueurs, aucun spectateur.
+CAPACITE_SALON = 2
+
 
 def _oublier_echec(futur: asyncio.Future[None]) -> None:
     """Consomme le résultat d'un envoi en fond : seul l'inattendu est journalisé."""
@@ -494,6 +497,11 @@ class ServeurWebSocket:
         await canal.envoyer("salons", {"salons": salons})
 
     async def _creer_salon(self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]) -> None:
+        if payload.get("capacite_max", CAPACITE_SALON) != CAPACITE_SALON:
+            # Le modèle accepte 1 à 16 (évolution possible), la V1 n'héberge que des duels
+            # et des solos : deux joueurs au plus, aucun spectateur (decisions.md §11.1).
+            await canal.refuser("creer_salon", "capacite_non_supportee", "Un salon accueille exactement deux joueurs au plus.")
+            return
         if payload["mode"] == "solo" and payload.get("difficulte") == "cheat" and not self.triche_autorisee:
             await canal.refuser("creer_salon", "triche_interdite", "Le mode triche n'est pas autorisé sur ce serveur.")
             return

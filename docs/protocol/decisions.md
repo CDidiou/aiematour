@@ -325,7 +325,7 @@ Chaque action comporte :
 }
 ```
 
-Le serveur maintient un registre par partie. Pour éviter qu'un même identifiant utilisé par deux joueurs ne crée une collision, il est rattaché à l'identité du joueur : la clé logique est `(joueur_id, action_id)`.
+Le serveur maintient un registre par partie. Pour éviter qu'un même identifiant utilisé par deux joueurs ne crée une collision, il est rattaché à l'identité du joueur : la clé logique est `(joueur_id, action_id)`. Rejouer la même action renvoie le résultat d'origine ; réutiliser l'identifiant pour une action différente est un `refus` de code `action_id_reutilise` (et non une `erreur`).
 
 Traitement :
 
@@ -400,7 +400,7 @@ Déroulement :
 
 ## 9. Critères d'acceptation
 
-Ces tests d'intégration valident les décisions ci-dessus. Aucun n'est écrit à ce jour, faute de transport réseau (`server/architecture.md` §17).
+Ces tests d'intégration valident les décisions ci-dessus. Ils sont écrits dans `tests/server/network/test_acceptance_lan.py`, un test par critère. Le critère 11 (détection d'un trou de `seq` par le client) n'est couvert que côté serveur : un client simulé constate un trou dans les `seq` reçus, envoie `resync_request` et reconstruit son état depuis le snapshot complet reçu en réponse ; la détection par le vrai client sera testée avec le client réseau.
 
 1. Deux clients peuvent effectuer le handshake et recevoir deux identités distinctes.
 2. Un client avec une version incompatible est refusé.
@@ -439,7 +439,7 @@ Les décisions sur les modèles V1.0 sont appliquées dans `commun/messages.py` 
 | `ResyncRequest` avec `dernier_tick_recu` et `derniere_seq_recue` indicatifs ; pas de message `Resync` | Fait |
 | `EnveloppeServeur.seq` obligatoire, `seq` interdit côté client | Fait |
 | Messages historiques supprimés, direction obligatoire du codec | Fait |
-| Transport WebSocket, handshake, jetons, salons, reconnexion | À construire (étape 3 de `development/roadmap.md`) |
+| Transport WebSocket, handshake, jetons, salons, reconnexion | Réalisé côté serveur (étape 3 de `development/roadmap.md`) ; client à construire |
 
 Ordre d'implémentation : voir `development/roadmap.md`. L'ancienne sous-étape 4.0 (gel du protocole) correspond à l'étape 2 et les sous-étapes 4.1 à 4.6 à l'étape 3.
 
@@ -499,7 +499,7 @@ Statistiques locales, résultats officiels et historique des parties restent dis
 
 ### 11.7. Autorisation du mode triche
 
-- L'autorisation globale est définie par `triche_autorisee` dans `config_server.yaml` et annoncée dans `welcome`.
+- L'autorisation globale est définie par `features.cheat_mode` de `config/serveur.yaml` (exposée sous le nom `triche_autorisee`) et annoncée dans `welcome`.
 - Le mode triche est demandé à la création du salon et le choix est figé pour toute la partie.
 - Le serveur refuse le mode triche dès qu'un salon compte deux joueurs humains.
 - La pause volontaire liée au mode triche est réservée au propriétaire.

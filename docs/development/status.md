@@ -2,7 +2,7 @@
 
 - **Statut :** Référence de suivi — décisions V1 actées ; réalisation et validation à suivre séparément
 - **Domaine :** Protocole, serveur et ressources du client
-- **Dernière vérification :** 2026-12-13
+- **Dernière vérification :** 2026-12-15
 - **Documents associés :** `protocol/decisions.md`, `protocol/specification.md`, `protocol/implementation.md`, `protocol/websocket_asyncio.md`, `development/roadmap.md`, `resources/architecture.md`
 
 ## 1. Objet et règle de lecture
@@ -23,21 +23,21 @@ Toute modification ultérieure d'une décision V1 doit faire l'objet d'une déci
 
 | # | Sujet | Décision V1 | Référence principale | Réalisation / validation restante |
 |---|---|---|---|---|
-| 1 | Cycle de vie connexion, session, salon et partie | Actée | `protocol/decisions.md` §2 à §5 | Vérifier les transitions par tests d'intégration |
-| 2 | Cardinalités des salons | Deux joueurs maximum par salon ; un seul salon actif par joueur ; aucun spectateur ; aucun troisième joueur | `protocol/decisions.md` §2 et §11.1 | Implémenter et tester les refus de capacité |
-| 3 | États et transitions des salons | États `attente`, `en_cours`, `ferme` ; transfert de propriété au joueur restant si le propriétaire quitte un salon en attente ; annulation du prêt à la déconnexion ; fermeture lorsque les deux joueurs ont quitté | `protocol/decisions.md` §2 et §11.1 | Implémenter et tester les transitions |
-| 4 | Handshake `hello`, `welcome`, `connexion`, `connecte` | Actée : version vérifiée au handshake ; refus et fermeture si incompatible ; connexion par création ou reprise ; nouveau jeton remis après reprise | `protocol/decisions.md` §4 | Tests de contrat à compléter |
-| 5 | Jetons | Jetons opaques générés par `secrets.token_urlsafe(32)` ; un jeton de session par joueur ; jeton propriétaire distinct ; durée explicite ; révocation à la fermeture de session ; rotation après reconnexion réussie ; aucun jeton révoqué réutilisé ; reprise valable 60 s | `protocol/decisions.md` §5 et §11.2 | Implémenter et tester révocation, rotation et expiration |
+| 1 | Cycle de vie connexion, session, salon et partie | Actée | `protocol/decisions.md` §2 à §5 | Fait : `test_acceptance_lan.py` et tests de salons |
+| 2 | Cardinalités des salons | Deux joueurs maximum par salon ; un seul salon actif par joueur ; aucun spectateur ; aucun troisième joueur | `protocol/decisions.md` §2 et §11.1 | Fait : `capacite_non_supportee`, troisième joueur refusé (`salon_complet`) |
+| 3 | États et transitions des salons | États `attente`, `en_cours`, `ferme` ; transfert de propriété au joueur restant si le propriétaire quitte un salon en attente ; annulation du prêt à la déconnexion ; fermeture lorsque les deux joueurs ont quitté | `protocol/decisions.md` §2 et §11.1 | Fait : `test_lobby_manager.py` et tests réseau de salons |
+| 4 | Handshake `hello`, `welcome`, `connexion`, `connecte` | Actée : version vérifiée au handshake ; refus et fermeture si incompatible ; connexion par création ou reprise ; nouveau jeton remis après reprise | `protocol/decisions.md` §4 | Fait |
+| 5 | Jetons | Jetons opaques générés par `secrets.token_urlsafe(32)` ; un jeton de session par joueur ; jeton propriétaire distinct ; durée explicite ; révocation à la fermeture de session ; rotation après reconnexion réussie ; aucun jeton révoqué réutilisé ; reprise valable 60 s | `protocol/decisions.md` §5 et §11.2 | Fait côté serveur (rotation, expiration à 60 s, remplacement de connexion code 4001) ; jeton propriétaire distinct sans message réseau |
 | 6 | Typage des payloads | Compléter les modèles Pydantic pour `game_event.data`, `statistiques`, `mode`, `difficulte` et `reason` ; modèles spécifiques par type d'événement ; codes `reason` stables | `protocol/decisions.md` §11.3 | Compléter les modèles et les tests |
-| 7 | Séquencement et doublons | Actée | `protocol/decisions.md` §6 et §7 | Tests des doublons et trous de séquence |
-| 8 | Tick et application des actions | Actée : simulation et séquencement des messages restent distincts ; application des commandes au tick défini | `protocol/decisions.md` §6 ; `server/simulation_loop.md` | Tests du moment d'application |
-| 9 | Snapshots et resynchronisation | Actée : snapshot complet ; `resync_request` côté client, réponse par `snapshot`, sans message serveur `Resync` dédié | `protocol/decisions.md` §8 | Tests de cohérence et de resynchronisation |
-| 10 | Catalogue des erreurs | Trois catégories : erreur de protocole, refus métier, erreur serveur ; un refus métier ne ferme pas automatiquement la connexion ; une violation grave peut entraîner sa fermeture | `protocol/decisions.md` §11.4 | Définir les codes détaillés et tester leurs conséquences |
-| 11 | Heartbeat, déconnexion, reconnexion et abandon | Suspension immédiate de la simulation dès la déconnexion ; partie conservée 60 s ; reprise avant expiration ; abandon à 60 s ; heartbeat distinct de l'activité métier et ne prolongeant pas seul le délai | `protocol/decisions.md` §5 et §11.2 | Aligner `GestionnaireParties` et tester les cas de déconnexion |
-| 12 | Compatibilité des versions | Pour la V1, version incompatible : `version_acceptee = false`, puis fermeture ; évolution postérieure à la 1.0 hors périmètre | `protocol/decisions.md` §4 | Test du refus de version |
-| 13 | Tests de contrat | Tests indépendants du moteur pour messages valides/invalides, champs obligatoires/inconnus, types, limites, versions, séquences, transitions et sérialisation | `protocol/decisions.md` §11.5 | Créer `tests/commun/test_messages.py` et `tests/commun/test_protocol.py` |
+| 7 | Séquencement et doublons | Actée | `protocol/decisions.md` §6 et §7 | Doublons testés ; trous de `seq` : côté client à venir |
+| 8 | Tick et application des actions | Actée : simulation et séquencement des messages restent distincts ; application des commandes au tick défini | `protocol/decisions.md` §6 ; `server/simulation_loop.md` | Fait : `applied_tick` |
+| 9 | Snapshots et resynchronisation | Actée : snapshot complet ; `resync_request` côté client, réponse par `snapshot`, sans message serveur `Resync` dédié | `protocol/decisions.md` §8 | Fait côté serveur ; critère 11 : moitié serveur seulement, la détection de trou de `seq` revient au client |
+| 10 | Catalogue des erreurs | Trois catégories : erreur de protocole, refus métier, erreur serveur ; un refus métier ne ferme pas automatiquement la connexion ; une violation grave peut entraîner sa fermeture | `protocol/decisions.md` §11.4 | Catalogue des refus au §4.5 ; conséquences testées |
+| 11 | Heartbeat, déconnexion, reconnexion et abandon | Suspension immédiate de la simulation dès la déconnexion ; partie conservée 60 s ; reprise avant expiration ; abandon à 60 s ; heartbeat distinct de l'activité métier et ne prolongeant pas seul le délai | `protocol/decisions.md` §5 et §11.2 | Fait : suspension immédiate, reprise, abandon à 60 s, déconnexion des deux joueurs |
+| 12 | Compatibilité des versions | Pour la V1, version incompatible : `version_acceptee = false`, puis fermeture ; évolution postérieure à la 1.0 hors périmètre | `protocol/decisions.md` §4 | Fait |
+| 13 | Tests de contrat | Tests indépendants du moteur pour messages valides/invalides, champs obligatoires/inconnus, types, limites, versions, séquences, transitions et sérialisation | `protocol/decisions.md` §11.5 | Fait |
 | 14 | Résultats classés, invités et solo | Solo : statistiques locales ; duel entre joueurs identifiés : statistiques serveur ; duel invité : non classé, sans statistiques officielles ; triche : jamais classée | `protocol/decisions.md` §11.6 | Implémenter et tester la séparation des statistiques |
-| 15 | Autorisation du mode triche | `triche_autorisee` dans `config_server.yaml`, annoncé dans `welcome` ; choix à la création du salon, figé pour la partie ; refus avec deux joueurs humains ; pause réservée au propriétaire ; serveur seul autorisateur ; partie non classée irréversiblement | `protocol/decisions.md` §11.7 | Implémenter les règles réseau et les tests d'autorisation |
+| 15 | Autorisation du mode triche | `features.cheat_mode` dans `config/serveur.yaml` (exposé sous le nom `triche_autorisee`), annoncé dans `welcome` ; choix à la création du salon, figé pour la partie ; refus avec deux joueurs humains ; pause réservée au propriétaire ; serveur seul autorisateur ; partie non classée irréversiblement | `protocol/decisions.md` §11.7 | Fait : `triche_interdite`, annonce dans `welcome` ; pause réseau non implémentée |
 
 ## 3. Choix de transport client/serveur
 
@@ -86,6 +86,15 @@ Fichiers prévus :
 ### 4.3. Placement différé
 
 Le client programme une commande ; l'accusé de mise en file ne vaut pas acceptation du placement. Le résultat métier doit être communiqué après l'exécution effective de la commande, qu'elle soit acceptée ou refusée. Ce contrat doit être testé avant son intégration au transport réseau.
+
+### 4.5. Codes de refus du serveur
+
+Un `refus` ne ferme pas la connexion. Codes émis :
+
+- identification : `non_identifie`, `deja_identifie`, `jeton_invalide` ;
+- salons : `mode_invalide`, `deja_dans_un_salon`, `salon_introuvable`, `salon_complet`, `salon_solo_prive`, `pas_dans_un_salon`, `salon_non_disponible`, `capacite_non_supportee`, `triche_interdite`, `partie_en_cours` ;
+- parties : `partie_non_demarree`, `partie_inconnue`, `action_id_reutilise` ;
+- divers : `operation_non_supportee`.
 
 ### 4.4. Ressources du client
 

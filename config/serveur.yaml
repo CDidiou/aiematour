@@ -1,23 +1,18 @@
+# Configuration du serveur LAN AieMaTour (aiematour-serveur --config config/serveur.yaml).
+# C'est le fichier lu par défaut. Toutes les clés sont facultatives : les valeurs
+# ci-dessous sont celles par défaut.
+
 network:
-  address: 0.0.0.0        # 127.0.0.1 for embedded server
+  address: 0.0.0.0   # 0.0.0.0 : joignable depuis le réseau local ; 127.0.0.1 : cette machine seulement
   port: 8765
-  
+
 identity:
-  name: nickname_server
-   
+  name: AieMaTour    # nom annoncé par le serveur
+
 features:
-  min_client_protocol_version: 1
-  max_sessions: 4
-  max_messages_per_second: 20
-  reconnect_delay_s: 60
-  cheat_mode: false
-  
-    
-
-
-
-
-
-
-
-  
+  reconnect_delay_s: 60   # délai de reprise d'un joueur déconnecté, puis abandon de sa partie
+  cheat_mode: false       # autorise le mode triche en solo (jamais en duel)
+  # Réservés, non appliqués par le serveur actuel :
+  # min_client_protocol_version: 1
+  # max_sessions: 4
+  # max_messages_per_second: 20

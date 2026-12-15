@@ -247,7 +247,7 @@ Organisation indicative :
 config/
     config_app.yaml
     config_user.yaml
-    config_server.yaml
+    serveur.yaml
 ```
 
 Les secrets ne doivent pas être placés dans une configuration distribuée avec le client. Ils doivent être fournis au processus serveur par un mécanisme local adapté (variables d'environnement ou fichier privé non versionné).

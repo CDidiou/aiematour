@@ -56,6 +56,16 @@ async def rien_a_recevoir(ws: ClientConnection, delai: float = 0.2) -> None:
     raise AssertionError(f"message inattendu : {brut!r}")
 
 
+async def vider(ws: ClientConnection, delai: float = 0.1) -> list[dict[str, Any]]:
+    """Lit tout ce qui arrive jusqu'à un court silence (une socket jamais lue gêne sa fermeture)."""
+    lus: list[dict[str, Any]] = []
+    while True:
+        try:
+            lus.append(await recevoir(ws, delai))
+        except TimeoutError:
+            return lus
+
+
 async def attendre(condition, delai=2.0):
     """Attend qu'une condition côté serveur devienne vraie (sans sleep fixe)."""
     fin = asyncio.get_running_loop().time() + delai

@@ -20,7 +20,7 @@
   [Service]
   User=aiematour
   WorkingDirectory=/opt/aiematour
-  ExecStart=/opt/aiematour/venv/bin/python -m aiematour.server --config /opt/aiematour/config_server.yaml
+  ExecStart=/opt/aiematour/venv/bin/python -m aiematour.server --config /opt/aiematour/config/serveur.yaml
   Restart=always
 
   [Install]

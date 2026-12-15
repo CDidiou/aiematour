@@ -19,8 +19,7 @@ aujourd'hui. Trois niveaux sont à distinguer :
 -   **Contrat V1.0** : modèles de `commun/messages.py`.
 -   **Implémentation présente** : modules Python fournis.
 -   **Intégration serveur** : transport, handshake, salons, reconnexion ;
-    elle n'est pas encore opérationnelle (`servir()` lève
-    `NotImplementedError`).
+    elle est opérationnelle (`servir()` lance `ServeurWebSocket`).
 
 La présence d'un modèle de message ne signifie pas que son traitement
 est raccordé à un serveur WebSocket.
@@ -349,7 +348,7 @@ clients reçoivent le même état logique.
 ## 8. Séparation entre simulation et réseau
 
 Le moteur et les objets de partie n'effectuent aucune opération
-WebSocket. Chaîne prévue : la boucle de simulation fait avancer les
+WebSocket. Chaîne réalisée : la boucle de simulation fait avancer les
 parties, le gestionnaire expose des snapshots, la couche réseau prépare
 la représentation publique, attribue le `seq` de la connexion
 destinataire, puis la boucle réseau envoie. Le passage entre le thread
@@ -370,8 +369,8 @@ relie.
 | Construction de `snapshot` | Présente (`tests/server/games/test_serializer.py`) |
 | `seq` par connexion, registre en mémoire | Présents (`tests/server/network/test_connection_manager.py`) |
 | Gestionnaire de parties, boucle de simulation | Présents |
-| Tests de contrat des modèles et du codec (`tests/commun/test_messages.py`, `test_protocol.py`) | **Absents** |
-| Transport WebSocket, handshake, jetons, salons, reprise | Non présents (étape 3 de `development/roadmap.md`) |
+| Tests de contrat des modèles et du codec (`tests/commun/test_messages.py`, `test_protocol.py`) | Présents |
+| Transport WebSocket, handshake, jetons, salons, reprise | Présents (`server/websocket_server.py`) |
 | Client multijoueur connecté au serveur | Non présent |
 
 `server/cli.py` déclare le point d'entrée `aiematour-serveur`, mais

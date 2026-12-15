@@ -86,13 +86,13 @@ L'architecture repose sur les principes suivants :
                     |
           enveloppe serveur avec seq
                     |
-           transport à intégrer
-             (WebSocket prévu)
+        server/websocket_server.py
+        (transport WebSocket asyncio)
                     |
                   CLIENT
 ```
 
-Ce schéma décrit les briques disponibles et leurs rôles logiques. Il ne signifie pas que tous les liens sont déjà assemblés dans une application serveur exécutable.
+Ce schéma décrit les briques et leurs rôles logiques. Elles sont assemblées dans `ServeurWebSocket` (§13) : le serveur est exécutable et héberge des duels sur réseau local.
 
 ### 3.2. Responsabilités
 
@@ -163,7 +163,7 @@ Deux valeurs distinctes sont générées à la création :
 
 La comparaison du jeton utilise `secrets.compare_digest`. Les erreurs d'accès et les parties inconnues sont représentées par `AccesRefuse` et `PartieInconnue`.
 
-Le code actuel prévoit un jeton propriétaire de session. Il ne constitue pas encore le système complet de jetons par joueur/camp décrit dans l'architecture cible de reconnexion multijoueur.
+Chaque participant d'une session (`ParticipantPartie`) possède son propre jeton secret, son camp et sa présence. `owner_token` est celui du premier participant (le seul en solo). Ces jetons restent internes au serveur : ils ne sont jamais envoyés aux clients, qui n'ont que leur jeton de reprise réseau (`protocol/decisions.md` §5), distinct.
 
 ### 4.4. Création et redémarrage
 
@@ -175,9 +175,12 @@ Une graine facultative peut être fournie pour rendre les décisions aléatoires
 
 ### 4.5. Modèle de partie actuellement géré
 
-Le code de `GestionnaireParties` représente principalement une session solo : un propriétaire associé à `Camp.A`, avec le moteur créé selon sa configuration par défaut, qui inclut l'IA sur `Camp.B`.
+`GestionnaireParties` gère deux modes (`SessionPartie.mode`) :
 
-La gestion d'un duel à deux joueurs, de deux jetons de joueur et de l'attribution dynamique des camps n'est pas implémentée dans ce gestionnaire actuel.
+- **solo** (`creer()`) : un participant au camp A, l'IA au camp B ;
+- **duel** (`creer_duel(a, b)`) : deux humains, camps A et B, aucune IA, profil `REGLES_DUEL`, mode triche interdit.
+
+La présence est suivie par participant. Dès qu'un humain est déconnecté, la simulation de toute la partie est suspendue ; passé `delai_reconnexion_secondes` (60 s), il abandonne et son adversaire l'emporte (`raison_fin = "abandon"`). Pour le réseau, trois opérations s'ajoutent : `poser_action()` (pose avec tick d'application, rejeu fidèle, détection d'un `action_id` réutilisé), `abandonner()` et `reconnecter()` (présence et snapshot dans une même section critique). Voir `server/game_manager.md`.
 
 ### 4.6. Mode triche et configuration
 
@@ -191,12 +194,14 @@ uniquement lorsque le profil transmis est `REGLES_CHEAT`.
 
 Pour le solo local, l’interrupteur est `game.cheat` dans
 `config/config_user.yaml`, ou la variable `AIEMATOUR_CHEAT` qui est prioritaire.
-La configuration du futur serveur est distincte : le point d’entrée
-`server/cli.py` utilise par défaut le chemin `config/config_server.yaml`,
-modifiable avec `--config`. **Le chargement de ce fichier et la lecture d’une
-option `triche_autorisee` ne sont pas encore implémentés** ; cette autorisation
-serveur reste à réaliser avant l’exposition du mode triche sur le réseau.
-Le client distant ne doit jamais pouvoir s’accorder lui-même ce droit.
+La configuration du serveur est distincte : le point d’entrée
+`server/cli.py` lit par défaut `config/serveur.yaml`, modifiable avec
+`--config`. L'option `features.cheat_mode` de ce fichier devient
+`triche_autorisee` du serveur : elle est annoncée dans `welcome`, et un salon
+solo de difficulté `cheat` est refusé (`triche_interdite`) si elle est fausse.
+Le duel ignore le mode triche. Le client distant ne peut jamais s’accorder
+lui-même ce droit. Les commandes privilégiées (pause) n'ont pas encore de
+message réseau.
 
 ## 5. Traitement des actions
 
@@ -340,7 +345,7 @@ Il ne dépend pas d'une bibliothèque WebSocket concrète et ne gère pas les so
 
 `accepter_protocole()` n'autorise la transition que depuis `EN_ATTENTE`. `associer_joueur()` associe le joueur et passe à `IDENTIFIEE`, sauf si la connexion est déjà fermée. `fermer()` efface l'association au joueur.
 
-Ces états fournissent les primitives du cycle de vie, mais le handler réseau qui reçoit les messages et orchestre le handshake reste à écrire.
+Ces états fournissent les primitives du cycle de vie ; `ServeurWebSocket` les pilote (§13).
 
 ### 8.3. Identifiant de connexion
 
@@ -439,35 +444,47 @@ Les fonctions `snapshot_vers_json()`, `session_vers_json()` et `partie_vers_json
 
 Le sérialiseur construit un état public à partir du moteur. Il n'inclut ni `owner_token`, ni les données internes d'accès à la session. Le snapshot est une vue de jeu, pas une sérialisation complète de l'objet `SessionPartie`.
 
-## 12. Cycle d'un échange réseau cible
+## 12. Cycle d'un échange réseau
 
-Le parcours visé, lorsque le transport sera intégré, est le suivant :
-
-1. Le transport accepte une nouvelle connexion.
-2. `GestionnaireConnexions.creer()` crée une connexion en état `EN_ATTENTE`.
-3. Le message initial du client est décodé et validé par le protocole commun.
-4. Après un bonjour valide, la connexion passe à `PROTOCOLE_ACCEPTE` et le serveur émet son message de bienvenue.
-5. Le client s'identifie ; la connexion passe à `IDENTIFIEE`.
-6. Le handler autorise les commandes selon l'état de connexion et les droits sur la partie.
-7. Une commande de pose est désérialisée en `ActionPoser`.
-8. Le gestionnaire de parties programme ou applique l'action.
-9. La boucle fait progresser la partie à 20 Hz.
-10. Un snapshot est construit pour le destinataire, avec son `tick` de partie et un `seq` attribué par sa connexion.
-11. Le transport envoie l'enveloppe au client.
-
-Ce déroulement est une description d'intégration cible fondée sur les briques existantes et les documents de protocole. Le handler WebSocket qui exécute ces étapes n'est pas présent dans le code fourni.
+1. Le transport accepte une connexion ; un `CanalClient` et une `Connexion` (état `EN_ATTENTE`) sont créés.
+2. Le premier message doit être `hello`. Version acceptée : `welcome`, `PROTOCOLE_ACCEPTE`. Sinon `welcome` avec `version_acceptee: false` et fermeture (1002).
+3. `connexion` identifie le joueur (`connecte`, jeton de reprise) ou reprend sa session avec son jeton.
+4. Les opérations de salon (`lister_salons`, `creer_salon`, `rejoindre_salon`, `pret`, `quitter_salon`) répondent au demandeur et notifient l'autre participant par un message `salon`.
+5. Quand le dernier joueur est prêt, `GestionnaireParties` crée la partie ; chaque joueur reçoit `salon` (`en_cours`), `debut_partie`, puis un `snapshot` complet.
+6. Le thread de simulation (`BoucleServeur`, 20 Hz) fait avancer les parties. Après chaque pas, `sur_tick` prévient la boucle asyncio par `call_soon_threadsafe` ; le thread ne touche jamais une socket.
+7. La boucle asyncio envoie à chaque joueur son snapshot, construit au moment de l'envoi, du point de vue de son camp. Un client lent reçoit l'état le plus récent, pas une file de snapshots.
+8. `action` est validée par le moteur : réponse `action_result` immédiate (acceptée avec `applied_tick`, ou refusée avec un motif) ; la pose est visible dans le snapshot du pas suivant. Rejouer un `action_id` renvoie le résultat d'origine ; le réutiliser pour une autre action est un `refus` `action_id_reutilise`.
+9. `resync_request` est servi par un snapshot ordinaire. `abandonner` termine la partie aussitôt.
+10. En fin de partie : snapshot final puis `partie_finished` pour chaque joueur, et le salon est fermé.
 
 ## 13. Point d'entrée et démarrage
 
 `server/cli.py` définit :
 
-- `lire_arguments()` : lecture de l'argument `--config`, dont la valeur par défaut est `config/config_server.yaml` ;
-- `servir(config_path)` : coroutine destinée à démarrer le serveur ;
-- `main()` : configuration des logs et lancement de `servir()` avec `asyncio.run()`.
+- `lire_arguments()` : lecture de `--config`, par défaut `config/serveur.yaml` ;
+- `servir(config_path)` : charge la configuration, crée un `ServeurWebSocket` et l'exécute ;
+- `main()` : configuration des logs et `asyncio.run(servir())` ; configuration absente ou invalide : code de sortie 2.
 
-À ce stade, `servir()` lève `NotImplementedError("Serveur réseau : pas encore implémenté (étape 3 de docs/development/roadmap.md).")`.
+### 13.1. `ServeurWebSocket`
 
-Le commentaire de `main()` décrit l'intention de créer le `GestionnaireParties`, de lancer la `BoucleServeur` et de démarrer le serveur WebSocket. Cette orchestration reste à implémenter.
+`server/websocket_server.py` assemble les briques :
+
+| Élément | Rôle |
+|---|---|
+| `GestionnaireConnexions` | Une `Connexion` par socket, avec son compteur `seq`. |
+| `GestionnaireSalons` | Salons à deux joueurs (`server/lobby_manager.md`). |
+| `GestionnaireParties` + `BoucleServeur` | Parties et simulation à 20 Hz dans un thread. |
+| `Joueur` | Identité qui survit à ses connexions pendant le délai de reprise. |
+| `PartieReseau` | Qui joue quelle partie, jetons internes, fin restant à livrer. |
+| `CanalClient` | Point unique d'émission d'une connexion (voir ci-dessous). |
+
+Paramètres du constructeur : `host`, `port`, `triche_autorisee`, `delai_reconnexion_s` (60), `nom_serveur`, `horloge` (injectable : les tests simulent les 60 s), `intervalle_expiration_s` (période de la purge des joueurs expirés), `parties` (gestionnaire injectable).
+
+**`CanalClient` et l'ordre des messages.** Tout message passe par une file unique par connexion. `envoyer()` attend l'écriture ; `envoyer_en_fond()` rend la main aussitôt (notification à l'autre joueur). L'ordre d'arrivée est l'ordre des demandes, et le `seq` est attribué à l'écriture : un client ne voit jamais une notification périmée après un état plus récent, ni de trou de `seq`. `envoyer_snapshot()` construit le message au moment de son tour.
+
+**Reprise.** Une connexion avec un jeton valide remplace l'ancienne, qui est fermée avec le code 4001 (le client ne doit pas se reconnecter en boucle). Un joueur en partie reçoit un snapshot complet avant la reprise de la simulation. Un joueur qui revient après la fin de sa partie reçoit le snapshot final et `partie_finished`. Au-delà de 60 s : `jeton_invalide`.
+
+**Codes de refus propres à la partie** : `partie_non_demarree` (aucune partie en cours), `partie_inconnue` (`partie_id` qui n'est pas la vôtre), `partie_en_cours` (`quitter_salon` : utiliser `abandonner`), `action_id_reutilise`, `capacite_non_supportee` (`capacite_max` ≠ 2), `triche_interdite`.
 
 ## 14. Architecture cible plus large
 
@@ -505,11 +522,11 @@ Un salon et une partie sont deux objets différents :
 - le salon organise les joueurs, leur présence, leur disponibilité et le lancement ;
 - la partie porte l'état du jeu et sa simulation.
 
-Un `GestionnaireSalons` est prévu dans l'architecture cible, avec des opérations telles que création, liste, entrée, sortie, prêt et démarrage. Aucun module `lobby_manager.py` n'apparaît dans le code source fourni.
+`GestionnaireSalons` (`server/lobby_manager.py`) gère création, liste, entrée, sortie, prêt, démarrage et clôture. Les salons sont à deux joueurs au plus, sans spectateur.
 
 ### 14.4. Transport WebSocket
 
-Le transport WebSocket est le premier élément réseau à implémenter. Il apporte une communication bidirectionnelle, une connexion persistante, des messages JSON simples à transporter et une gestion des déconnexions relativement simple. Il convient à un serveur Python hébergé par un joueur sur son PC (cas de la V1) comme à un serveur dédié.
+Le transport WebSocket (`server/websocket_server.py`) apporte une communication bidirectionnelle, une connexion persistante, des messages JSON simples à transporter et une gestion des déconnexions relativement simple. Il convient à un serveur Python hébergé par un joueur sur son PC (cas de la V1) comme à un serveur dédié.
 
 La couche `transport` ne connaît pas les règles du jeu. Elle :
 
@@ -520,10 +537,10 @@ La couche `transport` ne connaît pas les règles du jeu. Elle :
 
 WebSocket maintient une connexion persistante mais ne garantit pas que le client soit toujours connecté : coupures réseau et reconnexions sont gérées explicitement (règles : `protocol/decisions.md`).
 
-Dès le départ :
+À faire (non appliqué aujourd'hui, malgré les clés `max_sessions` et `max_messages_per_second` de la configuration) :
 
 - limiter le nombre de connexions simultanées ;
-- limiter la taille et la fréquence des messages ;
+- limiter la fréquence des messages (la taille est limitée à 4096 octets par message) ;
 - valider les actions côté serveur ;
 - utiliser `wss://` ou un réseau de confiance dès que le serveur est accessible hors du réseau local.
 
@@ -531,18 +548,20 @@ Dès le départ :
 
 ```text
 src/aiematour/server/
-    transport_websocket.py
+    websocket_server.py
     connection_manager.py
     lobby_manager.py
     game_manager.py
+    game_loop.py
 ```
 
 | Module | Responsabilité |
 |---|---|
-| `transport_websocket.py` | WebSocket, réception et émission (à créer) |
-| `connection_manager.py` | Handshake, joueurs, jetons, présence (présent, incomplet) |
-| `lobby_manager.py` | Salons, participants, disponibilité (à créer, voir `server/lobby_manager.md`) |
-| `game_manager.py` | Parties, actions, ticks, snapshots (présent) |
+| `websocket_server.py` | WebSocket, handshake, joueurs, jetons de reprise, aiguillage des messages, diffusion |
+| `connection_manager.py` | Connexions et compteur `seq` |
+| `lobby_manager.py` | Salons, participants, disponibilité (voir `server/lobby_manager.md`) |
+| `game_manager.py` | Parties, actions, présence, abandon, snapshots |
+| `game_loop.py` | Simulation à 20 Hz dans un thread |
 
 Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/protocol.py`). Le sérialiseur distinct `server/serializer.py` construit les snapshots publics. Le gestionnaire de connexions orchestre les interactions entre les autres modules. Le moteur de jeu reste indépendant du transport.
 
@@ -552,57 +571,46 @@ Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/pr
 |---|---|
 | Moteur de jeu indépendant | Présent dans `server/moteur/`. |
 | IA produisant des intentions | Présente dans `server/ai.py`. |
-| Gestionnaire de sessions de parties | Présent, principalement orienté partie solo avec propriétaire. |
-| Actions immédiates et file d'actions au prochain tick | Présentes dans `game_manager.py`. |
-| Idempotence des actions par `client_action_id` | Présente avec historique borné et suivi des actions en attente. |
+| Gestionnaire de sessions de parties | Présent : solo et duel à deux joueurs, jeton et présence par participant. |
+| Actions immédiates et file d'actions au prochain tick | Présentes dans `game_manager.py` ; le réseau utilise la pose immédiate (`poser_action`). |
+| Idempotence des actions par `(joueur_id, action_id)` | Présente, avec détection d'un identifiant réutilisé pour une autre action. |
 | Boucle à pas fixe de 20 Hz | Présente dans `game_loop.py`. |
 | Pause et expiration des parties inactives | Présentes dans `game_manager.py`. |
 | Registre de connexions et états de connexion | Présent dans `connection_manager.py`. |
-| Compteur `seq` par connexion | Présent. |
+| Compteur `seq` par connexion | Présent ; attribué à l'écriture par `CanalClient`. |
 | Validation des messages client V1.0 | Présente dans `deserializer.py` et les modules communs. |
-| Adaptation de l'action de pose | Présente ; les autres actions de jeu ne sont pas adaptées par ce module. |
-| Snapshots et resynchronisation V1.0 | Sérialisation présente dans `server/serializer.py` ; diffusion réseau non intégrée. |
-| Serveur WebSocket concret | Non présent dans les fichiers fournis. |
-| Handler réseau / orchestration du handshake | Non présent dans les fichiers fournis. |
-| Démarrage effectif via CLI | Non opérationnel : `servir()` lève `NotImplementedError`. |
-| Gestionnaire de salons | Prévu dans la conception, non présent dans les sources examinées. |
-| Duel réseau à deux joueurs | Non implémenté dans le gestionnaire actuel. |
-| Reconnexion complète d'un joueur | Primitives de connexion et session présentes, parcours complet non implémenté. |
+| Snapshots et resynchronisation V1.0 | Présents : snapshot à chaque pas, `resync_request`, snapshot de reprise. |
+| Serveur WebSocket concret | Présent : `websocket_server.py`. |
+| Handshake, identification, jetons de reprise | Présents, avec remplacement de connexion (code 4001) et expiration. |
+| Démarrage effectif via CLI | Opérationnel (`aiematour-serveur`). |
+| Gestionnaire de salons | Présent : `lobby_manager.py`. |
+| Duel réseau à deux joueurs | Présent : démarrage automatique, camps A et B, fin et abandon. |
+| Reconnexion d'un joueur en partie | Présente : suspension immédiate, snapshot avant reprise, abandon à 60 s. |
+| Limites de connexions et de fréquence de messages | Non appliquées. |
+| Notification à l'adversaire d'une déconnexion | Non prévue par le protocole actuel. |
 | Serveur de comptes | Hors du périmètre du code serveur fourni. |
 
-## 16. Étapes de réalisation restantes
+## 16. Reste à faire
 
-Les documents de conception proposent une progression incrémentale (planning et tags : `development/roadmap.md`, étape 3). Au regard des sources examinées, les étapes structurantes sont :
+La couche serveur du duel LAN est complète (`development/roadmap.md`, étape 3). Restent :
 
-1. **Transport WebSocket minimal** : accepter une connexion et répondre à un échange simple de test.
-2. **Handshake** : valider la version du protocole, imposer l'ordre des messages et gérer les états de connexion.
-3. **Association joueur/partie** : relier une identité de joueur à une partie, un camp et un jeton d'accès approprié.
-4. **Salons** : créer, lister, rejoindre, quitter et démarrer un salon.
-5. **Orchestration des commandes** : connecter le handler réseau au désérialiseur, au gestionnaire et à la file d'actions.
-6. **Diffusion des snapshots** : relier le callback de tick à la boucle `asyncio` sans partager d'état mutable non protégé.
-7. **Duel autoritaire** : attribuer un camp à chaque joueur et valider les actions des deux côtés.
-8. **Déconnexion et reconnexion** : gérer présence par joueur, délai de reprise, expiration et resynchronisation.
-9. **Tests d'intégration réseau** : vérifier les échanges réels entre deux clients et le comportement lors des pertes de connexion.
-
-La priorité de la première version est le duel fonctionnel sur réseau local. Le serveur de comptes, les statistiques officielles et les fonctions en ligne avancées peuvent être ajoutés ensuite.
+1. **Client multijoueur** : connexion, salons, affichage des snapshots, envoi des actions, suivi de `seq` et resynchronisation (`specification.md` §8.4).
+2. **Limites** : nombre de connexions, fréquence des messages.
+3. **Notifications de présence** : prévenir l'adversaire d'une déconnexion ou d'une reprise (`game_event`).
+4. **Statistiques et classement** : serveur de comptes, hors périmètre actuel.
+5. **Nettoyage des salons fermés**, conservés en mémoire.
 
 ## 17. Tests associés
 
-L'archive de tests fournie contient des tests couvrant plusieurs composants du serveur :
+Les tests du serveur sont rangés par thème sous `tests/server/` :
 
-| Domaine | Fichiers |
+| Dossier | Contenu |
 |---|---|
-| Décisions de l'IA et règles associées | `test_ai.py`, `test_ai_rules.py`, `test_ai_reference.py` |
-| Désérialisation des actions | `test_deserializer.py` |
-| États de partie | `test_game_states.py` |
-| Boucle de simulation | `test_game_loop.py`, `test_fixed_step.py` |
-| Gestionnaire de parties | `test_game_manager.py` |
-| Connexions et séquences | `test_connection_manager.py` |
-| Graine et reproductibilité | `test_seed.py` |
-| Identifiants d'entités | `test_entity_ids.py` |
-| Sérialisation | `test_serializer.py` |
+| `engine/` | IA, règles, états de partie, pas fixe, graine, identifiants d'entités |
+| `games/` | `GestionnaireParties` (solo, duel, actions de transport), boucle de simulation, sérialisation et désérialisation |
+| `network/` | Serveur WebSocket sur vrais sockets locaux et horloge simulée : salons, démarrage de partie, échanges de jeu, reprise, canal d'émission, et `test_acceptance_lan.py` (critères d'acceptation de `protocol/decisions.md` §9) |
 
-Ces tests vérifient les briques unitaires et certaines interactions internes. L'archive ne fournit pas de preuve de tests bout en bout avec un vrai transport WebSocket et deux clients connectés. Ce manque est cohérent avec l'absence actuelle de transport et de handler réseau dans les sources.
+Le banc d'essai partagé est `tests/server/network/ws_bench.py` (fixture `banc`, `Banc.lancer_duel()`, `Banc.avancer()`). Les tests de partie font avancer la simulation pas à pas ; un seul test lance le vrai thread de simulation pour vérifier le pont avec la boucle asyncio.
 
 ## 18. Règles à préserver lors des évolutions
 

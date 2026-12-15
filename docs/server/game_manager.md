@@ -19,7 +19,15 @@ src/aiematour/server/game_manager.py
 
 Il ne dépend pas de Pygame ni d'un framework de transport web. Il importe le moteur, le type `Camp` et le sérialiseur de snapshots.
 
-> **Périmètre actuel :** le gestionnaire est explicitement conçu comme un registre en mémoire de parties solo indépendantes. Il ne constitue pas encore un gestionnaire de salons ou de duels réseau à deux joueurs.
+> **Périmètre actuel :** registre en mémoire de parties indépendantes, solo (un humain au camp A contre l'IA) ou duel (`creer_duel()` : deux humains, camps A et B, sans IA). Il ne gère ni salons (`server/lobby_manager.md`) ni sockets (`server/architecture.md` §13).
+
+### Ajouts pour le duel réseau
+
+- `ParticipantPartie` : jeton, camp et présence propres à chaque humain ; la partie est suspendue dès qu'un participant est absent.
+- `poser_action(partie_id, token, ...)` renvoie une `ReponseAction` (`resultat`, `applied_tick`, `rejouee`, `conflit`). La pose est immédiate, `applied_tick` vaut le tick suivant. Rejouer un même `(joueur_id, action_id)` avec la même action renvoie le résultat d'origine ; l'utiliser pour une action différente lève un conflit. Une action refusée parce que la partie est suspendue n'est pas mémorisée, pour pouvoir être renvoyée après la reprise.
+- `reconnecter(partie_id, token, seq=...)` marque le participant présent et construit son snapshot dans la même section critique, après application d'une éventuelle expiration.
+- `abandonner(partie_id, token)` : idempotent ; `raison_fin = "abandon"`, l'adversaire gagne (l'IA en solo).
+- Passé le délai de reconnexion, l'absent perd par abandon au prochain tick.
 
 ## 2. Responsabilités
 
@@ -523,7 +531,7 @@ Le gestionnaire de parties ne gère pas les sockets et ne possède pas le compte
 
 La couche de connexion attribue un `seq` pour chaque message sortant. Cette valeur est ensuite fournie à `snapshot()`.
 
-Le code actuel suit une connexion booléenne par session (`connecte`). L'association complète entre plusieurs connexions, joueurs, camps et parties reste à construire dans la couche réseau.
+Le gestionnaire suit la présence de chaque participant (`marquer_connecte`, `reconnecter`). L'association entre connexions, joueurs, camps et parties est tenue par `ServeurWebSocket` (`PartieReseau`).
 
 ### 14.4. Avec le protocole
 
@@ -536,12 +544,11 @@ La désérialisation des messages et leur adaptation en actions sont des respons
 Les points suivants découlent du code fourni :
 
 - **Registre en mémoire** : les sessions ne sont pas persistées ; un arrêt du processus détruit le registre et ses parties.
-- **Modèle solo** : une session possède un seul `owner_token` et un seul camp propriétaire (`Camp.A` par défaut).
-- **Connexion simplifiée** : `connecte` est un booléen sur la session, pas un registre de joueurs et de connexions.
+- **Jetons internes** : `owner_token` est celui du premier participant ; les jetons de chaque participant ne sortent jamais du serveur.
+- **Présence par participant** : le gestionnaire ignore les sockets ; la couche réseau (`ServeurWebSocket`) relie connexions, joueurs et participants.
 - **Actions limitées** : `ActionPose` et les méthodes de file ne couvrent que le placement de personnage.
 - **Idempotence bornée** : seuls les 64 derniers résultats sont conservés par défaut.
-- **Pas de salon** : le gestionnaire ne crée ni ne gère de salle d'attente, de présence multiple ou de statut prêt.
-- **Pas de gestionnaire de duel** : l'attribution de deux camps à deux joueurs n'est pas réalisée ici.
+- **Pas de salon** : l'attente, le statut prêt et le choix des camps relèvent de `GestionnaireSalons`.
 - **Pas de transport réseau** : aucune connexion WebSocket n'est créée ou envoyée par ce module.
 - **Pause administrative simple** : `definir_pause()` modifie un booléen et ne renvoie pas de résultat métier.
 - **Purge fondée sur l'activité** : le TTL ne constitue pas une persistance ou une stratégie de récupération après crash.

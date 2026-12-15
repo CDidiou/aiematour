@@ -7,7 +7,7 @@
 
 ## 1. Rôle et périmètre
 
-Le `GestionnaireSalons` est un composant prévu dans l'architecture du serveur de parties de **La Bataille des Tours**. Il organise les joueurs avant le démarrage d'une partie et suit le cycle de vie du salon.
+Le `GestionnaireSalons` (`src/aiematour/server/lobby_manager.py`) est le composant de l'architecture du serveur de parties de **La Bataille des Tours**. Il organise les joueurs avant le démarrage d'une partie et suit le cycle de vie du salon.
 
 Sa responsabilité est distincte de celle de `GestionnaireParties` :
 
@@ -259,28 +259,30 @@ Le comportement dépend du statut :
 - avant le lancement, le départ peut libérer une place et modifier l'état de préparation ;
 - après le lancement, quitter le salon ne doit pas être confondu avec l'abandon de la partie.
 
-Les documents ne fixent pas encore la politique de départ du créateur, de dissolution d'un salon vide, ni le traitement des joueurs qui quittent un salon `en_cours`.
+Politique réalisée :
+
+- en `attente`, le joueur est retiré et son état prêt disparaît ; si le salon se vide, il est fermé ;
+- le serveur réseau refuse `quitter_salon` pour un salon `en_cours` (`partie_en_cours`) : le joueur doit utiliser `abandonner` ;
+- à la fin de la partie, `terminer()` ferme le salon et libère ses joueurs.
 
 ### 6.5. Déclarer un joueur prêt
 
 `pret()` enregistre la disponibilité d'un joueur pour le lancement.
 
-Le protocole place `pret` sur chaque participant (`ParticipantSalon.pret`) : le booléen appartient exclusivement au participant (`protocol/decisions.md` §2). Il reste à décider comment le gestionnaire le stocke (champ du participant ou objet de participation dédié).
+Le protocole place `pret` sur chaque participant (`ParticipantSalon.pret`) : le booléen appartient exclusivement au participant (`protocol/decisions.md` §2). Il est stocké sur le participant (`Participant.pret`).
 
-Il faut également préciser :
+Règles réalisées :
 
-- si un joueur peut retirer son état prêt ;
-- si tous les joueurs humains doivent être prêts ;
-- si l'arrivée ou le départ d'un joueur remet le salon à `attente` ;
-- si le créateur possède un droit de lancement distinct.
-
-Aucune de ces règles ne doit être considérée comme déjà implémentée.
+- un joueur peut retirer son état prêt (`annuler_pret()`) tant que le salon est en `attente` ;
+- tous les joueurs humains attendus doivent être prêts : un joueur en solo, deux en duel (`peut_demarrer()`) ;
+- le départ d'un joueur retire son état prêt, et une déconnexion de joueur l'annule ;
+- le créateur n'a aucun droit de lancement distinct.
 
 ### 6.6. Démarrer la partie
 
 `demarrer_partie()` est le point de passage entre le salon et le gestionnaire de parties.
 
-Le déroulement cible est :
+Le gestionnaire de salons ne crée pas la partie lui-même : `ServeurWebSocket` constate que `peut_demarrer()` est vrai, crée la partie dans `GestionnaireParties` (solo ou duel), puis appelle `demarrer(salon_id, partie_id)`, qui lie le salon à sa partie et le passe à `en_cours`. Les camps d'un duel sont attribués dans l'ordre des participants, en évitant le camp déjà pris. Le déroulement est :
 
 1. retrouver le salon ;
 2. vérifier que son statut autorise le démarrage ;
@@ -292,7 +294,7 @@ Le déroulement cible est :
 8. faire passer le salon à `en_cours` ;
 9. informer les joueurs du démarrage et des informations nécessaires à leur client.
 
-Le protocole cible prévoit un message `debut_partie` pour annoncer la partie issue d'un salon. Son payload devra notamment contenir le `salon_id` d'origine, le camp attribué au destinataire, le catalogue des personnages, la graine et la difficulté éventuelle (le terrain est partagé via `commun/terrain.py` et n'est pas transmis ; voir `protocol/specification.md` §6.5).
+Le serveur envoie un message `debut_partie` pour annoncer la partie issue d'un salon. Son payload devra notamment contenir le `salon_id` d'origine, le camp attribué au destinataire, le catalogue des personnages, la graine et la difficulté éventuelle (le terrain est partagé via `commun/terrain.py` et n'est pas transmis ; voir `protocol/specification.md` §6.5).
 
 ### 6.7. Terminer le salon
 
@@ -400,19 +402,19 @@ Cette table décrit les besoins fonctionnels, pas un schéma JSON définitif. Le
 |---|---|
 | Distinction conceptuelle salon / partie | Documentée dans l'architecture. |
 | Modes solo et duel | Décrits dans les documents de conception. |
-| Modèle conceptuel `Salon` | Exemple proposé dans `protocol/decisions.md`, non implémenté. |
+| Modèle `Salon` | `SalonInterne` et `Participant`, avec `partie_id` une fois lancé. |
 | Énumération `StatutSalon` | Décidée (`attente`, `en_cours`, `ferme`) ; côté protocole, `SalonPublic.statut` est un `Literal` ; pas d'énumération côté serveur. |
 | Structure `JoueurConnecte` | Évoquée, non définie dans les sources Python. |
-| `GestionnaireSalons` | Absent de `src/aiematour/server/`. |
-| Création / liste / entrée / sortie | Opérations prévues, non implémentées dans un gestionnaire. |
-| Déclaration « prêt » | Opération prévue, règles détaillées non spécifiées. |
-| Démarrage depuis un salon | Parcours cible décrit, non implémenté. |
-| Association salon / `partie_id` | Prévue dans le modèle, non implémentée. |
-| Messages de salon | Modèles V1.0 présents dans `commun/messages.py` (`CreerSalon`, `Salon`, `SalonPublic`, `ParticipantSalon`…), intégration serveur non réalisée. |
-| Tests dédiés au gestionnaire | Aucun fichier `test_lobby_manager.py` dans l'archive de tests fournie. |
-| Transport WebSocket et handshake complet | Non opérationnels dans les sources examinées. |
+| `GestionnaireSalons` | Présent : `src/aiematour/server/lobby_manager.py`. |
+| Création / liste / entrée / sortie | Implémentées (`creer`, `lister`, `rejoindre`, `quitter`). |
+| Déclaration « prêt » | Implémentée (`definir_pret`, `annuler_pret`). |
+| Démarrage depuis un salon | Implémenté : `peut_demarrer`, `demarrer`, `terminer`, déclenché par `ServeurWebSocket`. |
+| Association salon / `partie_id` | Réalisée au démarrage. |
+| Messages de salon | Modèles V1.0 présents dans `commun/messages.py` (`CreerSalon`, `Salon`, `SalonPublic`, `ParticipantSalon`…), intégrés dans `websocket_server.py`. |
+| Tests dédiés au gestionnaire | `tests/server/network/test_lobby_manager.py`, `test_lobby_manager_start.py` ; scénarios réseau dans `test_lobby_*.py` et `test_acceptance_lan.py`. |
+| Transport WebSocket et handshake complet | Opérationnels (`websocket_server.py`). |
 
-Le gestionnaire de parties existant est principalement orienté session solo avec un propriétaire associé à `Camp.A`. Il ne remplace pas le gestionnaire de salons et ne fournit pas à lui seul la gestion d'un duel à deux joueurs.
+`GestionnaireParties` gère les parties solo et duel mais ne remplace pas le gestionnaire de salons : celui-ci ne s'occupe que de l'avant-partie.
 
 ## 12. Tests à prévoir
 
@@ -511,5 +513,5 @@ Sources de code vérifiées :
 - `src/aiematour/server/game_manager.py` — gestionnaire de parties existant, distinct du gestionnaire de salons.
 - `src/aiematour/server/connection_manager.py` — primitives de suivi des connexions.
 - `src/aiematour/commun/messages.py` — modèles V1.0 des messages de salon.
-- `src/aiematour/server/cli.py` — point d'entrée serveur, dont le démarrage réseau reste à compléter.
+- `src/aiematour/server/cli.py` — point d'entrée serveur, qui lance `ServeurWebSocket`.
 

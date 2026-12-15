@@ -50,7 +50,7 @@ Le projet utilise notamment :
 - [Pydantic](https://docs.pydantic.dev/) pour la validation des données.
 - [PyYAML](https://pyyaml.org/) pour les fichiers de configuration.
 - [python-dotenv](https://pypi.org/project/python-dotenv/) pour le fichier `.env` facultatif.
-- [websockets](https://websockets.readthedocs.io/) pour la future communication réseau.
+- [websockets](https://websockets.readthedocs.io/) pour la communication réseau du serveur.
 
 ## Installation
 
@@ -124,15 +124,17 @@ python -m aiematour.client.game --difficulty normal
 
 Les niveaux proposés par le menu sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. La ligne de commande accepte en plus des profils de développement (`cheat`, `duel`). Leurs paramètres sont décrits dans [`docs/engine/levels.md`](docs/engine/levels.md).
 
-### Serveur (en développement)
+### Serveur (duel sur réseau local)
 
 ```bash
 aiematour-serveur
 # ou
-python -m aiematour.server
+python -m aiematour.server --config config/serveur.yaml
 ```
 
-Le point d'entrée existe et accepte `--config <fichier.yaml>`, mais le démarrage du serveur n'est pas encore implémenté : la commande journalise une erreur explicite et se termine avec le code de sortie 2. Voir [État du développement](#état-du-développement).
+Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans `config/serveur.yaml`). Il accueille deux joueurs par partie : identification, salons, démarrage de la partie quand les joueurs sont prêts, simulation à 20 Hz, snapshots, actions, abandon et reprise après une coupure (60 s). Il peut aussi héberger une partie solo contre l'IA. Le client graphique ne sait pas encore s'y connecter : le protocole se teste aujourd'hui par les tests d'acceptation (`tests/server/network/test_acceptance_lan.py`). Voir [État du développement](#état-du-développement).
+
+Si le fichier de configuration est introuvable ou invalide, la commande journalise l'erreur et se termine avec le code de sortie 2.
 
 ## Règles du jeu
 
@@ -205,7 +207,7 @@ Les journaux se règlent dans la section `logging` de `config_app.yaml` (`level`
 
 Les ressources se trouvent dans `resources/` : images, polices, sons et thèmes (`resources/themes/classic.toml`). La structure d'un thème est décrite dans [`docs/resources/architecture.md`](docs/resources/architecture.md).
 
-Les fichiers `client.yaml` et `config_server.yaml`, prévus par l'architecture cible pour l'adresse du serveur et ses limites, n'existent pas encore : ils accompagneront le serveur réseau.
+Le serveur lit `config/serveur.yaml` (adresse, port, nom, délai de reprise, autorisation du mode triche). Les clés `max_sessions`, `max_messages_per_second` et `min_client_protocol_version` sont validées mais pas encore appliquées. Le fichier `client.yaml`, prévu pour l'adresse du serveur côté client, n'existe pas encore.
 
 ## Architecture du projet
 
@@ -284,12 +286,12 @@ Le projet est en cours de migration vers une architecture client/serveur.
 | Gestion de plusieurs parties côté moteur | Implémentée |
 | Modèles de messages du protocole V1.0 | Implémentés |
 | Sérialisation et désérialisation | Implémentées |
-| Gestion des connexions et numéros de séquence | Implémentée (sans transport) |
-| Point d'entrée `aiematour-serveur` | Présent, démarrage non implémenté |
-| Transport WebSocket | À développer |
-| Gestionnaire de salons | À développer (conception rédigée) |
+| Gestion des connexions et numéros de séquence | Implémentée |
+| Point d'entrée `aiematour-serveur` | Opérationnel |
+| Transport WebSocket | Implémenté (serveur) |
+| Gestionnaire de salons | Implémenté |
 | Client multijoueur | À développer |
-| Parties à deux joueurs sur réseau local | À développer |
+| Parties à deux joueurs sur réseau local | Serveur implémenté et testé ; client à développer |
 | Duel hébergé par un joueur (bouton « Héberger ») | À développer |
 
 L'architecture cible prévoit :
@@ -301,7 +303,7 @@ L'architecture cible prévoit :
 
 Les choix architecturaux sont détaillés dans [`docs/architecture/client_server.md`](docs/architecture/client_server.md) et les étapes dans [`docs/development/roadmap.md`](docs/development/roadmap.md). L'état réel du serveur est résumé dans [`docs/server/architecture.md`](docs/server/architecture.md).
 
-**Important :** le serveur réseau n'est pas encore opérationnel. La commande `aiematour-serveur` existe, mais `servir()` n'est pas implémentée.
+**Important :** le serveur réseau est opérationnel, mais aucun client graphique ne s'y connecte encore.
 
 ## Tests
 
@@ -345,6 +347,7 @@ Les tests couvrent notamment :
 - Les graines aléatoires et les identifiants des entités.
 - La sérialisation et la désérialisation.
 - Les connexions et les numéros de séquence.
+- Les salons, le démarrage de partie, les échanges de jeu, la déconnexion et la reprise (vrais sockets locaux, horloge simulée).
 - Les interactions du client.
 - Les thèmes, les chemins et le chargement des ressources.
 - La configuration et le point d'entrée du serveur.
@@ -371,7 +374,7 @@ Tous les documents se trouvent dans `docs/`. L'index [`docs/README.md`](docs/REA
 - **PyYAML** et **TOML** : configuration et thèmes.
 - **pytest** : tests automatisés.
 - **ruff** : analyse statique du code.
-- **asyncio / websockets** : future couche de communication réseau.
+- **asyncio / websockets** : couche de communication réseau du serveur.
 
 ---
 
