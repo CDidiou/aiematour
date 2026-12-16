@@ -3,7 +3,7 @@
 - **Statut :** Cible et pistes (comptes, résultats fiables, configuration serveur)
 - **Domaine :** Serveur
 - **Dernière vérification :** 2026-12-12
-- **Documents associés :** `development/roadmap.md`, `protocol/decisions.md`, `architecture/client_server.md`
+- **Documents associés :** `development/roadmap.md`, `development/decisions.md`, `architecture/client_server.md`
 
 ## Objectif
 
@@ -199,7 +199,7 @@ signature et de clés correctement gérées.
 Le jeton de partie est distinct du jeton de compte. Il sert à retrouver
 un joueur dans une partie après une coupure réseau. Ses propriétés, les
 délais (`delai_reconnexion`, `ttl_abandon_secondes`) et la séquence de
-reconnexion sont définis dans `protocol/decisions.md` §5, qui est la
+reconnexion sont définis dans `development/decisions.md` §5, qui est la
 référence unique.
 
 Deux rappels propres à ce document :
@@ -416,7 +416,7 @@ joueurs se connectent depuis l'extérieur du réseau local.
 ## 9. Simulation, tick et snapshots
 
 Cette section est déplacée dans `server/simulation_loop.md` (tick à 20 Hz,
-fréquence des snapshots indépendante) et `protocol/decisions.md` §6
+fréquence des snapshots indépendante) et `development/decisions.md` §6
 (`tick` et `seq` sont deux compteurs distincts).
 
 ------------------------------------------------------------------------

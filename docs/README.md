@@ -49,7 +49,6 @@ Un seul document de référence par sujet. Pour savoir lequel fait foi et quel d
 | Document | Contenu |
 |---|---|
 | [`protocol/specification.md`](protocol/specification.md) | Enveloppe, messages et sémantique |
-| [`protocol/decisions.md`](protocol/decisions.md) | Règles de cycle de vie : handshake, jetons, reconnexion, synchronisation |
 | [`protocol/implementation.md`](protocol/implementation.md) | Modèles, codec et état du code |
 | [`protocol/websocket_asyncio.md`](protocol/websocket_asyncio.md) | Thread de simulation et boucle `asyncio` |
 
@@ -64,9 +63,11 @@ Un seul document de référence par sujet. Pour savoir lequel fait foi et quel d
 
 | Document | Contenu |
 |---|---|
+| [`development/vision.md`](development/vision.md) | Évolution moyen terme |
 | [`development/roadmap.md`](development/roadmap.md) | Étapes et tags git |
 | [`development/status.md`](development/status.md) | Sujets de protocole et chantier ressources encore ouverts |
 | [`development/docs_organization.md`](development/docs_organization.md) | Conventions de la documentation |
+| [`development/decisions.md`](development/decisions.md) | Règles de cycle de vie : handshake, jetons, reconnexion, synchronisation |
 | [`tests/strategy.md`](tests/strategy.md) | Stratégie et inventaire des tests |
 | [`tests/engine_tests.md`](tests/engine_tests.md) | Commandes, état de référence, tests de l'IA |
 

@@ -1,17 +1,36 @@
-# Évolution du système de salons : duel, IA de remplacement et spectateurs
+# Évolution du système de salons : duel et spectateurs
 
-**Statut :** proposition de conception à intégrer aux décisions et
-spécifications du projet\
+**Statut :** étude / proposition non arbitrée ; aucune date ni version fonctionnelle engagée\
 **Périmètre :** salons réseau, création de partie, affectation des
-camps, démarrage automatique contre l'IA et spectateurs\
-**Objectif :** fixer le comportement attendu avant l'implémentation du
-gestionnaire de salons et de l'intégration réseau.
+camps, et spectateurs\
+**Objectif :** étudier le comportement cible et les impacts éventuels avant tout arbitrage, mise à jour des décisions ou planification.
 
 ------------------------------------------------------------------------
 
+**Portée de l’étude :** les comportements décrits sont des propositions, y compris lorsqu’ils sont formulés comme des règles cibles. Ils ne remplacent pas les décisions actuellement actées dans `development/decisions.md`. Toute adoption nécessite un arbitrage explicite, puis une mise à jour coordonnée des décisions, de la spécification, de la roadmap et du suivi.
+
+## Statut et relation avec la V2
+
+Ce document décrit une évolution envisagée pour la V4.
+
+La V2 ne prend en charge que les joueurs humains, avec deux joueurs maximum par salon.
+
+Les spectateurs ne sont ni admis ni implémentés en V2.
+
+Les choix architecturaux de la V2 doivent néanmoins permettre leur introduction ultérieure :
+
+- abstraction de participant ;
+- rôle distinct ;
+- permissions vérifiées côté serveur ;
+- connexion indépendante du participant ;
+- accès à une projection de l'état de partie adaptée au rôle ;
+- absence d'effet d'une déconnexion spectateur sur la simulation.
+
+Les propositions détaillées dans ce document ne deviennent des décisions de réalisation qu'après arbitrage pour la V4.
+
 ## 1. Objectifs
 
-Cette évolution doit permettre à un joueur de lancer facilement une
+Cette évolution vise une évolution future non planifiée et doit permettre à un joueur de lancer facilement une
 partie en mode duel, même si aucun adversaire humain n'est disponible
 immédiatement.
 
@@ -24,8 +43,6 @@ Les principes directeurs sont les suivants :
 -   le créateur du salon occupe toujours le camp A ;
 -   un second joueur humain peut prendre le camp B pendant la période
     d'attente ;
--   si aucun adversaire humain ne rejoint à temps, une IA prend le camp
-    B ;
 -   les spectateurs peuvent rejoindre avant ou après le démarrage ;
 -   une partie possède une seule simulation et un état autoritaire géré
     par le serveur ;
@@ -117,54 +134,22 @@ joueur dans ce duel.
 
 ### 3.3 Expiration du délai sans adversaire
 
-Si aucun second joueur humain n'a rejoint lorsque le délai expire :
+Fermeture du salon.
 
-1.  le serveur vérifie que le salon est toujours en attente et que le
-    camp B est toujours libre ;
-2.  il affecte une IA au camp B ;
-3.  il démarre la simulation ;
-4.  il informe les clients concernés du démarrage et du type
-    d'adversaire.
 
-L'IA est un participant de la partie, mais pas une connexion réseau ni
-un membre humain du salon.
-
-L'expiration du délai ne doit pas démarrer une seconde fois la partie si
-un autre événement a déjà provoqué son démarrage. Le démarrage doit être
-une transition atomique et idempotente.
-
-### 3.4 Le joueur humain rejoint après le démarrage contre l'IA
-
-Pour la première version, un joueur humain qui arrive après le démarrage
-ne remplace pas l'IA et ne prend pas le camp B.
-
-Il peut rejoindre comme spectateur si les règles d'accès du salon
-l'autorisent. Cette règle évite de devoir gérer le remplacement d'un
-participant en pleine partie.
-
-Un éventuel mécanisme de remplacement de l'IA par un joueur humain
-pourra être étudié ultérieurement, mais il est hors périmètre de cette
-proposition.
 
 ------------------------------------------------------------------------
 
 ## 4. Mode Duel et mode Solo
 
-Le mode Duel doit rester distinct du mode Solo, même si une IA peut
-finalement occuper le camp B dans les deux cas.
+Le mode Duel doit rester distinct du mode Solo, une IA ne peut pas occuper le camp B en mode duel.
 
 -   **Solo :** le joueur affronte une IA dès la
     création/l'initialisation de la partie. Il n'y a pas de période
     d'attente d'un adversaire humain.
 -   **Duel avec adversaire humain :** le créateur joue en A et le second
     joueur humain joue en B.
--   **Duel avec remplacement IA :** le créateur joue en A ; si aucun
-    adversaire humain ne rejoint avant l'échéance, une IA prend B.
 
-Cette distinction doit être conservée dans les métadonnées de la partie
-et, si nécessaire, dans les statistiques et les résultats. Une victoire
-contre une IA après attente ne doit pas être automatiquement assimilée à
-une victoire en duel humain.
 
 ------------------------------------------------------------------------
 
@@ -269,10 +254,10 @@ Pour un duel :
 
 -   nombre maximal de joueurs humains : **2** ;
 -   camp A : créateur du salon ;
--   camp B : second joueur humain ou IA ;
+-   camp B : second joueur humain ;
 -   nombre maximal de spectateurs : paramètre configurable, avec une
     limite serveur ;
--   une IA n'occupe pas une place de joueur humain connecté.
+
 
 La valeur exacte du nombre maximal de spectateurs reste à fixer. Il est
 préférable de prévoir une limite configurable plutôt que d'accepter un
@@ -327,8 +312,7 @@ différente, à condition de conserver des transitions non ambiguës.
 -   Création d'un duel : `inexistant` → `attente_adversaire`.
 -   Arrivée du joueur B : `attente_adversaire` → `pret_a_demarrer` →
     `en_cours`.
--   Expiration du délai : `attente_adversaire` → affectation de l'IA en
-    B → `en_cours`.
+-   Expiration du délai : `attente_adversaire` → `termine`.
 -   Fin de simulation : `en_cours` → `termine`.
 -   Fermeture : `termine` → `ferme`.
 
@@ -336,9 +320,7 @@ L'arrivée ou le départ d'un spectateur ne change pas l'état du salon ou
 de la partie.
 
 Le serveur doit arbitrer les courses entre l'arrivée du joueur B et
-l'expiration du délai. Une seule des deux issues doit gagner : soit le
-joueur humain occupe B, soit l'IA occupe B. Il ne doit jamais être
-possible d'avoir les deux.
+l'expiration du délai.
 
 ------------------------------------------------------------------------
 
@@ -365,7 +347,7 @@ Il ne doit pas exécuter lui-même la logique de simulation.
 Le gestionnaire de parties est responsable de :
 
 -   créer et conserver la partie associée au salon ;
--   initialiser les camps et les contrôleurs (humain ou IA) ;
+-   initialiser les camps et les contrôleurs (humain) ;
 -   démarrer une seule fois la simulation ;
 -   maintenir l'état autoritaire ;
 -   signaler la fin de partie ;
@@ -409,7 +391,7 @@ La demande de création en mode duel doit porter les paramètres utiles,
 notamment :
 
 -   mode `duel` ;
--   délai d'attente avant remplacement par l'IA ;
+-   délai d'attente ;
 -   capacité maximale de spectateurs, ou utilisation d'une valeur
     serveur par défaut ;
 -   éventuellement visibilité publique/privée, selon la politique
@@ -426,7 +408,6 @@ La représentation publique d'un salon doit permettre de distinguer :
 -   partie en cours ;
 -   partie terminée ;
 -   nombre de joueurs humains ;
--   présence d'une IA comme adversaire ;
 -   nombre de spectateurs, si cette information est publiée ;
 -   places de spectateurs disponibles, si la capacité est visible.
 
@@ -452,7 +433,7 @@ Le serveur doit notifier les participants du démarrage, avec au minimum
 
 -   l'identifiant de la partie ;
 -   le statut de démarrage ;
--   le type de contrôleur du camp B (`humain` ou `ia`) ;
+-   le type de contrôleur du camp B (`humain`) ;
 -   les informations nécessaires à la synchronisation initiale.
 
 ### 9.5 Synchronisation d'un spectateur
@@ -488,8 +469,6 @@ Le serveur doit :
 -   conserver l'heure d'échéance ;
 -   annoncer cette échéance au créateur ;
 -   annuler le délai si un joueur humain rejoint et occupe B ;
--   déclencher l'affectation de l'IA si le délai expire alors que B est
-    toujours libre ;
 -   garantir que le démarrage ne peut se produire qu'une fois.
 
 Une option permettant au créateur d'annuler le lancement automatique
@@ -516,9 +495,7 @@ Points à spécifier :
 -   si le créateur ne revient pas, faut-il annuler le salon ?
 -   si le joueur B se déconnecte pendant la partie, les règles
     habituelles de suspension/reconnexion s'appliquent-elles ?
--   une IA de remplacement en cours de partie est-elle autorisée ?
-    **Hors périmètre de cette proposition** : ne pas confondre cette
-    possibilité avec l'IA qui prend B avant le démarrage.
+
 
 Ces cas doivent être harmonisés avec les règles de reconnexion déjà
 décrites dans les décisions réseau.
@@ -552,15 +529,13 @@ accessible.
 
 Les documents suivants doivent être mis en cohérence.
 
-### `docs/protocol/decisions.md`
+### `docs/development/decisions.md`
 
 -   réviser la décision V1 qui limite un salon à deux participants et
     interdit les spectateurs ;
 -   confirmer deux joueurs humains maximum et une capacité spectateurs
     distincte ;
 -   définir les règles d'arrivée d'un spectateur en cours de partie ;
--   définir l'affectation automatique de l'IA en B à l'expiration du
-    délai ;
 -   définir les règles de déconnexion pendant l'attente.
 
 ### `docs/protocol/specification.md`
@@ -618,13 +593,11 @@ Les documents suivants doivent être mis en cohérence.
 -   un second joueur rejoint et reçoit B ;
 -   aucun troisième joueur humain ne peut rejoindre comme joueur.
 
-### Délai et IA
+### Délai d'attente du salon avant fermeture
 
 -   le délai démarre à la création du salon ;
 -   l'arrivée du joueur B annule le délai ;
--   l'expiration sans joueur B affecte l'IA au camp B ;
--   une course entre arrivée du joueur B et expiration ne produit jamais
-    deux occupants en B ;
+-   l'expiration sans joueur B ferme le salon ;
 -   le démarrage de la simulation ne se produit qu'une fois ;
 -   le délai est contrôlé côté serveur.
 
@@ -673,9 +646,8 @@ Les éléments suivants sont des propositions ou des points encore ouverts
   Capacité spectateurs    Limite configurable     Fixer la valeur par
                           côté serveur            défaut et le maximum
 
-  Arrivée tardive d'un    Spectateur uniquement ; Oui
-  joueur                  pas de remplacement de  
-                          l'IA                    
+  Arrivée tardive d'un    Spectateur uniquement   Oui
+  joueur                    
 
   Spectateurs après la    Ils restent jusqu'à     Oui
   fin                     fermeture du salon ou   

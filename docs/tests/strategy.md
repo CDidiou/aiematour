@@ -1,12 +1,11 @@
 # Vision globale de la stratégie de tests
 
--   **Statut :** Référence -- inventaire établi à partir de l'archive
-    `tests.zip`
+-   **Statut :** Référence -- inventaire mis à jour le 2026-12-15 sur le code et les tests fournis
 -   **Domaine :** Qualité, validation et non-régression
 -   **Documents associés :** `tests/engine_tests.md` (commandes, état de référence), `development/roadmap.md`
 -   **Outil de test :** pytest
 -   **Périmètre examiné :** répertoire `tests/`
--   **Dernière vérification des sources :** 2026-12-11
+-   **Dernière vérification des sources :** 2026-12-15
 
 ## 1. Objectif
 
@@ -25,24 +24,22 @@ La suite de tests vise principalement à vérifier :
 -   le chargement, la validation et l'adaptation des ressources ;
 -   le chargement de la configuration.
 
-Ce document décrit les tests présents dans l'archive. Il ne constitue
-pas un compte rendu d'exécution : les sources applicatives et
-l'environnement du projet n'étant pas inclus dans `tests.zip`, la
-réussite effective de la suite n'a pas été vérifiée ici.
+Ce document décrit les tests de la suite. L'état d'exécution de référence
+(tests passés, échecs connus) est consigné dans `development/status.md` §1.
 
 ## 2. Vue d'ensemble
 
-L'archive contient 22 fichiers de tests, répartis en cinq domaines,
+La suite contient 40 fichiers de tests, répartis en cinq domaines,
 ainsi qu'un `conftest.py` commun.
 
   Domaine                                Fichiers de tests   Fonctions `test_` recensées
   ------------------------------------ ------------------- -----------------------------
-  `server/`                                             13                           158
-  `resources/`                                           6                           117
-  `client/`                                              2                            20
-  `commun/`                                              1                             9
-  `config/`                                              1                             3
-  **Total des fichiers `test_*.py`**                **22**                       **307**
+  `server/`                                             27                           390
+  `resources/`                                           7                           124
+  `client/`                                              2                            22
+  `commun/`                                              3                            31
+  `config/`                                              1                             7
+  **Total des fichiers `test_*.py`**                **40**                       **574**
 
 Le décompte porte sur les fonctions dont le nom commence par `test_`
 dans les fichiers `test_*.py`. Il ne mesure ni le nombre de cas
@@ -351,8 +348,8 @@ Les tests portent sur :
 -   le redémarrage après une partie terminée ;
 -   l'absence de redémarrage pendant une partie en cours.
 
-Le périmètre visible est celui de la logique de contrôle et
-d'orchestration. L'archive ne montre pas de suite dédiée à la validation
+Le périmètre est celui de la logique de contrôle et
+d'orchestration. Il n'existe pas de suite dédiée à la validation
 visuelle du rendu Pygame ni à des tests automatisés du parcours complet
 dans le menu Tkinter.
 
@@ -530,10 +527,8 @@ python -m pytest tests/server/games/test_game_manager.py
 python -m pytest --collect-only
 ```
 
-Les dépendances de test doivent être installées dans l'environnement du
-projet. Les sources de l'archive ne contiennent pas le fichier de
-dépendances ni la configuration pytest ; les options supplémentaires
-éventuelles doivent être vérifiées dans `pyproject.toml`.
+Les dépendances de test sont déclarées dans `pyproject.toml` (groupe `dev`),
+qui contient aussi la configuration pytest (`asyncio_mode = "auto"`).
 
 Pour diagnostiquer les échecs, il est utile de commencer par le fichier
 concerné, puis de lancer le domaine complet et enfin la suite entière.
@@ -554,154 +549,57 @@ La suite est particulièrement développée sur :
 -   les chemins, thèmes et ressources ;
 -   les comportements de repli en cas de ressource absente ou illisible.
 
-### 11.2. Zones non couvertes ou non démontrées par l'archive
+### 11.2. Zones couvertes depuis l'inventaire initial
 
-Les points suivants ne disposent pas de tests dédiés identifiables dans
-l'archive fournie :
+Les zones listées comme absentes dans l'inventaire du 2026-12-11 sont
+désormais couvertes dans `tests/server/network/` et `tests/commun/` :
 
-  -----------------------------------------------------------------------
-  Sujet                               Constat
-  ----------------------------------- -----------------------------------
-  Transport WebSocket réel            Aucun test de serveur WebSocket ou
-                                      de connexion réseau réelle dans
-                                      l'arborescence fournie
+| Sujet | Fichiers |
+|---|---|
+| Transport WebSocket réel | `test_websocket_server.py`, `test_game_exchanges.py`, `test_client_channel.py` |
+| Handshake et gestion des connexions | `test_connection_manager.py`, `test_message_handling.py` |
+| Salons : création, jonction, démarrage, diffusion | `test_lobby_manager.py`, `test_lobby_manager_start.py`, `test_lobby_broadcast.py`, `test_game_start.py` |
+| Reconnexion, reprise, suspension | `test_game_resume.py`, `test_server_resume.py` |
+| Critères d'acceptation de bout en bout (décisions §9) | `test_acceptance_lan.py` |
+| Modèles de messages et codec V1.0 | `tests/commun/test_messages.py`, `tests/commun/test_protocol.py` |
 
-  Intégration de bout en bout à deux  Non identifiée
-  clients                             
+### 11.3. Limites actuelles
 
-  Handshake complet sur transport     Le cycle d'états de
-                                      `GestionnaireConnexions` est testé,
-                                      mais pas un échange réseau complet
-
-  Création et cycle de vie des salons Les tests de gestionnaire de salons
-                                      ne sont pas présents dans cette
-                                      archive
-
-  Reconnexion et reprise avec jeton   Aucun scénario complet de reprise
-                                      réseau identifié
-
-  Ordre réel des émissions réseau     Non vérifié par transport
-
-  Gestion des pertes et délais réseau Non identifiée
-
-  Tests dédiés des modèles de         Pas de fichier distinct
-  messages communs                    `tests/commun/test_messages.py`
-                                      dans l'archive
-
-  Tests dédiés du codec commun        Pas de fichier distinct
-                                      `tests/commun/test_protocol.py`
-                                      dans l'archive ; une partie des cas
-                                      de décodage est couverte par
-                                      `test_deserializer.py`
-
-  Rendu Pygame                        Pas de tests visuels ou de
-                                      comparaison d'images identifiés
-
-  Parcours complet du menu Tkinter    Pas de tests d'interface
-                                      automatisés identifiés
-
-  Configuration exhaustive            Un seul fichier de trois tests est
-                                      présent
-  -----------------------------------------------------------------------
-
-« Non identifié » signifie que le scénario n'apparaît pas dans l'archive
-analysée. Il ne permet pas d'affirmer qu'aucun test manuel ou autre test
-externe n'existe dans le projet complet.
-
-### 11.3. Attention à la portée des tests réseau actuels
-
-Les tests de désérialisation, de sérialisation et de gestionnaire de
-connexions valident des composants unitaires ou des intégrations
-internes.
-
-Ils ne valident pas encore :
-
--   l'ouverture d'un serveur WebSocket ;
--   l'acceptation et la fermeture de connexions réelles ;
--   l'échange effectif des messages entre deux processus ;
--   le routage d'une action reçue depuis un client jusqu'à une partie
-    hébergée ;
--   la diffusion d'un snapshot aux deux camps ;
--   la reprise après une coupure réseau.
-
-Ces scénarios devront compléter la suite lorsque le serveur réseau sera
-implémenté.
+-   Aucun test du client réseau réel : `test_acceptance_lan.py` utilise un
+    client simulé ; la détection des trous de `seq` par le vrai client reste
+    à tester avec le client réseau (voir `development/status.md`, sujets 7
+    et 9).
+-   Aucun test ne vérifie par automatisation que le client graphique ne
+    dépend pas du serveur ou du moteur (voir `development/roadmap.md`,
+    étape 0).
+-   Pas d'essai sur deux machines physiques (critère de l'étape 2).
+-   Rendu Pygame : pas de test visuel ni de comparaison d'images.
+-   Menu Tkinter : pas de test d'interface automatisé (le menu sera
+    remplacé à l'étape 1bis).
+-   Configuration : `tests/config/test_app_config.py` ne couvre qu'une partie
+    des sections (7 tests).
+-   Un test dépend du dossier `resources/themes/` du dépôt ; il échoue si
+    ce dossier est absent.
+-   `mypy` est configuré en strict sur `src` et `tests` mais n'est pas
+    encore propre (voir `development/status.md` §1).
 
 ## 12. Compléments recommandés pour la suite du projet
 
-Les propositions suivantes sont des recommandations déduites des zones
-non couvertes visibles dans l'archive. Elles ne décrivent pas des tests
-déjà présents.
+Recommandations déduites des limites du §11.3 ; elles ne décrivent pas
+des tests déjà présents.
 
-### Priorité 1 -- Contrats communs et protocole
-
-Créer des tests dédiés aux modèles et au codec communs :
-
--   validation de chaque modèle client ;
--   validation de chaque modèle serveur ;
--   refus des champs supplémentaires ;
--   validation des directions client et serveur ;
--   encodage puis décodage d'un message V1.0 ;
--   limites exactes de taille ;
--   cas Unicode ;
--   valeurs numériques non finies ;
--   cohérence entre les exemples documentaires et les modèles.
-
-### Priorité 2 -- Intégration du serveur réseau
-
-Lorsque le transport sera implémenté, ajouter des tests d'intégration :
-
--   handshake complet ;
--   identification d'un joueur ;
--   création et jonction d'un salon ;
--   lancement d'une partie ;
--   placement d'un personnage ;
--   refus d'une action invalide ;
--   réception d'un résultat d'action ;
--   réception des snapshots ;
--   séquencement indépendant pour chaque client ;
--   fermeture propre d'une connexion.
-
-### Priorité 3 -- Reconnexion et robustesse
-
-Ajouter des scénarios pour :
-
--   déconnexion pendant une partie ;
--   expiration d'une connexion ;
--   reconnexion avec un jeton valide ;
--   rejet d'un jeton invalide ou expiré ;
--   resynchronisation depuis un tick connu ;
--   action dupliquée après reconnexion ;
--   reconnexions simultanées ;
--   fermeture du serveur pendant une partie.
-
-Les comportements attendus devront d'abord être spécifiés dans le
-protocole et l'architecture serveur.
-
-### Priorité 4 -- Tests d'intégration client/serveur
-
-Prévoir un scénario automatisé avec deux clients indépendants :
-
-1.  les deux clients se connectent ;
-2.  ils rejoignent le même salon ;
-3.  une partie est créée ;
-4.  chaque client reçoit le camp qui lui est attribué ;
-5.  chaque client peut envoyer une action ;
-6.  le serveur valide les actions ;
-7.  les deux clients reçoivent des états cohérents ;
-8.  la partie se termine et les deux clients constatent le même
-    résultat.
-
-### Priorité 5 -- Client graphique et configuration
-
-Selon les besoins de maintenance :
-
--   tests des transformations de coordonnées et du redimensionnement ;
--   tests des interactions du menu ;
--   tests de fermeture et de libération des ressources ;
--   tests de validation des différentes sections de configuration ;
--   tests de démarrage du client avec configuration invalide ou
-    ressources manquantes.
+1.  **Test d'architecture du client :** interdire les imports de
+    `aiematour.server.*` depuis `aiematour.client.*`, avec une liste
+    d'exceptions qui se réduit au fil de l'étape 1.
+2.  **Contrat de pose :** tester qu'un refus métier d'un placement (énergie
+    insuffisante, position invalide) parvient au client, en local comme en
+    réseau, y compris pour une commande mise en file.
+3.  **Client réseau :** tests de détection des trous de `seq`, de
+    resynchronisation et de reprise avec le vrai client.
+4.  **Client graphique et configuration :** transformations de coordonnées
+    et redimensionnement, démarrage avec configuration invalide ou
+    ressources manquantes, libération des ressources.
+5.  **Fermeture du serveur en cours de partie.**
 
 ## 13. Règles de maintenance de la suite
 
@@ -736,17 +634,15 @@ Ses points forts sont la validation du moteur, le déterminisme, le pas
 fixe, l'IA, l'isolation et la concurrence des parties, ainsi que la
 robustesse du système de ressources.
 
-La partie réseau est en revanche encore testée au niveau de ses briques
-: désérialisation, sérialisation, séquences et états de connexion.
-L'archive ne contient pas de tests d'un serveur WebSocket opérationnel
-ni de parties multijoueurs complètes entre deux clients.
+La partie réseau est testée du composant jusqu'au serveur WebSocket réel
+et aux critères d'acceptation LAN (`test_acceptance_lan.py`), avec un
+client simulé.
 
-La prochaine grande étape de la stratégie de tests est donc de passer
-des tests de composants réseau aux tests d'intégration du serveur
-autoritaire, puis aux tests de bout en bout avec deux clients.
+La prochaine étape de la stratégie de tests est de tester le vrai client
+réseau et de valider un duel de bout en bout entre deux clients, puis
+sur deux machines (voir §11.3 et §12).
 
-**Ce document décrit la couverture visible dans l'archive `tests.zip`.
-Il ne certifie pas que les tests passent : cette vérification nécessite
-le dépôt complet, ses dépendances et l'exécution de pytest.**
+**Ce document décrit la couverture de la suite. L'état d'exécution est
+consigné dans `development/status.md` §1.**
 
-**Manques identifiés lors de la migration documentaire :** pas de tests de contrat du protocole (`tests/commun/test_messages.py`, `test_protocol.py`) ; pas de test de `GestionnaireRessources` ; pas de test de `definir_pause` ni de `PrivilegeRefuse` pour le mode triche ; pas de test de salons (composant non implémenté). Suivi : `development/roadmap.md` et `development/status.md`.
+**Manques restants :** voir §11.3 ; recommandations au §12.

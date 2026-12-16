@@ -39,6 +39,7 @@ from aiematour.server.lobby_manager import (
     SalonErreur,
     SalonInterne,
 )
+from aiematour.server.moteur.rules import ResultatAction
 
 logger = logging.getLogger(__name__)
 
@@ -142,13 +143,20 @@ class CanalClient:
         """Envoie un message et attend qu'il soit écrit ; propage l'échec d'écriture."""
         await self._poster(lambda: self._ecrire(type_message, payload, partie_id, tick))
 
-    def envoyer_en_fond(self, type_message: str, payload: dict[str, Any]) -> None:
+    def envoyer_en_fond(
+        self,
+        type_message: str,
+        payload: dict[str, Any],
+        *,
+        partie_id: str | None = None,
+        tick: int | None = None,
+    ) -> None:
         """Met un message en file sans attendre (le destinataire n'est pas l'appelant).
 
         Un destinataire parti n'est pas une erreur : il se resynchronisera à
         son retour. Tout autre échec est journalisé.
         """
-        futur = self._poster(lambda: self._ecrire(type_message, payload, None, None))
+        futur = self._poster(lambda: self._ecrire(type_message, payload, partie_id, tick))
         futur.add_done_callback(_oublier_echec)
 
     async def envoyer_snapshot(self, construire: Callable[[int], dict[str, Any]]) -> int:
@@ -779,6 +787,9 @@ class ServeurWebSocket:
             except PartieInconnue:
                 self._clore_suivi(partie)
                 continue
+            # Avant le snapshot du tick : un client apprend l'issue de sa pose
+            # avant de voir son effet.
+            self._livrer_resultats_poses(partie, session)
             self._constater_fin(partie, session)
             if partie.terminee:
                 continue
@@ -790,9 +801,28 @@ class ServeurWebSocket:
 
     # --- Messages de jeu ------------------------------------------------
 
+    @staticmethod
+    def _corps_action_result(action_id: str, resultat: ResultatAction, applied_tick: int | None) -> dict[str, Any]:
+        corps: dict[str, Any] = {
+            "action_id": action_id,
+            "status": "accepted" if resultat.acceptee else "rejected",
+        }
+        if applied_tick is not None:
+            corps["applied_tick"] = applied_tick
+        if not resultat.acceptee:
+            corps["reason"] = resultat.code[:128]
+        return corps
+
     async def _action(self, canal: CanalClient, joueur: Joueur, partie: PartieReseau, payload: dict[str, Any]) -> None:
+        """Soumet la pose : elle est appliquée au prochain tick, son résultat part ensuite.
+
+        Réponse immédiate seulement pour ce que le serveur sait déjà : refus de
+        protocole (partie suspendue), rejeu d'une action déjà exécutée, conflit
+        d'identifiant. Sinon ``action_result`` est envoyé par
+        ``_livrer_resultats_poses`` après l'exécution au tick.
+        """
         try:
-            reponse = self.parties.poser_action(
+            reponse = self.parties.programmer_poser(
                 partie.partie_id,
                 partie.jetons[joueur.joueur_id],
                 payload["personnage"],
@@ -807,16 +837,31 @@ class ServeurWebSocket:
             # Refus métier : la connexion reste ouverte, rien n'a été exécuté.
             await canal.refuser("action", "action_id_reutilise", "Cet action_id a déjà servi pour une autre action.")
             return
-        resultat = reponse.resultat
-        corps: dict[str, Any] = {
-            "action_id": payload["action_id"],
-            "status": "accepted" if resultat.acceptee else "rejected",
-        }
-        if reponse.applied_tick is not None:
-            corps["applied_tick"] = reponse.applied_tick
-        if not resultat.acceptee:
-            corps["reason"] = resultat.code[:128]
+        if reponse.en_attente or reponse.resultat is None:
+            return  # l'action_result partira après le prochain tick
+        corps = self._corps_action_result(payload["action_id"], reponse.resultat, reponse.applied_tick)
         await canal.envoyer("action_result", corps, partie_id=partie.partie_id, tick=reponse.applied_tick)
+
+    def _livrer_resultats_poses(self, partie: PartieReseau, session: SessionPartie) -> None:
+        """Envoie à chaque joueur l'issue de ses poses exécutées au dernier tick.
+
+        Un joueur absent (déconnecté) ne reçoit rien : à son retour, renvoyer
+        son ``action_id`` redonne le résultat mémorisé. Les poses sans
+        identifiant (client local) ne passent jamais par le réseau.
+        """
+        for pose in session.retirer_poses_executees():
+            if pose.client_action_id is None:
+                continue
+            joueur = self.joueurs.get(pose.joueur_id)
+            canal = joueur.canal if joueur is not None else None
+            if canal is None:
+                continue
+            canal.envoyer_en_fond(
+                "action_result",
+                self._corps_action_result(pose.client_action_id, pose.resultat, pose.applied_tick),
+                partie_id=partie.partie_id,
+                tick=pose.applied_tick,
+            )
 
     async def _resync_request(
         self, canal: CanalClient, joueur: Joueur, partie: PartieReseau, payload: dict[str, Any]

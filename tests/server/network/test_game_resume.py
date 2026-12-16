@@ -12,6 +12,7 @@ from ws_bench import (
     lire_jusqu,
     msg,
     recevoir,
+    resultat_de_pose,
     rien_a_recevoir,
     serveur_banc,  # noqa: F401  (fixture « banc »)
 )
@@ -54,7 +55,8 @@ async def test_une_action_pendant_la_suspension_est_refusee_puis_acceptable_apre
     await reprendre(banc, duel.alice)
     await lire_jusqu(duel.alice.ws, "snapshot")
     await duel.bob.ws.send(action(duel.partie_id, "b1", "Golem", (100, 150)))  # même identifiant
-    assert (await recevoir(duel.bob.ws))["payload"]["status"] == "accepted"
+    resultat = await resultat_de_pose(banc, duel.bob.ws, duel)  # exécutée au tick, après la reprise
+    assert resultat["payload"]["status"] == "accepted"
 
 
 # ----------------------------------------------------------------------
@@ -65,8 +67,7 @@ async def test_une_action_pendant_la_suspension_est_refusee_puis_acceptable_apre
 async def test_la_reprise_envoie_un_snapshot_complet_apres_connecte(banc):
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(action(duel.partie_id, "a1", "Ninja", POSE_A))
-    await recevoir(duel.alice.ws)
-    await banc.avancer()
+    await resultat_de_pose(banc, duel.alice.ws, duel)
     await recevoir(duel.bob.ws)
     await banc.couper(duel.alice.ws, duel.alice.joueur_id)
     banc.horloge.t = 30

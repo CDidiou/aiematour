@@ -7,7 +7,7 @@
     (modèles, codec, désérialiseur, sérialiseur, connexions) et état de
     l'intégration serveur
 -   **Documents associés :** `protocol/specification.md` (messages et
-    sémantique), `protocol/decisions.md` (règles de cycle de vie),
+    sémantique), `development/decisions.md` (règles de cycle de vie),
     `server/architecture.md` (composants serveur)
 -   **Limite du codec JSON :** 4 096 octets
 -   **Dernière vérification des sources :** 2026-12-13
@@ -56,7 +56,7 @@ Tous les modèles V1.0 dérivent de `Enveloppe` (voir `specification.md`
 
 `server/connection_manager.py` définit `EtatConnexion`
 (`EN_ATTENTE`, `PROTOCOLE_ACCEPTE`, `IDENTIFIEE`, `FERMEE`, voir
-`protocol/decisions.md` §3), `Connexion`, `GestionnaireConnexions` et
+`development/decisions.md` §3), `Connexion`, `GestionnaireConnexions` et
 `preparer_enveloppe_serveur()`.
 
 -   `Connexion.prochain_seq()` incrémente un compteur protégé par un

@@ -854,7 +854,7 @@ Deux propriétés doivent être garanties : un thème accepté respecte intégra
 | `test_resource_loader.py` | Chargeur physique, replis, ressources facultatives |
 | `test_pygame_adapter.py`, `test_tkinter_audio_adapter.py` | Adaptateurs |
 
-**Écart constaté (2026-12-13) :** aucun test du dépôt ne cible `GestionnaireRessources` (caches, préchargement, fermeture). Les critères du §9.9 (fermeture normale et répétée, vidage des caches, arrêt des sons, erreur de nettoyage isolée, refus des demandes après fermeture) restent à couvrir par `tests/resources/test_gestionnaire.py` avec des adaptateurs simulés.
+**État (2026-12-15) :** `test_gestionnaire_ressources.py` cible `GestionnaireRessources` (caches, préchargement, échec non mis en cache, fermeture idempotente avec arrêt des sons, refus après fermeture). Reste à couvrir parmi les critères du §9.9 : l'isolation d'une erreur de nettoyage.
 
 ## 11. Stratégie de tests
 

@@ -14,9 +14,11 @@ from ws_bench import (
     POSE_A,
     POSE_B,
     action,
+    attendre,
     lire_jusqu,
     msg,
     recevoir,
+    resultat_de_pose,
     serveur_banc,  # noqa: F401  (fixture « banc »)
     vider,
 )
@@ -154,10 +156,10 @@ async def test_08_la_reconnexion_reprend_la_partie_au_meme_tick_logique(banc):
 async def test_09_une_action_repetee_renvoie_le_resultat_initial_sans_etre_rejouee(banc):
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
-    initial = await recevoir(duel.alice.ws)
+    initial = await resultat_de_pose(banc, duel.alice.ws, duel)
 
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
-    repete = await recevoir(duel.alice.ws)
+    repete = (await lire_jusqu(duel.alice.ws, "action_result"))[-1]
 
     assert repete["payload"] == initial["payload"]
     assert len(duel.partie().soldats) == 1
@@ -167,14 +169,14 @@ async def test_09_bis_l_action_repetee_apres_une_reprise_n_est_pas_rejouee(banc)
     """Le cas réel : la réponse s'est perdue avec la connexion, le client renvoie."""
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
-    initial = await recevoir(duel.alice.ws)
+    initial = await resultat_de_pose(banc, duel.alice.ws, duel)
     await banc.couper(duel.alice.ws, duel.alice.joueur_id)
     ws, _ = await reprendre(banc, duel.alice)
     await recevoir(ws)  # snapshot de reprise
 
     await ws.send(action(duel.partie_id, "a1"))
 
-    assert (await recevoir(ws))["payload"] == initial["payload"]
+    assert (await lire_jusqu(ws, "action_result"))[-1]["payload"] == initial["payload"]
     assert len(duel.partie().soldats) == 1
 
 
@@ -184,10 +186,10 @@ async def test_09_bis_l_action_repetee_apres_une_reprise_n_est_pas_rejouee(banc)
 async def test_10_un_action_id_reutilise_avec_un_autre_contenu_est_rejete(banc):
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(action(duel.partie_id, "a1", "Ninja", POSE_A))
-    await recevoir(duel.alice.ws)
+    await resultat_de_pose(banc, duel.alice.ws, duel)
 
     await duel.alice.ws.send(action(duel.partie_id, "a1", "Ninja", (300, 450)))
-    refus = await recevoir(duel.alice.ws)
+    refus = (await lire_jusqu(duel.alice.ws, "refus"))[-1]
 
     assert refus["payload"]["code"] == "action_id_reutilise"
     assert len(duel.partie().soldats) == 1
@@ -228,8 +230,10 @@ async def test_12_un_snapshot_reconstruit_integralement_l_etat_de_la_partie(banc
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(action(duel.partie_id, "a1", "Golem", POSE_A))
     await duel.bob.ws.send(action(duel.partie_id, "b1", "Archer", POSE_B))
-    await recevoir(duel.alice.ws)
-    await recevoir(duel.bob.ws)
+    await attendre(lambda: len(duel.session.file_actions) == 2)
+    await banc.avancer()
+    await lire_jusqu(duel.alice.ws, "action_result")
+    await lire_jusqu(duel.bob.ws, "action_result")
     await banc.avancer(40)  # les soldats avancent, des tirs peuvent partir
     courant = await recevoir(duel.alice.ws)
     while courant["tick"] < duel.session.tick:  # les snapshots arrivent fusionnés
@@ -287,9 +291,9 @@ async def test_14_aucun_jeton_ne_circule_dans_les_messages_de_partie(banc):
     jetons = {duel.alice.jeton, duel.bob.jeton} | {p.token for p in duel.session.participants}
     vus = duel.avant_alice + duel.avant_bob
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
-    vus.append(await recevoir(duel.alice.ws))
+    vus.append(await resultat_de_pose(banc, duel.alice.ws, duel))
     await banc.avancer(2)
-    vus += [await recevoir(duel.bob.ws) for _ in range(2)]
+    vus += await vider(duel.bob.ws)
     await banc.couper(duel.alice.ws, duel.alice.joueur_id)
     ancien = duel.alice.jeton
     ws, connecte = await reprendre(banc, duel.alice)
@@ -329,9 +333,11 @@ async def test_un_duel_complet_du_salon_a_la_victoire(banc):
 
     await alice.ws.send(action(partie_id, "a1", "Golem", POSE_A))
     await bob.ws.send(action(partie_id, "b1", "Ninja", POSE_B))
-    assert (await recevoir(alice.ws))["payload"]["status"] == "accepted"
-    assert (await recevoir(bob.ws))["payload"]["status"] == "accepted"
-    await banc.avancer(2)
+    await attendre(lambda: len(session.file_actions) == 2)
+    await banc.avancer()
+    assert (await lire_jusqu(alice.ws, "action_result"))[-1]["payload"]["status"] == "accepted"
+    assert (await lire_jusqu(bob.ws, "action_result"))[-1]["payload"]["status"] == "accepted"
+    await banc.avancer()
 
     await banc.couper(bob.ws, bob.joueur_id)  # coupure réseau chez Bob
     await banc.avancer(3)

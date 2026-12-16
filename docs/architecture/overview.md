@@ -1,10 +1,10 @@
 # Architecture du jeu
 
--   **Statut :** Référence -- vérifiée à partir des sources fournies
+-   **Statut :** Référence -- état du code relu le 2026-12-15
 -   **Domaine :** Architecture applicative, client, moteur et
     hébergement des parties
 -   **Périmètre :** Paquet `src/aiematour/`
--   **Dernière vérification :** 2026-12-10
+-   **Dernière vérification :** 2026-12-15
 
 ## 1. Objectif
 
@@ -23,9 +23,9 @@ L'application est organisée autour de quatre ensembles :
 
 Le moteur de jeu est indépendant de Pygame. Le client desktop utilise
 toutefois le gestionnaire de parties pour piloter une session locale.
-Les modules réseau définissent déjà une partie du contrat d'échange,
-mais le serveur WebSocket opérationnel n'est pas présent dans les
-sources examinées.
+Le serveur WebSocket (`server/websocket_server.py`), le gestionnaire de
+salons et les modèles de messages V1.0 sont implémentés ; le client
+graphique n'a pas encore d'adaptateur réseau (étape 1 de la roadmap).
 
 ## 2. Vue d'ensemble
 
@@ -35,6 +35,7 @@ src/aiematour/
 │   ├── menu/
 │   │   ├── composants/
 │   │   └── fenetres/
+│   ├── __main__.py
 │   ├── display.py
 │   ├── controls.py
 │   ├── game.py
@@ -44,6 +45,7 @@ src/aiematour/
 │   ├── camp.py
 │   ├── messages.py
 │   ├── characters.py
+│   ├── json_types.py
 │   ├── protocol.py
 │   ├── timing.py
 │   └── terrain.py
@@ -65,19 +67,20 @@ src/aiematour/
     ├── moteur/
     │   ├── parameters.py
     │   └── rules.py
+    ├── __main__.py
     ├── ai.py
     ├── cli.py
+    ├── config_server.py
+    ├── connection_manager.py
     ├── deserializer.py
     ├── game_loop.py
     ├── game_manager.py
-    ├── connection_manager.py
-    └── serializer.py
+    ├── lobby_manager.py
+    ├── serializer.py
+    └── websocket_server.py
 ```
 
-Cette arborescence décrit les modules présents dans l'archive de sources
-analysée. Elle ne prétend pas décrire les fichiers de configuration, les
-ressources externes, les tests ou les points d'entrée déclarés dans
-`pyproject.toml`, qui ne faisaient pas partie de cette archive.
+Cette arborescence décrit les modules Python de `src/aiematour/` (état au 2026-12-15). Les fichiers de configuration (`config/`), les ressources externes, les tests et les points d'entrée déclarés dans `pyproject.toml` n'y figurent pas.
 
 ## 3. Responsabilités par domaine
 
@@ -352,15 +355,11 @@ serveur réseau.
 
 ### 3.8 `server/cli.py` -- Point d'entrée serveur déclaré
 
-Le module définit le point d'entrée `aiematour-serveur` et une fonction
-asynchrone `servir(config_path)`. Dans les sources examinées, cette
-fonction lève actuellement `NotImplementedError`.
-
-Le serveur réseau complet n'est donc pas opérationnel dans cette version
-des sources. La présence du gestionnaire de parties, de la boucle de
-simulation, du registre de connexions et des modules de
-sérialisation/désérialisation ne signifie pas que le transport WebSocket
-et le cycle de connexion sont déjà assemblés.
+Le module définit le point d'entrée `aiematour-serveur`. La fonction
+asynchrone `servir(config_path)` charge `config/serveur.yaml`, construit
+un `ServeurWebSocket` (adresse, port, mode triche, délai de reconnexion,
+nom du serveur) et le démarre. Le code de sortie 2 signale une
+configuration invalide.
 
 ### 3.9 `config/` -- Configuration applicative
 
@@ -467,9 +466,9 @@ Les sources établissent les invariants suivants :
 -   Le gestionnaire de ressources masque les détails des adaptateurs
     graphiques et audio.
 
-## 6. État de l'architecture dans les sources fournies
+## 6. État de l'architecture
 
-| Élément | État constaté dans les sources |
+| Élément | État constaté dans le code |
 |---|---|
 | Menu Tkinter | Présent |
 | Client graphique Pygame | Présent |
@@ -485,28 +484,20 @@ Les sources établissent les invariants suivants :
 | Sérialisation des snapshots et resynchronisation | Présente |
 | Registre de connexions et séquence sortante par connexion | Présent |
 | Boucle de simulation hébergée | Présente |
-| Serveur WebSocket opérationnel | Non implémenté dans `server/cli.py` |
-| Configuration réseau autre que local | Non disponible dans les modèles fournis |
+| Serveur WebSocket, handshake, salons, reconnexion | Présents (`websocket_server.py`, `lobby_manager.py`) |
+| Client réseau côté graphique | Absent (étape 1 de la roadmap) |
+| Découplage du client et du moteur | Non réalisé : le client importe `GestionnaireParties`, `SessionPartie` et `Partie` |
+| Ouverture hors réseau local | Hors périmètre (étape 5) |
 
 ## 7. Limites du périmètre et évolutions
 
-Cette architecture décrit les sources examinées, pas une architecture
-réseau entièrement déployée.
-
-Les modules `messages.py`, `protocol.py`, `deserializer.py`,
-`serializer.py` et `connection_manager.py` fournissent des briques
-de protocole et de gestion de connexion. Il reste à les intégrer dans un
-serveur de transport concret : acceptation des connexions, orchestration
-du handshake, association des joueurs et salons, routage des actions,
-émission des snapshots et gestion des déconnexions/reconnexions.
-
-Les modèles de messages prévoient déjà des opérations de salons et de
-parties, mais la présence de ces modèles ne prouve pas que le service
-correspondant est implémenté.
+Cette architecture décrit le code actuel. Le serveur LAN est opérationnel
+mais n'est pas encore déployé ni durci : `status.md` et la roadmap
+(étapes 1 à 2) suivent ce qui reste.
 
 Le mode desktop actuel est local : le client Pygame crée son
-gestionnaire de parties dans son propre processus. Le point d'entrée
-serveur réseau reste une coquille non implémentée.
+gestionnaire de parties dans son propre processus et n'a pas d'adaptateur
+réseau. Le menu Tkinter lance le jeu dans un sous-processus.
 
 ## 8. Documents associés
 

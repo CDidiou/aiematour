@@ -3,7 +3,7 @@
 - **Statut :** Première implémentation disponible dans `src/aiematour/server/lobby_manager.py` ; démarrage de partie encore à réaliser
 - **Domaine :** Serveur
 - **Dernière vérification :** 2026-12-13
-- **Documents associés :** `protocol/decisions.md`, `protocol/specification.md` §6, `server/game_manager.md`
+- **Documents associés :** `development/decisions.md`, `protocol/specification.md` §6, `server/game_manager.md`
 
 ## 1. Rôle et périmètre
 
@@ -65,7 +65,7 @@ Les responsabilités envisagées sont :
 - associer le salon à la `partie_id` créée ;
 - faire évoluer le statut du salon jusqu'à sa fermeture ou sa fin.
 
-Les opérations identifiées dans `protocol/decisions.md` sont :
+Les opérations identifiées dans `development/decisions.md` sont :
 
 ```python
 creer_salon(...)
@@ -80,7 +80,7 @@ Les signatures détaillées, les types de retour et les exceptions restent à d�
 
 ## 4. Modèle métier proposé
 
-Le document `docs/protocol/decisions.md` propose le modèle conceptuel suivant :
+Le document `docs/development/decisions.md` propose le modèle conceptuel suivant :
 
 ```python
 @dataclass
@@ -142,7 +142,7 @@ Le salon ne doit pas recopier l'état du moteur. Il conserve uniquement la réf�
 
 ### 4.5. `statut`
 
-Les statuts sont ceux du protocole (`SalonPublic.statut`, voir `protocol/decisions.md` §2) :
+Les statuts sont ceux du protocole (`SalonPublic.statut`, voir `development/decisions.md` §2) :
 
 ```text
 attente → en_cours → ferme
@@ -221,7 +221,7 @@ Cette représentation donne les états prévus, mais pas toutes les transitions 
 
 Le créateur doit être associé à un emplacement de joueur et être reconnu comme participant du salon.
 
-Le document `protocol/decisions.md` ne précise pas :
+Le document `development/decisions.md` ne précise pas :
 
 - si le créateur devient automatiquement prêt ;
 - si le salon est public par défaut ;
@@ -269,7 +269,7 @@ Politique réalisée :
 
 `pret()` enregistre la disponibilité d'un joueur pour le lancement.
 
-Le protocole place `pret` sur chaque participant (`ParticipantSalon.pret`) : le booléen appartient exclusivement au participant (`protocol/decisions.md` §2). Il est stocké sur le participant (`Participant.pret`).
+Le protocole place `pret` sur chaque participant (`ParticipantSalon.pret`) : le booléen appartient exclusivement au participant (`development/decisions.md` §2). Il est stocké sur le participant (`Participant.pret`).
 
 Règles réalisées :
 
@@ -398,7 +398,7 @@ Cette table décrit les besoins fonctionnels, pas un schéma JSON définitif. Le
 
 ## 11. État d'implémentation
 
-| Élément | État dans les sources fournies |
+| Élément | État dans le code |
 |---|---|
 | Distinction conceptuelle salon / partie | Documentée dans l'architecture. |
 | Modes solo et duel | Décrits dans les documents de conception. |
@@ -503,7 +503,7 @@ Ces décisions doivent être prises avant de considérer le modèle conceptuel c
 
 Documents de conception utilisés :
 
-- `docs/protocol/decisions.md` — objets joueur, connexion, salon, partie ; règles du salon (ancien `mise_en_place_serveur.md`, fusionné).
+- `docs/development/decisions.md` — objets joueur, connexion, salon, partie ; règles du salon (ancien `mise_en_place_serveur.md`, fusionné).
 - `docs/evolution/server_evolution.md` — séparation serveur de parties / serveur de comptes, distinction salons / parties, scénarios solo et duel, priorités V1 et critères de test.
 - `docs/architecture/client_server.md` — séparation des responsabilités client, serveur et moteur.
 - `docs/protocol/specification.md` §6 et `docs/protocol/implementation.md` §3 — messages de salon et modèles.

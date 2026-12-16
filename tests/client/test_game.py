@@ -200,3 +200,46 @@ def test_ctrl_p_bascule_la_pause_en_mode_triche():
             session=session,
         )
         assert session.en_pause is attendu
+
+
+# ----------------------------------------------------------------------
+# Pose : le résultat arrive après le tick (decisions.md §7)
+# ----------------------------------------------------------------------
+
+
+def _session_solo(energie):
+    from aiematour.server.game_manager import GestionnaireParties
+
+    gm = GestionnaireParties()
+    session = gm.creer("normal")
+    session.partie.energie[session.camp] = energie
+    return gm, session
+
+
+def test_un_refus_de_pose_est_remonte_au_client_apres_le_tick():
+    from aiematour.client.controls import dernier_resultat_de_pose
+
+    gm, session = _session_solo(energie=0)
+    gm.programmer_poser(session.partie_id, session.owner_token, "Golem", 100, 450)
+
+    assert dernier_resultat_de_pose(session) is None  # pas encore jugée
+    gm.avancer(session.partie_id)
+    resultat = dernier_resultat_de_pose(session)
+
+    assert resultat is not None
+    assert resultat.acceptee is False
+    assert resultat.code == "energie_insuffisante"
+    assert dernier_resultat_de_pose(session) is None  # livré une seule fois
+
+
+def test_une_pose_acceptee_est_remontee_au_client_apres_le_tick():
+    from aiematour.client.controls import dernier_resultat_de_pose
+
+    gm, session = _session_solo(energie=100)
+    gm.programmer_poser(session.partie_id, session.owner_token, "Golem", 100, 450)
+    gm.avancer(session.partie_id)
+
+    resultat = dernier_resultat_de_pose(session)
+
+    assert resultat is not None and resultat.acceptee is True
+    assert len(session.partie.soldats) == 1

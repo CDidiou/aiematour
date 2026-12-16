@@ -19,6 +19,16 @@ from aiematour.server.moteur.rules import Partie, Regles, ResultatAction
 logger = logging.getLogger(__name__)
 
 
+def dernier_resultat_de_pose(session: SessionPartie) -> ResultatAction | None:
+    """Rend l'issue de la dernière pose exécutée depuis le dernier appel.
+
+    À appeler après avoir fait avancer la partie : les poses sont jugées au
+    début du tick, pas au clic. ``None`` si aucune pose n'a été exécutée.
+    """
+    poses = session.retirer_poses_executees()
+    return poses[-1].resultat if poses else None
+
+
 def traiter_evenements(
     evenements: Iterable[pygame.event.Event],
     partie: Partie,
@@ -105,6 +115,9 @@ def traiter_evenements(
                 # La validité de la position et les règles de placement
                 # appartiennent au moteur, pas au contrôleur Pygame.
                 if gestionnaire is not None and session is not None:
+                    # La pose est mise en file et jugée au prochain tick : son
+                    # résultat (acceptation ou refus) revient par
+                    # ``dernier_resultat_de_pose`` après l'avancée de la partie.
                     gestionnaire.programmer_poser(
                         session.partie_id,
                         session.owner_token,
@@ -112,7 +125,6 @@ def traiter_evenements(
                         x,
                         y,
                     )
-                    resultat_action = None  # pas l'id de commande
                     jouer_clic()
                 else:
                     resultat_action = partie.poser_avec_resultat(

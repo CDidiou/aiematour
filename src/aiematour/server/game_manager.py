@@ -53,19 +53,41 @@ class ActionPose:  # action: Poser. Plus tard: abandonner, changer_controleur, .
 
 @dataclass(frozen=True)
 class ReponseAction:
-    """Réponse du gestionnaire à une pose demandée par un joueur.
+    """Accusé du gestionnaire à une pose soumise par un joueur.
 
-    ``applied_tick`` est le tick auquel la pose prend effet (le prochain pas
-    de simulation) ; il vaut ``None`` pour un refus. ``rejouee`` signale que la
-    réponse est le résultat mémorisé d'une action déjà traitée. ``conflit``
-    signale un ``client_action_id`` déjà utilisé avec un autre contenu : rien
-    n'a été exécuté et ``resultat`` est alors celui de l'action d'origine.
+    Une pose est mise en file puis appliquée au début du prochain tick : son
+    résultat métier n'existe pas encore à l'accusé (``en_attente`` vrai,
+    ``resultat`` ``None``) et sera livré par
+    ``SessionPartie.retirer_poses_executees``. ``applied_tick`` est le tick
+    auquel la pose prend (ou a pris) effet ; il vaut ``None`` pour un refus.
+
+    Les autres cas répondent tout de suite : ``rejouee`` signale le résultat
+    mémorisé d'une action déjà exécutée ; ``conflit`` signale un
+    ``client_action_id`` déjà utilisé avec un autre contenu (rien n'est
+    exécuté ; ``resultat`` est celui de l'action d'origine, ou ``None`` si elle
+    est encore en file) ; un refus de protocole (``partie_suspendue``) porte
+    son ``resultat`` et n'est pas mémorisé.
     """
 
-    resultat: ResultatAction
+    resultat: ResultatAction | None
     applied_tick: int | None = None
     rejouee: bool = False
     conflit: bool = False
+    en_attente: bool = False
+
+
+@dataclass(frozen=True)
+class PoseExecutee:
+    """Résultat métier d'une pose, connu après son exécution au tick.
+
+    ``client_action_id`` vaut ``None`` pour une pose soumise sans identifiant
+    (client local). ``applied_tick`` vaut ``None`` pour un refus.
+    """
+
+    joueur_id: str
+    client_action_id: str | None
+    resultat: ResultatAction
+    applied_tick: int | None
 
 
 @dataclass
@@ -111,7 +133,7 @@ class SessionPartie:
     _actions_vues: dict[tuple[str, str], ResultatAction] = field(default_factory=dict)
     _actions_ordre: dict[str, deque[str]] = field(default_factory=dict)
     # Même clé : (empreinte du contenu, tick d'application) des actions posées
-    # par ``poser_action``, pour détecter la réutilisation d'un identifiant.
+    # par ``appliquer_actions``, pour détecter la réutilisation d'un identifiant.
     _actions_meta: dict[tuple[str, str], tuple[tuple[str, float, float], int]] = field(
         default_factory=dict
     )
@@ -129,7 +151,16 @@ class SessionPartie:
 
     tick: int = 0
     file_actions: deque[ActionPose] = field(default_factory=deque)
-    _actions_en_attente: set[tuple[str, str]] = field(default_factory=set)
+    # Clé : (joueur_id, client_action_id) -> empreinte (nom, x, y) des poses en
+    # file, pour ne pas les dupliquer et détecter la réutilisation d'un identifiant.
+    _actions_en_attente: dict[tuple[str, str], tuple[str, float, float]] = field(
+        default_factory=dict
+    )
+    # Résultats des poses exécutées, à livrer au client (une seule fois). Borné :
+    # un consommateur absent ne doit pas faire croître la mémoire.
+    poses_executees: deque[PoseExecutee] = field(
+        default_factory=lambda: deque(maxlen=256)
+    )
 
     @property
     def proprietaire(self) -> ParticipantPartie:
@@ -147,6 +178,13 @@ class SessionPartie:
     def connecte(self) -> bool:
         """Vrai si tous les joueurs humains sont connectés."""
         return all(p.connecte for p in self.participants)
+
+    def retirer_poses_executees(self) -> list[PoseExecutee]:
+        """Rend (et oublie) les résultats de poses exécutées depuis le dernier appel."""
+        with self.verrou:
+            poses = list(self.poses_executees)
+            self.poses_executees.clear()
+            return poses
 
     def participant(self, joueur_id: str) -> ParticipantPartie | None:
         for p in self.participants:
@@ -359,6 +397,7 @@ class GestionnaireParties:
             session.raison_fin = None
             session.file_actions.clear()
             session._actions_en_attente.clear()
+            session.poses_executees.clear()
             session._actions_vues.clear()
             session._actions_ordre.clear()
             session._actions_meta.clear()
@@ -480,106 +519,6 @@ class GestionnaireParties:
     # ------------------------------------------------------------------
     # Actions joueur
     # ------------------------------------------------------------------
-
-    def poser(
-        self,
-        partie_id: str,
-        owner_token: str,
-        nom: str,
-        x: float,
-        y: float,
-        *,
-        client_action_id: str | None = None,
-    ) -> ResultatAction:
-        """Valide et applique une pose ; idempotent si ``client_action_id`` est fourni.
-
-        ``owner_token`` est le jeton du participant qui agit ; la pose est faite
-        pour son camp. Refusée (``partie_suspendue``) tant qu'un joueur est
-        déconnecté.
-        """
-        session, participant = self._exiger_participant(partie_id, owner_token)
-        # Le test d'idempotence, la validation, l'application et la mémorisation
-        # forment une seule section critique : sans cela, deux envois simultanés
-        # du même ``client_action_id`` pourraient poser deux personnages.
-        with session.verrou:
-            session.toucher(self._horloge())
-
-            if client_action_id:
-                connu = session.action_connue(client_action_id, participant.joueur_id)
-                if connu is not None:
-                    return connu
-
-            if not session.connecte:
-                # Non mémorisé : le même identifiant pourra être renvoyé après la reprise.
-                return ResultatAction(
-                    False,
-                    "partie_suspendue",
-                    "La partie est suspendue : un joueur est déconnecté.",
-                )
-
-            resultat = session.partie.poser_avec_resultat(
-                participant.camp, nom, x, y
-            )
-
-            if client_action_id:
-                session.memoriser_action(
-                    client_action_id, resultat, joueur_id=participant.joueur_id
-                )
-
-            return resultat
-
-    def poser_action(
-        self,
-        partie_id: str,
-        owner_token: str,
-        nom: str,
-        x: float,
-        y: float,
-        *,
-        client_action_id: str,
-    ) -> ReponseAction:
-        """Pose demandée par un joueur, avec idempotence stricte.
-
-        Comme ``poser``, mais renvoie le tick d'application et distingue :
-        - la répétition fidèle d'une action (résultat d'origine renvoyé, rien
-          n'est réexécuté) ;
-        - la réutilisation d'un identifiant avec un autre contenu (``conflit`` :
-          rien n'est exécuté, decisions.md §7).
-        """
-        session, participant = self._exiger_participant(partie_id, owner_token)
-        empreinte = (nom, float(x), float(y))
-        cle = (participant.joueur_id, client_action_id)
-        with session.verrou:
-            session.toucher(self._horloge())
-
-            connu = session.action_connue(client_action_id, participant.joueur_id)
-            if connu is not None:
-                meta = session._actions_meta.get(cle)
-                if meta is not None and meta[0] != empreinte:
-                    return ReponseAction(connu, conflit=True)
-                return ReponseAction(
-                    connu, applied_tick=meta[1] if meta else None, rejouee=True
-                )
-
-            if not session.connecte:
-                # Non mémorisé : le même identifiant pourra être renvoyé après la reprise.
-                return ReponseAction(
-                    ResultatAction(
-                        False,
-                        "partie_suspendue",
-                        "La partie est suspendue : un joueur est déconnecté.",
-                    )
-                )
-
-            resultat = session.partie.poser_avec_resultat(participant.camp, nom, x, y)
-            tick = session.tick + 1  # pris en compte dès le prochain pas
-            session.memoriser_action(
-                client_action_id,
-                resultat,
-                joueur_id=participant.joueur_id,
-                meta=(empreinte, tick) if resultat.acceptee else None,
-            )
-            return ReponseAction(resultat, applied_tick=tick if resultat.acceptee else None)
 
     def abandonner(self, partie_id: str, owner_token: str) -> SessionPartie:
         """Le joueur abandonne : son adversaire l'emporte (l'IA en solo).
@@ -712,31 +651,56 @@ class GestionnaireParties:
         y: float,
         *,
         client_action_id: str | None = None,
-    ) -> int:
-        """Place une intention de pose dans la file.
+    ) -> ReponseAction:
+        """Soumet une pose : seule voie de commande des joueurs (solo et duel).
 
-        L'action sera exécutée au début du prochain tick, pour le camp du
-        participant qui détient ``owner_token``. Pendant une suspension, elle
-        reste en file et n'est traitée qu'à la reprise.
-        Retourne le tick auquel elle sera traitée.
+        La pose est mise en file et appliquée au début du prochain tick, pour
+        le camp du participant qui détient ``owner_token``. L'accusé renvoyé ne
+        dit rien de l'issue métier (énergie, position) : elle est livrée après
+        l'exécution par ``SessionPartie.retirer_poses_executees``.
+
+        Idempotent par ``(joueur_id, client_action_id)`` : une action déjà
+        exécutée renvoie son résultat d'origine, une action encore en file
+        n'est pas dupliquée, et la réutilisation de l'identifiant avec un autre
+        contenu est un conflit. Pendant une suspension (joueur déconnecté), la
+        pose est refusée sans être mémorisée : le même identifiant pourra être
+        renvoyé après la reprise.
         """
         session, participant = self._exiger_participant(partie_id, owner_token)
+        empreinte = (nom, float(x), float(y))
 
         with session.verrou:
             session.toucher(self._horloge())
+            prochain = session.tick + 1
 
+            cle: tuple[str, str] | None = None
             if client_action_id:
-                # Action déjà exécutée.
-                if session.action_connue(client_action_id, participant.joueur_id):
-                    return session.tick + 1
-
-                # Action déjà en attente : ne pas la dupliquer.
                 cle = (participant.joueur_id, client_action_id)
-                if cle in session._actions_en_attente:
-                    return session.tick + 1
+                connu = session.action_connue(client_action_id, participant.joueur_id)
+                if connu is not None:
+                    meta = session._actions_meta.get(cle)
+                    if meta is not None and meta[0] != empreinte:
+                        return ReponseAction(connu, conflit=True)
+                    return ReponseAction(
+                        connu, applied_tick=meta[1] if meta else None, rejouee=True
+                    )
+                en_file = session._actions_en_attente.get(cle)
+                if en_file is not None:
+                    if en_file != empreinte:
+                        return ReponseAction(None, conflit=True)
+                    return ReponseAction(None, applied_tick=prochain, en_attente=True)
 
-                session._actions_en_attente.add(cle)
+            if not session.connecte:
+                return ReponseAction(
+                    ResultatAction(
+                        False,
+                        "partie_suspendue",
+                        "La partie est suspendue : un joueur est déconnecté.",
+                    )
+                )
 
+            if cle is not None:
+                session._actions_en_attente[cle] = empreinte
             session.file_actions.append(
                 ActionPose(
                     nom=nom,
@@ -747,21 +711,24 @@ class GestionnaireParties:
                     joueur_id=participant.joueur_id,
                 )
             )
-
-            return session.tick + 1
+            return ReponseAction(None, applied_tick=prochain, en_attente=True)
 
     def appliquer_actions(self, session: SessionPartie) -> None:
-        """Vide la file et applique les actions dans leur ordre d'arrivée."""
+        """Vide la file et applique les poses dans leur ordre d'arrivée.
 
+        Appelée au début d'un tick, avant ``Partie.avancer`` : les poses
+        prennent effet au tick ``session.tick + 1``. Chaque résultat, accepté
+        ou refusé, est mémorisé (idempotence) puis publié dans
+        ``session.poses_executees``.
+        """
         while session.file_actions:
             action = session.file_actions.popleft()
             joueur_id = action.joueur_id or session.proprietaire.joueur_id
 
             if action.client_action_id:
-                session._actions_en_attente.discard((joueur_id, action.client_action_id))
+                session._actions_en_attente.pop((joueur_id, action.client_action_id), None)
 
-                connu = session.action_connue(action.client_action_id, joueur_id)
-                if connu is not None:
+                if session.action_connue(action.client_action_id, joueur_id) is not None:
                     continue
 
             resultat = session.partie.poser_avec_resultat(
@@ -770,10 +737,23 @@ class GestionnaireParties:
                 action.x,
                 action.y,
             )
+            tick = session.tick + 1
 
             if action.client_action_id:
                 session.memoriser_action(
                     action.client_action_id,
                     resultat,
                     joueur_id=joueur_id,
+                    meta=((action.nom, float(action.x), float(action.y)), tick)
+                    if resultat.acceptee
+                    else None,
                 )
+
+            session.poses_executees.append(
+                PoseExecutee(
+                    joueur_id=joueur_id,
+                    client_action_id=action.client_action_id,
+                    resultat=resultat,
+                    applied_tick=tick if resultat.acceptee else None,
+                )
+            )

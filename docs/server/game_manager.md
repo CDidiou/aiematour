@@ -24,7 +24,7 @@ Il ne dépend pas de Pygame ni d'un framework de transport web. Il importe le mo
 ### Ajouts pour le duel réseau
 
 - `ParticipantPartie` : jeton, camp et présence propres à chaque humain ; la partie est suspendue dès qu'un participant est absent.
-- `poser_action(partie_id, token, ...)` renvoie une `ReponseAction` (`resultat`, `applied_tick`, `rejouee`, `conflit`). La pose est immédiate, `applied_tick` vaut le tick suivant. Rejouer un même `(joueur_id, action_id)` avec la même action renvoie le résultat d'origine ; l'utiliser pour une action différente lève un conflit. Une action refusée parce que la partie est suspendue n'est pas mémorisée, pour pouvoir être renvoyée après la reprise.
+- `programmer_poser(partie_id, token, ...)` est la seule voie de commande des joueurs. Elle met la pose en file et renvoie un accusé `ReponseAction` (`en_attente`, `applied_tick`, `rejouee`, `conflit`, `resultat`). L'accusé ne dit rien de l'issue métier : la pose est jugée et appliquée au début du tick suivant (`appliquer_actions`), et son résultat est livré par `SessionPartie.retirer_poses_executees()` sous forme de `PoseExecutee` (`joueur_id`, `client_action_id`, `resultat`, `applied_tick`). Rejouer un même `(joueur_id, action_id)` avec la même action renvoie le résultat d'origine ; une action encore en file n'est pas dupliquée ; l'utiliser pour une action différente lève un conflit. Une pose reçue pendant une suspension est refusée (`partie_suspendue`) sans être mémorisée, pour pouvoir être renvoyée après la reprise.
 - `reconnecter(partie_id, token, seq=...)` marque le participant présent et construit son snapshot dans la même section critique, après application d'une éventuelle expiration.
 - `abandonner(partie_id, token)` : idempotent ; `raison_fin = "abandon"`, l'adversaire gagne (l'IA en solo).
 - Passé le délai de reconnexion, l'absent perd par abandon au prochain tick.
@@ -578,11 +578,9 @@ Les tests présents dans `tests/server/games/test_game_manager.py` couvrent nota
 
 `tests/server/games/test_game_loop.py` complète ces vérifications sur l'appel périodique du gestionnaire. `tests/server/network/test_connection_manager.py` couvre le compteur `seq` et le cycle d'état des connexions, qui sont des responsabilités distinctes.
 
-### Point de cohérence entre source et tests
+### Signature de `snapshot`
 
-La version de `game_manager.py` dans `src.zip` déclare `snapshot(..., *, seq: int, ...)` : le paramètre `seq` est obligatoire et fourni par l'appelant. Certains tests historiques de `tests.zip` appellent `snapshot()` sans cet argument et attendent un incrément automatique. Ces tests et cette signature ne décrivent donc pas exactement la même version d'API.
-
-Le présent document décrit la signature du code source fourni. Il ne suppose pas que cette divergence est déjà corrigée ni que la suite de tests passe sans adaptation.
+`GestionnaireParties.snapshot(partie_id, owner_token, *, seq, ...)` exige le paramètre `seq`, fourni par l'appelant ; les tests l'utilisent ainsi (`seq=1`, `seq=2`...).
 
 ## 17. Évolutions possibles
 

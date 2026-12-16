@@ -53,3 +53,30 @@ def test_regles_factory_imbrique(regles_factory):
     assert regles.camp_b.pv_tour == 42
     assert regles.camp_b.degats_tour == 8  # défaut conservé (camp B)
     assert regles.nombre_tours == 2
+
+
+@pytest.fixture
+def poser_et_appliquer():
+    """Soumet une pose puis l'applique tout de suite, sans faire avancer la partie.
+
+    Les tests de règles veulent l'issue métier d'une pose sans simuler un tick.
+    Le chemin est celui de production : ``programmer_poser`` (file), puis
+    ``appliquer_actions`` (début de tick). Renvoie le ``ResultatAction``.
+    """
+
+    def poser(gm, session, nom, x, y, *, token=None, client_action_id=None):
+        token = token or session.owner_token
+        accuse = gm.programmer_poser(
+            session.partie_id, token, nom, x, y, client_action_id=client_action_id
+        )
+        if not accuse.en_attente:  # rejeu, ou refus de protocole (suspension)
+            return accuse.resultat
+        with session.verrou:
+            gm.appliquer_actions(session)
+            poses = session.retirer_poses_executees()
+        if client_action_id:
+            joueur = next(p.joueur_id for p in session.participants if p.token == token)
+            return session.action_connue(client_action_id, joueur)
+        return poses[-1].resultat if poses else None
+
+    return poser

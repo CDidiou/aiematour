@@ -3,7 +3,7 @@
 - **Statut :** Référence (solo implémenté ; modalités réseau proposées, à valider)
 - **Domaine :** Architecture
 - **Dernière vérification :** 2026-12-12
-- **Documents associés :** `architecture/client_server.md` §2.8 (statistiques), `protocol/decisions.md`, `server/game_manager.md`, `development/status.md` (sujet 15)
+- **Documents associés :** `architecture/client_server.md` §2.8 (statistiques), `development/decisions.md`, `server/game_manager.md`, `development/status.md` (sujet 15)
 
 Ce document est la référence unique du mode triche. Il remplace les sections équivalentes de l'ancien `todo.md` (§2.9) et de `evolution/server_evolution.md` (§10), qui renvoient ici.
 

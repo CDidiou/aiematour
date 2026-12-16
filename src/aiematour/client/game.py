@@ -13,7 +13,7 @@ from typing import cast
 import pygame
 
 from aiematour.client.display import dessiner
-from aiematour.client.controls import traiter_evenements
+from aiematour.client.controls import dernier_resultat_de_pose, traiter_evenements
 from aiematour.client.resolution import Resolution
 from aiematour.commun.timing import AccumulateurDePas
 from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
@@ -122,6 +122,10 @@ def executer_boucle(
         for _ in range(pas_a_faire):
             gestionnaire.avancer(session.partie_id)
         partie = session.partie
+        # Les poses sont jugées au tick : on affiche l'issue de la dernière.
+        resultat_pose = dernier_resultat_de_pose(session)
+        if resultat_pose is not None:
+            resultat_action = resultat_pose
         issue = partie.issue_pour(session.camp)
         if issue in ("victoire", "defaite") and issue_precedente is None:
             nom_son = "victoire" if issue == "victoire" else "defaite"

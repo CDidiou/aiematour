@@ -111,6 +111,16 @@ def action(partie_id: str, action_id: str, personnage: str = "Ninja", pos: tuple
     )
 
 
+async def resultat_de_pose(banc: "Banc", ws: ClientConnection, duel: "Duel") -> dict[str, Any]:
+    """Attend que l'action envoyée soit en file, fait un tick, renvoie son ``action_result``.
+
+    L'``action_result`` d'une pose part après son exécution au tick (decisions.md §7).
+    """
+    await attendre(lambda: len(duel.session.file_actions) > 0)
+    await banc.avancer()
+    return (await lire_jusqu(ws, "action_result"))[-1]
+
+
 @dataclass
 class Banc:
     serveur: ServeurWebSocket

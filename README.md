@@ -220,11 +220,11 @@ AieMaTour/
 ├── docs/
 │   ├── architecture/      # architecture du jeu, du moteur, client/serveur
 │   ├── client/            # affichage, interface, Tkinter
-│   ├── evolutions/        # pistes futures (serveurs, Android)
-│   ├── moteur_jeu/        # règles, personnages, niveaux, IA
-│   ├── protocole/         # protocole réseau V1.0
+│   ├── evolution/         # pistes futures (serveurs, Android)
+│   ├── engine/            # règles, personnages, niveaux, IA
+│   ├── protocol/          # protocole réseau V1.0
 │   ├── resources/         # ressources et thèmes
-│   ├── serveur/           # serveur, parties, salons, boucle de simulation
+│   ├── server/            # serveur, parties, salons, boucle de simulation
 │   └── tests/             # stratégie et organisation des tests
 │
 ├── resources/

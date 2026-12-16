@@ -116,17 +116,17 @@ def test_solo_garde_un_participant_et_les_acces_historiques(gm):
 # ----------------------------------------------------------------------
 
 
-def test_chaque_joueur_pose_pour_son_camp(gm, duel):
-    ra = gm.poser(duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A)
-    rb = gm.poser(duel.partie_id, jeton(duel, Camp.B), "Ninja", *POSE_B)
+def test_chaque_joueur_pose_pour_son_camp(gm, duel, poser_et_appliquer):
+    ra = poser_et_appliquer(gm, duel, "Ninja", *POSE_A, token=jeton(duel, Camp.A))
+    rb = poser_et_appliquer(gm, duel, "Ninja", *POSE_B, token=jeton(duel, Camp.B))
 
     assert ra.acceptee and rb.acceptee
     assert sorted(s.camp.value for s in duel.partie.soldats) == ["A", "B"]
 
 
-def test_un_joueur_ne_peut_pas_poser_dans_la_zone_de_l_autre(gm, duel):
+def test_un_joueur_ne_peut_pas_poser_dans_la_zone_de_l_autre(gm, duel, poser_et_appliquer):
     # Le jeton de B vise la zone de A : refusé, aucun soldat posé.
-    resultat = gm.poser(duel.partie_id, jeton(duel, Camp.B), "Ninja", *POSE_A)
+    resultat = poser_et_appliquer(gm, duel, "Ninja", *POSE_A, token=jeton(duel, Camp.B))
 
     assert resultat.acceptee is False
     assert resultat.code == "position_invalide"
@@ -135,17 +135,15 @@ def test_un_joueur_ne_peut_pas_poser_dans_la_zone_de_l_autre(gm, duel):
 
 def test_jeton_inconnu_refuse(gm, duel):
     with pytest.raises(AccesRefuse):
-        gm.poser(duel.partie_id, "jeton-invalide", "Ninja", *POSE_A)
-    with pytest.raises(AccesRefuse):
         gm.programmer_poser(duel.partie_id, "jeton-invalide", "Ninja", *POSE_A)
     with pytest.raises(AccesRefuse):
         gm.marquer_connecte(duel.partie_id, "jeton-invalide", connecte=False)
 
 
-def test_l_energie_est_debitee_sur_le_camp_de_l_auteur(gm, duel):
+def test_l_energie_est_debitee_sur_le_camp_de_l_auteur(gm, duel, poser_et_appliquer):
     avant_b = duel.partie.energie[Camp.B]
 
-    gm.poser(duel.partie_id, jeton(duel, Camp.A), "Golem", *POSE_A)
+    poser_et_appliquer(gm, duel, "Golem", *POSE_A, token=jeton(duel, Camp.A))
 
     assert duel.partie.energie[Camp.A] < 100
     assert duel.partie.energie[Camp.B] == avant_b
@@ -201,24 +199,24 @@ def test_aucun_jeton_dans_les_snapshots(gm, duel):
 # ----------------------------------------------------------------------
 
 
-def test_meme_action_id_chez_deux_joueurs_ne_collisionne_pas(gm, duel):
-    ra = gm.poser(
-        duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A, client_action_id="x"
+def test_meme_action_id_chez_deux_joueurs_ne_collisionne_pas(gm, duel, poser_et_appliquer):
+    ra = poser_et_appliquer(
+        gm, duel, "Ninja", *POSE_A, token=jeton(duel, Camp.A), client_action_id="x"
     )
-    rb = gm.poser(
-        duel.partie_id, jeton(duel, Camp.B), "Ninja", *POSE_B, client_action_id="x"
+    rb = poser_et_appliquer(
+        gm, duel, "Ninja", *POSE_B, token=jeton(duel, Camp.B), client_action_id="x"
     )
 
     assert ra.acceptee and rb.acceptee
     assert len(duel.partie.soldats) == 2
 
 
-def test_action_repetee_par_le_meme_joueur_n_est_pas_reexecutee(gm, duel):
-    r1 = gm.poser(
-        duel.partie_id, jeton(duel, Camp.B), "Ninja", *POSE_B, client_action_id="x"
+def test_action_repetee_par_le_meme_joueur_n_est_pas_reexecutee(gm, duel, poser_et_appliquer):
+    r1 = poser_et_appliquer(
+        gm, duel, "Ninja", *POSE_B, token=jeton(duel, Camp.B), client_action_id="x"
     )
-    r2 = gm.poser(
-        duel.partie_id, jeton(duel, Camp.B), "Ninja", *POSE_B, client_action_id="x"
+    r2 = poser_et_appliquer(
+        gm, duel, "Ninja", *POSE_B, token=jeton(duel, Camp.B), client_action_id="x"
     )
 
     assert r2 is r1
@@ -274,29 +272,31 @@ def test_la_deconnexion_d_un_joueur_suspend_toute_la_partie(gm, duel):
 
 
 def test_aucune_pose_n_est_traitee_pendant_la_suspension(gm, duel):
+    gm.programmer_poser(duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A)  # avant la coupure
     deconnecter(gm, duel, Camp.B)
 
-    resultat = gm.poser(
+    accuse = gm.programmer_poser(
         duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A, client_action_id="x"
     )
-    gm.programmer_poser(duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A)
     gm.avancer(duel.partie_id)
 
-    assert resultat.acceptee is False
-    assert resultat.code == "partie_suspendue"
+    assert accuse.resultat is not None
+    assert accuse.resultat.acceptee is False
+    assert accuse.resultat.code == "partie_suspendue"
+    assert not accuse.en_attente  # refusée à la soumission, pas mise en file
     assert duel.partie.soldats == []
-    assert len(duel.file_actions) == 1  # en file, non traitée
+    assert len(duel.file_actions) == 1  # celle d'avant la coupure : en file, non traitée
 
 
-def test_un_refus_de_suspension_n_est_pas_memorise(gm, duel):
+def test_un_refus_de_suspension_n_est_pas_memorise(gm, duel, poser_et_appliquer):
     deconnecter(gm, duel, Camp.B)
-    gm.poser(
+    gm.programmer_poser(
         duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A, client_action_id="x"
     )
     reconnecter(gm, duel, Camp.B)
 
-    resultat = gm.poser(
-        duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A, client_action_id="x"
+    resultat = poser_et_appliquer(
+        gm, duel, "Ninja", *POSE_A, token=jeton(duel, Camp.A), client_action_id="x"
     )
 
     assert resultat.acceptee is True
@@ -321,9 +321,9 @@ def test_reprise_avant_60_s_rend_la_partie_au_meme_tick(gm, horloge, duel):
     assert duel.raison_fin is None
 
 
-def test_la_file_programmee_pendant_la_suspension_est_traitee_a_la_reprise(gm, duel):
-    deconnecter(gm, duel, Camp.B)
+def test_la_file_programmee_avant_la_suspension_est_traitee_a_la_reprise(gm, duel):
     gm.programmer_poser(duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A)
+    deconnecter(gm, duel, Camp.B)
     reconnecter(gm, duel, Camp.B)
 
     gm.avancer(duel.partie_id)

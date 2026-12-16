@@ -10,11 +10,14 @@ from ws_bench import (
     POSE_A,
     POSE_B,
     action,
+    attendre,
     lire_jusqu,
     msg,
     recevoir,
+    resultat_de_pose,
     rien_a_recevoir,
     serveur_banc,  # noqa: F401  (fixture « banc »)
+    vider,
 )
 
 from aiematour.commun.camp import Camp
@@ -70,20 +73,31 @@ async def test_un_client_en_retard_recoit_l_etat_le_plus_recent_pas_une_file_per
 # ----------------------------------------------------------------------
 
 
-async def test_une_pose_acceptee_est_confirmee_puis_visible_au_pas_suivant(banc):
+async def test_une_pose_n_est_ni_appliquee_ni_confirmee_avant_le_tick(banc):
     duel = await banc.lancer_duel()
 
     await duel.alice.ws.send(action(duel.partie_id, "a1", "Ninja", POSE_A))
+    await rien_a_recevoir(duel.alice.ws)  # l'accusé ne vaut pas acceptation
+
+    assert duel.partie().soldats == []
+
+
+async def test_une_pose_acceptee_est_confirmee_apres_le_tick_puis_visible_dans_le_snapshot(banc):
+    duel = await banc.lancer_duel()
+
+    await duel.alice.ws.send(action(duel.partie_id, "a1", "Ninja", POSE_A))
+    await attendre(lambda: len(duel.session.file_actions) == 1)
+    await banc.avancer()
     resultat = await recevoir(duel.alice.ws)
 
-    assert resultat["type"] == "action_result"
+    assert resultat["type"] == "action_result"  # avant le snapshot du même tick
     assert resultat["partie_id"] == duel.partie_id
     assert resultat["payload"] == {"action_id": "a1", "status": "accepted", "applied_tick": 1}
     assert resultat["tick"] == 1
 
-    await banc.avancer()
     for client in (duel.alice, duel.bob):  # les deux voient le soldat d'Alice
-        snap = await recevoir(client.ws)
+        snap = (await lire_jusqu(client.ws, "snapshot"))[-1]
+        assert snap["tick"] == 1
         assert [(s["nom"], s["camp"]) for s in snap["payload"]["soldats"]] == [("Ninja", "A")]
 
 
@@ -91,7 +105,7 @@ async def test_une_pose_refusee_donne_un_motif_et_pas_de_tick(banc):
     duel = await banc.lancer_duel()
 
     await duel.alice.ws.send(action(duel.partie_id, "a1", "Ninja", POSE_B))  # zone de Bob
-    resultat = await recevoir(duel.alice.ws)
+    resultat = await resultat_de_pose(banc, duel.alice.ws, duel)
 
     assert resultat["payload"] == {"action_id": "a1", "status": "rejected", "reason": "position_invalide"}
     assert "tick" not in resultat
@@ -102,9 +116,9 @@ async def test_un_personnage_inconnu_ou_une_energie_insuffisante_sont_refuses_av
     duel = await banc.lancer_duel(energie=0)
 
     await duel.alice.ws.send(action(duel.partie_id, "a1", "Ninja", POSE_A))
-    sans_energie = await recevoir(duel.alice.ws)
+    sans_energie = await resultat_de_pose(banc, duel.alice.ws, duel)
     await duel.alice.ws.send(action(duel.partie_id, "a2", "Licorne", POSE_A))
-    inconnu = await recevoir(duel.alice.ws)
+    inconnu = await resultat_de_pose(banc, duel.alice.ws, duel)
 
     assert sans_energie["payload"]["reason"] == "energie_insuffisante"
     assert inconnu["payload"]["reason"] == "personnage_inconnu"
@@ -114,7 +128,7 @@ async def test_chaque_joueur_pose_pour_son_propre_camp(banc):
     duel = await banc.lancer_duel()
 
     await duel.bob.ws.send(action(duel.partie_id, "b1", "Golem", POSE_B))
-    resultat = await recevoir(duel.bob.ws)
+    resultat = await resultat_de_pose(banc, duel.bob.ws, duel)
 
     assert resultat["payload"]["status"] == "accepted"
     assert [s.camp for s in duel.partie().soldats] == [Camp.B]
@@ -123,25 +137,38 @@ async def test_chaque_joueur_pose_pour_son_propre_camp(banc):
 async def test_repeter_une_action_renvoie_son_resultat_sans_la_rejouer(banc):
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
-    premier = await recevoir(duel.alice.ws)
+    premier = await resultat_de_pose(banc, duel.alice.ws, duel)
     await banc.avancer(2)  # le temps passe entre l'action et sa répétition
-    await lire_jusqu(duel.alice.ws, "snapshot")
-    await lire_jusqu(duel.alice.ws, "snapshot")
+    await vider(duel.alice.ws)
 
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
-    second = await recevoir(duel.alice.ws)
+    second = await recevoir(duel.alice.ws)  # rejeu : réponse immédiate, sans attendre de tick
 
+    assert second["type"] == "action_result"
     assert second["payload"] == premier["payload"]  # même applied_tick que l'original
+    assert len(duel.partie().soldats) == 1
+
+
+async def test_une_action_repetee_pendant_qu_elle_est_en_file_n_est_pas_dupliquee(banc):
+    duel = await banc.lancer_duel()
+
+    await duel.alice.ws.send(action(duel.partie_id, "a1"))
+    await duel.alice.ws.send(action(duel.partie_id, "a1"))
+    await attendre(lambda: len(duel.session.file_actions) >= 1)
+    await banc.avancer()
+    resultats = [m for m in await vider(duel.alice.ws) if m["type"] == "action_result"]
+
+    assert [r["payload"]["action_id"] for r in resultats] == ["a1"]  # un seul résultat
     assert len(duel.partie().soldats) == 1
 
 
 async def test_reutiliser_un_identifiant_pour_une_autre_action_est_refuse(banc):
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(action(duel.partie_id, "a1", "Ninja"))
-    await recevoir(duel.alice.ws)
+    await resultat_de_pose(banc, duel.alice.ws, duel)
 
     await duel.alice.ws.send(action(duel.partie_id, "a1", "Golem"))
-    refus = await recevoir(duel.alice.ws)
+    refus = (await lire_jusqu(duel.alice.ws, "refus"))[-1]  # après le snapshot du tick déjà parti
 
     assert refus["type"] == "refus"
     assert refus["payload"]["code"] == "action_id_reutilise"
@@ -156,9 +183,11 @@ async def test_les_deux_joueurs_peuvent_employer_le_meme_identifiant(banc):
 
     await duel.alice.ws.send(action(duel.partie_id, "x", "Ninja", POSE_A))
     await duel.bob.ws.send(action(duel.partie_id, "x", "Ninja", POSE_B))
+    await attendre(lambda: len(duel.session.file_actions) == 2)
+    await banc.avancer()
 
-    assert (await recevoir(duel.alice.ws))["payload"]["status"] == "accepted"
-    assert (await recevoir(duel.bob.ws))["payload"]["status"] == "accepted"
+    assert (await lire_jusqu(duel.alice.ws, "action_result"))[-1]["payload"]["status"] == "accepted"
+    assert (await lire_jusqu(duel.bob.ws, "action_result"))[-1]["payload"]["status"] == "accepted"
     assert len(duel.partie().soldats) == 2
 
 
@@ -200,7 +229,8 @@ async def test_une_action_hors_partie_est_refusee(banc):
 async def test_resync_request_renvoie_un_snapshot_complet_et_courant(banc):
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
-    await recevoir(duel.alice.ws)
+    await resultat_de_pose(banc, duel.alice.ws, duel)
+    await vider(duel.alice.ws)
 
     await duel.alice.ws.send(
         msg("resync_request", {"dernier_tick_recu": 0, "derniere_seq_recue": 1}, partie_id=duel.partie_id)
@@ -210,7 +240,7 @@ async def test_resync_request_renvoie_un_snapshot_complet_et_courant(banc):
     assert snap["type"] == "snapshot" and snap["partie_id"] == duel.partie_id
     assert snap["payload"]["mon_camp"] == "A"
     assert [s["nom"] for s in snap["payload"]["soldats"]] == ["Ninja"]  # l'état d'aujourd'hui
-    assert snap["seq"] == duel.avant_alice[-1]["seq"] + 2  # après action_result : seq normal
+    assert snap["seq"] > duel.avant_alice[-1]["seq"] + 2  # la séquence reste continue après les envois du tick
 
 
 async def test_resync_request_ne_derange_pas_l_autre_joueur(banc):

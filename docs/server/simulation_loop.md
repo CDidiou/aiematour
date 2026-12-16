@@ -295,7 +295,7 @@ Ces deux délais ne sont pas interchangeables : le premier décide si la simulat
 
 ## 12. Tests et vérifiabilité
 
-Les tests identifiés dans l'archive `tests.zip` couvrent notamment :
+Les tests couvrent notamment :
 
 - `tests/commun/test_timing.py` : accumulateur, pas fixe et gestion du temps ;
 - `test_game_loop.py` : orchestration de la boucle serveur ;
@@ -309,7 +309,7 @@ Les tests identifiés dans l'archive `tests.zip` couvrent notamment :
 - `horloge` peut être injectée ;
 - `sur_tick` permet de vérifier qu'un callback est appelé après le tick.
 
-Ce document identifie les tests présents dans l'archive fournie ; il ne prétend pas que la suite a été exécutée dans l'environnement de rédaction.
+Ce document identifie les tests de la suite ; l'état d'exécution est consigné dans `development/status.md` §1.
 
 ## 13. Limites et points d'attention
 
@@ -336,6 +336,6 @@ Ce document identifie les tests présents dans l'archive fournie ; il ne préten
 - `src/aiematour/commun/timing.py` — implémentation de `DT`, `MAX_RATTRAPAGE` et `AccumulateurDePas`.
 - `src/aiematour/server/game_loop.py` — implémentation de `BoucleServeur`.
 - `src/aiematour/server/game_manager.py` — gestion des sessions et progression des parties.
-- `tests/commun/test_timing.py` et `tests/server/games/test_game_loop.py` — tests temporels et d'orchestration identifiés dans l'archive de tests.
+- `tests/commun/test_timing.py` et `tests/server/games/test_game_loop.py` — tests temporels et d'orchestration.
 
 **Emplacement recommandé dans le dépôt :** `docs/server/simulation_loop.md`.

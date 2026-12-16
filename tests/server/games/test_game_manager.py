@@ -22,13 +22,13 @@ def test_creer_attribue_id_et_token_uniques():
     assert gm.nombre_parties() == 2
 
 
-def test_parties_ne_partagent_pas_l_etat():
+def test_parties_ne_partagent_pas_l_etat(poser_et_appliquer):
     gm = GestionnaireParties()
     a = gm.creer("normal")
     b = gm.creer("normal")
 
     a.partie.energie[a.camp] = 10
-    resultat = gm.poser(a.partie_id, a.owner_token, "Golem", 100, 450)
+    resultat = poser_et_appliquer(gm, a, "Golem", 100, 450)
     assert resultat.acceptee is True
 
     assert b.partie.energie[b.camp] == b.partie.regles.pour(b.camp).energie_initiale
@@ -44,7 +44,7 @@ def test_acces_refuse_avec_mauvais_token():
         gm.autoriser(session.partie_id, "token-invalide")
 
     with pytest.raises(AccesRefuse):
-        gm.poser(session.partie_id, "token-invalide", "Golem", 100, 450)
+        gm.programmer_poser(session.partie_id, "token-invalide", "Golem", 100, 450)
 
 
 def test_partie_inconnue():
@@ -69,26 +69,12 @@ def test_snapshot_v1_utilise_le_seq_fourni_sans_exposer_le_token():
     assert len(s1["payload"]["tours"]) == session.partie.regles.nombre_tours * 2
 
 
-def test_poser_idempotent_avec_client_action_id():
+def test_poser_idempotent_avec_client_action_id(poser_et_appliquer):
     gm = GestionnaireParties()
     session = gm.creer("cheat")  # énergie abondante
 
-    r1 = gm.poser(
-        session.partie_id,
-        session.owner_token,
-        "Ninja",
-        120,
-        450,
-        client_action_id="action-1",
-    )
-    r2 = gm.poser(
-        session.partie_id,
-        session.owner_token,
-        "Ninja",
-        120,
-        450,
-        client_action_id="action-1",
-    )
+    r1 = poser_et_appliquer(gm, session, "Ninja", 120, 450, client_action_id="action-1")
+    r2 = poser_et_appliquer(gm, session, "Ninja", 120, 450, client_action_id="action-1")
 
     assert r1.acceptee is True
     assert r2 is r1 or (r2.acceptee is True and r2.code == r1.code)
@@ -139,10 +125,10 @@ def test_purger_abandonnees():
         gm.obtenir(session.partie_id)
 
 
-def test_recommencer_conserve_id_et_token():
+def test_recommencer_conserve_id_et_token(poser_et_appliquer):
     gm = GestionnaireParties()
     session = gm.creer("facile")
-    gm.poser(session.partie_id, session.owner_token, "Archer", 100, 450)
+    poser_et_appliquer(gm, session, "Archer", 100, 450)
     assert session.partie.soldats
 
     nouvelle = gm.recommencer(session.partie_id, session.owner_token)
@@ -228,7 +214,7 @@ def test_avancer_attend_la_fin_d_une_operation_en_cours_sur_la_meme_partie():
     assert session.partie.energie[session.camp] > energie
 
 
-def test_meme_client_action_id_en_parallele_ne_pose_qu_un_personnage():
+def test_meme_client_action_id_en_parallele_ne_pose_qu_un_personnage(poser_et_appliquer):
     import threading
 
     gm = GestionnaireParties()
@@ -240,14 +226,7 @@ def test_meme_client_action_id_en_parallele_ne_pose_qu_un_personnage():
     def envoyer():
         barriere.wait()
         resultats.append(
-            gm.poser(
-                session.partie_id,
-                session.owner_token,
-                "Golem",
-                100,
-                450,
-                client_action_id="unique",
-            )
+            poser_et_appliquer(gm, session, "Golem", 100, 450, client_action_id="unique")
         )
 
     threads = [threading.Thread(target=envoyer) for _ in range(8)]
@@ -260,7 +239,7 @@ def test_meme_client_action_id_en_parallele_ne_pose_qu_un_personnage():
     assert len(session.partie.soldats) == 1
 
 
-def test_simulation_et_poses_concurrentes_gardent_une_energie_coherente():
+def test_simulation_et_poses_concurrentes_gardent_une_energie_coherente(poser_et_appliquer):
     """Poses et ticks simultanés : l'énergie ne dépasse jamais le maximum
     et ne devient jamais négative.
     """
@@ -294,7 +273,7 @@ def test_simulation_et_poses_concurrentes_gardent_une_energie_coherente():
 
     def poser():
         for i in range(200):
-            gm.poser(session.partie_id, session.owner_token, "Ninja", 100, 450)
+            poser_et_appliquer(gm, session, "Ninja", 100, 450)
             gm.snapshot(session.partie_id, session.owner_token, seq=i + 1)
 
     simulateur = threading.Thread(target=surveiller(simuler))
@@ -449,7 +428,7 @@ def test_action_differee_peut_etre_refusee_a_execution():
     gm = GestionnaireParties()
     session = gm.creer("normal")
 
-    tick_cible = gm.programmer_poser(
+    accuse = gm.programmer_poser(
         session.partie_id,
         session.owner_token,
         "Golem",
@@ -457,7 +436,8 @@ def test_action_differee_peut_etre_refusee_a_execution():
         450,
         client_action_id="pose-invalide",
     )
-    assert tick_cible == 1
+    assert accuse.en_attente and accuse.applied_tick == 1
+    assert accuse.resultat is None  # l'accusé ne préjuge pas de l'issue
     assert session.partie.soldats == []
 
     gm.avancer(session.partie_id)
@@ -466,6 +446,10 @@ def test_action_differee_peut_etre_refusee_a_execution():
     assert resultat is not None
     assert resultat.acceptee is False
     assert resultat.code == "position_invalide"
+    (pose,) = session.retirer_poses_executees()  # et le client en est informé
+    assert pose.client_action_id == "pose-invalide"
+    assert pose.resultat == resultat
+    assert pose.applied_tick is None
     assert session.partie.soldats == []
     assert session.tick == 1
 

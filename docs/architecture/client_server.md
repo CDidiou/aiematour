@@ -149,7 +149,7 @@ Ces identifiants ont des usages et des durées de vie différents. Ils ne sont p
 
 ### 2.5 Réseau et protocole
 
-Le transport cible peut être un serveur WebSocket. Le protocole applicatif JSON versionné déjà présent doit être la référence des échanges (`protocol/specification.md`, `protocol/decisions.md`).
+Le transport cible peut être un serveur WebSocket. Le protocole applicatif JSON versionné déjà présent doit être la référence des échanges (`protocol/specification.md`, `development/decisions.md`).
 
 Les principes à préserver sont :
 

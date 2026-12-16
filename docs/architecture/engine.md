@@ -374,7 +374,7 @@ La présence de ces interfaces dans l'architecture ne signifie pas que tous les 
 
 ## 14. Tests associés
 
-Les tests présents dans l'archive `tests.zip` couvrent plusieurs propriétés importantes du moteur :
+Les tests couvrent plusieurs propriétés importantes du moteur :
 
 | Domaine | Fichiers de tests concernés | Vérifications principales |
 |---|---|---|
@@ -385,7 +385,7 @@ Les tests présents dans l'archive `tests.zip` couvrent plusieurs propriétés i
 | Gestion de parties | `test_game_manager.py`, `test_game_loop.py` | Isolation et orchestration autour des parties. |
 | Sérialisation | `test_serializer.py`, `test_deserializer.py` | Conversion des données de partie et des actions. |
 
-Cette liste décrit les tests identifiés dans l'archive fournie ; elle ne constitue pas une affirmation que toute la suite a été exécutée ou qu'elle passe dans l'environnement courant.
+Cette liste décrit les tests de la suite ; l'état d'exécution est consigné dans `development/status.md` §1.
 
 ## 15. Limites et points d'attention de l'implémentation actuelle
 

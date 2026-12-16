@@ -3,7 +3,7 @@
 - **Statut :** Référence (état d'implémentation du §15 à tenir à jour)
 - **Domaine :** Serveur
 - **Dernière vérification :** À vérifier (non relue depuis la migration)
-- **Documents associés :** `protocol/decisions.md`, `server/game_manager.md`, `server/lobby_manager.md`, `server/simulation_loop.md`
+- **Documents associés :** `development/decisions.md`, `server/game_manager.md`, `server/lobby_manager.md`, `server/simulation_loop.md`
 
 ## 1. Objet et périmètre
 
@@ -163,7 +163,7 @@ Deux valeurs distinctes sont générées à la création :
 
 La comparaison du jeton utilise `secrets.compare_digest`. Les erreurs d'accès et les parties inconnues sont représentées par `AccesRefuse` et `PartieInconnue`.
 
-Chaque participant d'une session (`ParticipantPartie`) possède son propre jeton secret, son camp et sa présence. `owner_token` est celui du premier participant (le seul en solo). Ces jetons restent internes au serveur : ils ne sont jamais envoyés aux clients, qui n'ont que leur jeton de reprise réseau (`protocol/decisions.md` §5), distinct.
+Chaque participant d'une session (`ParticipantPartie`) possède son propre jeton secret, son camp et sa présence. `owner_token` est celui du premier participant (le seul en solo). Ces jetons restent internes au serveur : ils ne sont jamais envoyés aux clients, qui n'ont que leur jeton de reprise réseau (`development/decisions.md` §5), distinct.
 
 ### 4.4. Création et redémarrage
 
@@ -180,7 +180,7 @@ Une graine facultative peut être fournie pour rendre les décisions aléatoires
 - **solo** (`creer()`) : un participant au camp A, l'IA au camp B ;
 - **duel** (`creer_duel(a, b)`) : deux humains, camps A et B, aucune IA, profil `REGLES_DUEL`, mode triche interdit.
 
-La présence est suivie par participant. Dès qu'un humain est déconnecté, la simulation de toute la partie est suspendue ; passé `delai_reconnexion_secondes` (60 s), il abandonne et son adversaire l'emporte (`raison_fin = "abandon"`). Pour le réseau, trois opérations s'ajoutent : `poser_action()` (pose avec tick d'application, rejeu fidèle, détection d'un `action_id` réutilisé), `abandonner()` et `reconnecter()` (présence et snapshot dans une même section critique). Voir `server/game_manager.md`.
+La présence est suivie par participant. Dès qu'un humain est déconnecté, la simulation de toute la partie est suspendue ; passé `delai_reconnexion_secondes` (60 s), il abandonne et son adversaire l'emporte (`raison_fin = "abandon"`). Pour le réseau, trois opérations s'ajoutent : `programmer_poser()` (voie unique de pose : mise en file, rejeu fidèle, détection d'un `action_id` réutilisé), `abandonner()` et `reconnecter()` (présence et snapshot dans une même section critique). Voir `server/game_manager.md`.
 
 ### 4.6. Mode triche et configuration
 
@@ -453,7 +453,7 @@ Le sérialiseur construit un état public à partir du moteur. Il n'inclut ni `o
 5. Quand le dernier joueur est prêt, `GestionnaireParties` crée la partie ; chaque joueur reçoit `salon` (`en_cours`), `debut_partie`, puis un `snapshot` complet.
 6. Le thread de simulation (`BoucleServeur`, 20 Hz) fait avancer les parties. Après chaque pas, `sur_tick` prévient la boucle asyncio par `call_soon_threadsafe` ; le thread ne touche jamais une socket.
 7. La boucle asyncio envoie à chaque joueur son snapshot, construit au moment de l'envoi, du point de vue de son camp. Un client lent reçoit l'état le plus récent, pas une file de snapshots.
-8. `action` est validée par le moteur : réponse `action_result` immédiate (acceptée avec `applied_tick`, ou refusée avec un motif) ; la pose est visible dans le snapshot du pas suivant. Rejouer un `action_id` renvoie le résultat d'origine ; le réutiliser pour une autre action est un `refus` `action_id_reutilise`.
+8. `action` est mise en file (`programmer_poser`) puis jugée et appliquée au début du tick suivant ; après le pas, la boucle asyncio envoie l'`action_result` (accepté avec `applied_tick`, ou refusé avec un motif), puis le snapshot qui montre la pose. Seuls un rejeu, un conflit ou un refus `partie_suspendue` reçoivent une réponse immédiate. Rejouer un `action_id` renvoie le résultat d'origine ; le réutiliser pour une autre action est un `refus` `action_id_reutilise`.
 9. `resync_request` est servi par un snapshot ordinaire. `abandonner` termine la partie aussitôt.
 10. En fin de partie : snapshot final puis `partie_finished` pour chaque joueur, et le salon est fermé.
 
@@ -535,7 +535,7 @@ La couche `transport` ne connaît pas les règles du jeu. Elle :
 - transmet les messages validés au gestionnaire de connexions ;
 - envoie les réponses.
 
-WebSocket maintient une connexion persistante mais ne garantit pas que le client soit toujours connecté : coupures réseau et reconnexions sont gérées explicitement (règles : `protocol/decisions.md`).
+WebSocket maintient une connexion persistante mais ne garantit pas que le client soit toujours connecté : coupures réseau et reconnexions sont gérées explicitement (règles : `development/decisions.md`).
 
 À faire (non appliqué aujourd'hui, malgré les clés `max_sessions` et `max_messages_per_second` de la configuration) :
 
@@ -567,12 +567,12 @@ Les modèles et le codec restent dans `commun` (`commun/messages.py`, `commun/pr
 
 ## 15. État d'implémentation
 
-| Fonctionnalité | État dans les sources examinées |
+| Fonctionnalité | État dans le code |
 |---|---|
 | Moteur de jeu indépendant | Présent dans `server/moteur/`. |
 | IA produisant des intentions | Présente dans `server/ai.py`. |
 | Gestionnaire de sessions de parties | Présent : solo et duel à deux joueurs, jeton et présence par participant. |
-| Actions immédiates et file d'actions au prochain tick | Présentes dans `game_manager.py` ; le réseau utilise la pose immédiate (`poser_action`). |
+| File d'actions appliquée au prochain tick | Présente dans `game_manager.py` ; voie unique (`programmer_poser`) en solo et en réseau, résultat livré après l'exécution. |
 | Idempotence des actions par `(joueur_id, action_id)` | Présente, avec détection d'un identifiant réutilisé pour une autre action. |
 | Boucle à pas fixe de 20 Hz | Présente dans `game_loop.py`. |
 | Pause et expiration des parties inactives | Présentes dans `game_manager.py`. |
@@ -608,7 +608,7 @@ Les tests du serveur sont rangés par thème sous `tests/server/` :
 |---|---|
 | `engine/` | IA, règles, états de partie, pas fixe, graine, identifiants d'entités |
 | `games/` | `GestionnaireParties` (solo, duel, actions de transport), boucle de simulation, sérialisation et désérialisation |
-| `network/` | Serveur WebSocket sur vrais sockets locaux et horloge simulée : salons, démarrage de partie, échanges de jeu, reprise, canal d'émission, et `test_acceptance_lan.py` (critères d'acceptation de `protocol/decisions.md` §9) |
+| `network/` | Serveur WebSocket sur vrais sockets locaux et horloge simulée : salons, démarrage de partie, échanges de jeu, reprise, canal d'émission, et `test_acceptance_lan.py` (critères d'acceptation de `development/decisions.md` §9) |
 
 Le banc d'essai partagé est `tests/server/network/ws_bench.py` (fixture `banc`, `Banc.lancer_duel()`, `Banc.avancer()`). Les tests de partie font avancer la simulation pas à pas ; un seul test lance le vrai thread de simulation pour vérifier le pont avec la boucle asyncio.
 

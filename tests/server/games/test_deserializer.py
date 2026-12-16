@@ -121,7 +121,7 @@ def test_la_forme_valide_ne_prejuge_pas_des_regles():
     assert action.personnage == "Licorne"
 
 
-def test_action_utilisable_par_le_gestionnaire():
+def test_action_utilisable_par_le_gestionnaire(poser_et_appliquer):
     gm = GestionnaireParties()
     session = gm.creer("normal")
     session.partie.energie[session.camp] = 100
@@ -134,9 +134,9 @@ def test_action_utilisable_par_le_gestionnaire():
         | {"partie_id": session.partie_id}
     )
 
-    resultat = gm.poser(
-        session.partie_id,
-        session.owner_token,
+    resultat = poser_et_appliquer(
+        gm,
+        session,
         action.personnage,
         action.x,
         action.y,

@@ -4,14 +4,14 @@
 - **Domaine :** Protocole
 - **Dernière vérification :** 2026-12-13
 - **Version du protocole décrite :** 1.0 (transport prévu : WebSocket ; autorité de l'état de jeu : serveur)
-- **Documents associés :** `protocol/decisions.md`, `protocol/implementation.md`, `development/status.md`
+- **Documents associés :** `development/decisions.md`, `protocol/implementation.md`, `development/status.md`
 
 Ce document définit le contrat applicatif JSON entre le client AieMaTour et le serveur. Il décrit l'enveloppe des messages, les identifiants, les grandes familles d'échanges et les règles de synchronisation.
 
 Répartition des documents du protocole :
 
 - **ce document** : enveloppe, messages et sémantique des échanges ;
-- `protocol/decisions.md` : règles de cycle de vie (handshake, jetons, reconnexion, séquences, déduplication, synchronisation) ;
+- `development/decisions.md` : règles de cycle de vie (handshake, jetons, reconnexion, séquences, déduplication, synchronisation) ;
 - `protocol/implementation.md` : modèles Pydantic, codec, désérialiseur, sérialiseur et état du code.
 
 Les exemples de ce document suivent les modèles de `commun/messages.py`. Les points non encore tranchés sont signalés comme tels (§15).
@@ -117,7 +117,7 @@ Réponse du serveur :
 
 ## 3. Modèle conceptuel : connexion, joueur, salon et partie
 
-Quatre objets indépendants, définis dans `protocol/decisions.md` §2 :
+Quatre objets indépendants, définis dans `development/decisions.md` §2 :
 
 - la **connexion** : un WebSocket ouvert, détruit à sa fermeture, avec son propre compteur `seq` ;
 - le **joueur** : l'identité logique (`joueur_id`), qui survit à la connexion pendant le délai de reprise ;
@@ -187,7 +187,7 @@ Il permet au serveur :
 - de reconnaître une retransmission ;
 - d'éviter d'exécuter deux fois une même action en cas de répétition de la demande.
 
-Règles de déduplication (clé `(joueur_id, action_id)`, résultat initial renvoyé, erreur `action_id_reutilise`) : `protocol/decisions.md` §7.
+Règles de déduplication (clé `(joueur_id, action_id)`, résultat initial renvoyé, erreur `action_id_reutilise`) : `development/decisions.md` §7.
 
 ### 4.4. `partie_id` et `salon_id`
 
@@ -245,7 +245,7 @@ Exemple serveur :
 }
 ```
 
-`welcome` signifie seulement que les deux extrémités parlent le même protocole, pas que le joueur est identifié. En cas de version refusée (`version_acceptee: false`), le serveur ferme la connexion. Aucun autre message client n'est traité avant `hello` (`protocol/decisions.md` §3 et §4).
+`welcome` signifie seulement que les deux extrémités parlent le même protocole, pas que le joueur est identifié. En cas de version refusée (`version_acceptee: false`), le serveur ferme la connexion. Aucun autre message client n'est traité avant `hello` (`development/decisions.md` §3 et §4).
 
 ### 5.2. Identification : `connexion` / `connecte`
 
@@ -284,7 +284,7 @@ Exemple serveur :
 }
 ```
 
-Le `jeton_reprise` identifie un joueur, pas une connexion ni une partie. Il est renouvelé à chaque `connecte`, et un jeton invalide ou expiré provoque un `refus` suivi de la fermeture (`protocol/decisions.md` §4 et §5).
+Le `jeton_reprise` identifie un joueur, pas une connexion ni une partie. Il est renouvelé à chaque `connecte`, et un jeton invalide ou expiré provoque un `refus` suivi de la fermeture (`development/decisions.md` §4 et §5).
 
 ### 5.3. Contrôle de connexion : `ping` / `pong`
 
@@ -465,7 +465,9 @@ Réponse négative :
 }
 ```
 
-`applied_tick` indique le tick auquel l'action a effectivement été appliquée. Il peut être absent lorsque l'action est rejetée avant son application.
+`applied_tick` indique le tick auquel l'action a effectivement été appliquée. Il est absent lorsque l'action est rejetée.
+
+L'`action_result` est envoyé après l'exécution de l'action au tick, et avant le `snapshot` de ce tick : il n'y a pas de réponse immédiate à la réception, sauf pour le rejeu d'une action déjà exécutée et pour le refus `partie_suspendue`. Le client doit donc s'attendre à recevoir le résultat environ un tick (50 ms) après l'envoi.
 
 `status` vaut `accepted` ou `rejected`. Le catalogue des motifs `reason` reste à définir.
 
@@ -476,8 +478,8 @@ Réponse négative :
 3. Le serveur valide la structure du message.
 4. Le serveur vérifie l'identité du joueur, l'appartenance à la partie et les autorisations du joueur.
 5. Le serveur vérifie les paramètres et les règles du jeu.
-6. Si la demande est acceptée, l'action est mise en œuvre selon la politique de simulation et associée à un `applied_tick`.
-7. Le serveur renvoie un `action_result`.
+6. L'action est mise en file, puis appliquée au début du tick suivant : c'est là que les règles du jeu (énergie, position) la valident ou la rejettent.
+7. Le serveur renvoie un `action_result` avec l'issue réelle, accompagnée de l'`applied_tick` si elle est acceptée.
 8. Le serveur diffuse l'état officiel au moyen d'un `snapshot`.
 
 Une réponse `accepted` confirme l'acceptation par le serveur. `applied_tick` indique quand l'action a effectivement pris effet dans la simulation.
@@ -569,7 +571,7 @@ Exemple de demande :
 
 La réponse est un `snapshot` ordinaire (il n'existe pas de message `resync` dédié). Il contient un état complet de référence, associé à la partie et au tick correspondants. Son payload suit le schéma d'état public habituel.
 
-Les deux champs du payload sont facultatifs et purement informatifs. Le client remplace son état local par cet état de référence, puis reprend la réception normale (`protocol/decisions.md` §8).
+Les deux champs du payload sont facultatifs et purement informatifs. Le client remplace son état local par cet état de référence, puis reprend la réception normale (`development/decisions.md` §8).
 
 ### 8.4. Détection des trous de séquence
 
@@ -712,7 +714,7 @@ Le serveur fait avancer la simulation à son rythme fixe. Il transmet les états
 
 Une reconnexion établit une nouvelle connexion et donc un nouveau flux `seq`. Le joueur peut ensuite demander la reprise de son identité au moyen du mécanisme prévu par `connexion` et `jeton_reprise`.
 
-Si le joueur reprend une partie existante, le serveur doit fournir un état complet de référence avant que le client reprenne une synchronisation normale. Les règles détaillées sont dans `protocol/decisions.md` §5.
+Si le joueur reprend une partie existante, le serveur doit fournir un état complet de référence avant que le client reprenne une synchronisation normale. Les règles détaillées sont dans `development/decisions.md` §5.
 
 ---
 
@@ -778,7 +780,7 @@ Pour la V1.0 :
 
 ## 15. Points restant à spécifier
 
-Les règles de cycle de vie (connexion, jetons, reconnexion, séquences, déduplication, resynchronisation) sont tranchées dans `protocol/decisions.md`. Restent à préciser :
+Les règles de cycle de vie (connexion, jetons, reconnexion, séquences, déduplication, resynchronisation) sont tranchées dans `development/decisions.md`. Restent à préciser :
 
 1. Valeurs autorisées de `mode` et de `difficulte`.
 2. Règles de création, de lancement, de fermeture et d'abandon d'un salon ; attribution des camps ; comportement exact de `abandonner`.
@@ -797,7 +799,7 @@ Suivi : `development/status.md`.
 
 ## 16. Références
 
-- `protocol/decisions.md` : règles de cycle de vie.
+- `development/decisions.md` : règles de cycle de vie.
 - `protocol/implementation.md` : modèles, codec, état du code. Il ne doit pas définir d'enveloppe ni de noms de messages concurrents.
 - `protocol/websocket_asyncio.md` : passage entre le thread de simulation et la boucle `asyncio`.
 
