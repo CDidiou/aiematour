@@ -148,7 +148,9 @@ def test_repeter_une_action_en_file_ne_la_remet_pas_en_file(gm, duel):
     assert len(duel.partie.soldats) == 1
 
 
-def test_repeter_une_action_executee_renvoie_le_resultat_d_origine_sans_la_rejouer(gm, duel):
+def test_repeter_une_action_executee_renvoie_le_resultat_d_origine_sans_la_rejouer(
+    gm, duel
+):
     poser(gm, duel, Camp.A, "a1")
     gm.avancer(duel.partie_id)
     (premiere,) = duel.retirer_poses_executees()
@@ -158,7 +160,9 @@ def test_repeter_une_action_executee_renvoie_le_resultat_d_origine_sans_la_rejou
 
     assert seconde.rejouee and not seconde.en_attente
     assert seconde.resultat == premiere.resultat
-    assert seconde.applied_tick == premiere.applied_tick  # le tick d'origine, pas le courant
+    assert (
+        seconde.applied_tick == premiere.applied_tick
+    )  # le tick d'origine, pas le courant
     assert len(duel.partie.soldats) == 1
     assert duel.file_actions == type(duel.file_actions)()  # rien remis en file
     assert duel.retirer_poses_executees() == []
@@ -169,7 +173,9 @@ def test_repeter_un_refus_renvoie_le_meme_refus(gm, duel):
     poser(gm, duel, Camp.A, "a1")
     gm.avancer(duel.partie_id)
     (premier,) = duel.retirer_poses_executees()
-    duel.partie.energie[Camp.A] = 100  # même avec l'énergie revenue : le refus d'origine tient
+    duel.partie.energie[Camp.A] = (
+        100  # même avec l'énergie revenue : le refus d'origine tient
+    )
 
     second = poser(gm, duel, Camp.A, "a1")
 
@@ -187,7 +193,9 @@ def test_repeter_un_refus_renvoie_le_meme_refus(gm, duel):
         {"pos": (100, 451)},  # autre ordonnée
     ],
 )
-def test_reutiliser_un_identifiant_avec_un_autre_contenu_est_un_conflit(gm, duel, variante):
+def test_reutiliser_un_identifiant_avec_un_autre_contenu_est_un_conflit(
+    gm, duel, variante
+):
     poser(gm, duel, Camp.A, "a1")
     gm.avancer(duel.partie_id)
     (premiere,) = duel.retirer_poses_executees()
@@ -225,7 +233,9 @@ def test_le_meme_identifiant_chez_deux_joueurs_ne_collisionne_pas(gm, duel):
 # ----------------------------------------------------------------------
 
 
-def test_une_pose_pendant_une_suspension_est_refusee_puis_acceptee_apres_la_reprise(gm, duel):
+def test_une_pose_pendant_une_suspension_est_refusee_puis_acceptee_apres_la_reprise(
+    gm, duel
+):
     gm.marquer_connecte(duel.partie_id, jeton(duel, Camp.B), connecte=False)
 
     suspendue = poser(gm, duel, Camp.A, "a1")
@@ -235,7 +245,9 @@ def test_une_pose_pendant_une_suspension_est_refusee_puis_acceptee_apres_la_repr
     assert len(duel.file_actions) == 0
 
     gm.marquer_connecte(duel.partie_id, jeton(duel, Camp.B), connecte=True)
-    reprise = poser(gm, duel, Camp.A, "a1")  # même identifiant : le refus n'a pas été mémorisé
+    reprise = poser(
+        gm, duel, Camp.A, "a1"
+    )  # même identifiant : le refus n'a pas été mémorisé
 
     assert reprise.en_attente and not reprise.rejouee
     gm.avancer(duel.partie_id)
@@ -244,7 +256,9 @@ def test_une_pose_pendant_une_suspension_est_refusee_puis_acceptee_apres_la_repr
 
 def test_programmer_poser_refuse_un_jeton_inconnu(gm, duel):
     with pytest.raises(AccesRefuse):
-        gm.programmer_poser(duel.partie_id, "inconnu", "Ninja", *POSE_A, client_action_id="a1")
+        gm.programmer_poser(
+            duel.partie_id, "inconnu", "Ninja", *POSE_A, client_action_id="a1"
+        )
 
 
 def test_la_memoire_des_empreintes_suit_l_oubli_des_resultats(gm, duel):
@@ -252,18 +266,26 @@ def test_la_memoire_des_empreintes_suit_l_oubli_des_resultats(gm, duel):
 
     ok = ResultatAction(True, "ok", "")
     for i in range(5):
-        duel.memoriser_action(f"id{i}", ok, limite=2, joueur_id="alice", meta=(("Ninja", 1.0, 2.0), i))
+        duel.memoriser_action(
+            f"id{i}", ok, limite=2, joueur_id="alice", meta=(("Ninja", 1.0, 2.0), i)
+        )
 
     assert len(duel._actions_vues) == 2
-    assert len(duel._actions_meta) == 2  # les empreintes des actions oubliées partent avec elles
+    assert (
+        len(duel._actions_meta) == 2
+    )  # les empreintes des actions oubliées partent avec elles
 
 
 def test_recommencer_efface_empreintes_file_et_resultats_livres(gm):
     session = gm.creer("normal")
     session.partie.energie[Camp.A] = 100
-    gm.programmer_poser(session.partie_id, session.owner_token, "Ninja", *POSE_A, client_action_id="a1")
+    gm.programmer_poser(
+        session.partie_id, session.owner_token, "Ninja", *POSE_A, client_action_id="a1"
+    )
     gm.avancer(session.partie_id)
-    gm.programmer_poser(session.partie_id, session.owner_token, "Ninja", *POSE_A, client_action_id="a2")
+    gm.programmer_poser(
+        session.partie_id, session.owner_token, "Ninja", *POSE_A, client_action_id="a2"
+    )
 
     gm.recommencer(session.partie_id, session.owner_token)
 
@@ -274,7 +296,9 @@ def test_recommencer_efface_empreintes_file_et_resultats_livres(gm):
     nouvelle = gm.programmer_poser(
         session.partie_id, session.owner_token, "Ninja", *POSE_A, client_action_id="a1"
     )
-    assert nouvelle.en_attente and not nouvelle.rejouee  # l'identifiant est de nouveau libre
+    assert (
+        nouvelle.en_attente and not nouvelle.rejouee
+    )  # l'identifiant est de nouveau libre
 
 
 # ----------------------------------------------------------------------
@@ -302,7 +326,9 @@ def test_abandonner_en_solo_donne_la_victoire_a_l_ia(gm):
 def test_abandonner_est_idempotent_et_ne_change_pas_une_issue_deja_acquise(gm, duel):
     gm.abandonner(duel.partie_id, jeton(duel, Camp.A))
 
-    gm.abandonner(duel.partie_id, jeton(duel, Camp.B))  # l'autre « abandonne » après coup
+    gm.abandonner(
+        duel.partie_id, jeton(duel, Camp.B)
+    )  # l'autre « abandonne » après coup
 
     assert duel.partie.vainqueur is Camp.B  # inchangé
 
@@ -375,9 +401,13 @@ def test_une_reprise_tardive_applique_d_abord_l_abandon(gm, duel, horloge):
 
 
 def test_reconnecter_ne_prolonge_pas_la_fenetre_de_l_autre_joueur(gm, duel, horloge):
-    gm.marquer_connecte(duel.partie_id, jeton(duel, Camp.A), connecte=False)  # A part à t=0
+    gm.marquer_connecte(
+        duel.partie_id, jeton(duel, Camp.A), connecte=False
+    )  # A part à t=0
     horloge.t = 30.0
-    gm.marquer_connecte(duel.partie_id, jeton(duel, Camp.B), connecte=False)  # B part à t=30
+    gm.marquer_connecte(
+        duel.partie_id, jeton(duel, Camp.B), connecte=False
+    )  # B part à t=30
     gm.reconnecter(duel.partie_id, jeton(duel, Camp.B), seq=1)  # B revient
 
     horloge.t = 60.0

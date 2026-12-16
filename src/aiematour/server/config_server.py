@@ -1,5 +1,7 @@
 """Chargement et validation de la configuration du serveur LAN."""
+
 from pathlib import Path
+from typing import Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -29,10 +31,12 @@ class ConfigurationFonctionnalites(ModeleConfiguration):
 class ConfigServeur(ModeleConfiguration):
     network: ConfigurationReseau = Field(default_factory=ConfigurationReseau)
     identity: ConfigurationIdentite = Field(default_factory=ConfigurationIdentite)
-    features: ConfigurationFonctionnalites = Field(default_factory=ConfigurationFonctionnalites)
+    features: ConfigurationFonctionnalites = Field(
+        default_factory=ConfigurationFonctionnalites
+    )
 
     @model_validator(mode="after")
-    def valider_configuration(self):
+    def valider_configuration(self) -> Self:
         if not self.network.address.strip():
             raise ValueError("network.address ne peut pas être vide.")
         return self
@@ -45,5 +49,5 @@ def charger_config_serveur(path: Path) -> ConfigServeur:
     with path.open("r", encoding="utf-8") as fichier:
         donnees = yaml.safe_load(fichier)
     if not isinstance(donnees, dict):
-        raise ValueError("La racine du fichier YAML doit être un objet.")
+        raise TypeError("La racine du fichier YAML doit être un objet.")
     return ConfigServeur.model_validate(donnees)

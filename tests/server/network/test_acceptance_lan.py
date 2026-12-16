@@ -52,11 +52,21 @@ async def test_02_une_version_incompatible_est_refusee(banc):
     ws = await connect(f"ws://127.0.0.1:{banc.port}")
     banc.clients.append(ws)
 
-    await ws.send(json.dumps({"version_protocole": "0.9", "type": "hello", "payload": {"version_client": "t"}}))
+    await ws.send(
+        json.dumps(
+            {
+                "version_protocole": "0.9",
+                "type": "hello",
+                "payload": {"version_client": "t"},
+            }
+        )
+    )
     welcome = await recevoir(ws)
     await ws.wait_closed()
 
-    assert welcome["type"] == "welcome" and welcome["payload"]["version_acceptee"] is False
+    assert (
+        welcome["type"] == "welcome" and welcome["payload"]["version_acceptee"] is False
+    )
     assert ws.close_code == 1002
 
 
@@ -113,7 +123,9 @@ async def test_06_un_joueur_deconnecte_garde_sa_place_dans_son_salon(banc):
     banc.horloge.t = DELAI_RECONNEXION - 1
 
     assert banc.serveur.expirer_joueurs() == []
-    assert [p.pseudo for p in banc.serveur.salons.obtenir(salon_id).participants] == ["Alice"]
+    assert [p.pseudo for p in banc.serveur.salons.obtenir(salon_id).participants] == [
+        "Alice"
+    ]
     await reprendre(banc, alice)
     assert banc.serveur.salons.salon_du_joueur(alice.joueur_id).salon_id == salon_id
 
@@ -147,13 +159,17 @@ async def test_08_la_reconnexion_reprend_la_partie_au_meme_tick_logique(banc):
     await banc.avancer()
 
     assert reprise["type"] == "snapshot" and reprise["tick"] == tick_avant == 4
-    assert (await recevoir(ws))["tick"] == tick_avant + 1  # la partie continue au tick suivant
+    assert (await recevoir(ws))[
+        "tick"
+    ] == tick_avant + 1  # la partie continue au tick suivant
 
 
 # 9 --------------------------------------------------------------------
 
 
-async def test_09_une_action_repetee_renvoie_le_resultat_initial_sans_etre_rejouee(banc):
+async def test_09_une_action_repetee_renvoie_le_resultat_initial_sans_etre_rejouee(
+    banc,
+):
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
     initial = await resultat_de_pose(banc, duel.alice.ws, duel)
@@ -215,7 +231,11 @@ async def test_11_une_rupture_de_seq_se_corrige_par_une_resynchronisation(banc):
     assert vus[1] - vus[0] > 1  # trou détecté
 
     await duel.alice.ws.send(
-        msg("resync_request", {"dernier_tick_recu": recus[0]["tick"], "derniere_seq_recue": vus[0]}, partie_id=duel.partie_id)
+        msg(
+            "resync_request",
+            {"dernier_tick_recu": recus[0]["tick"], "derniere_seq_recue": vus[0]},
+            partie_id=duel.partie_id,
+        )
     )
     reference = await recevoir(duel.alice.ws)
 
@@ -271,7 +291,9 @@ async def test_13_l_expiration_retire_du_salon_en_attente_et_abandonne_en_partie
     banc.horloge.t = DELAI_RECONNEXION
     assert banc.serveur.expirer_joueurs() == [bob.joueur_id]
     notification = await recevoir(alice.ws)
-    assert [p["pseudo"] for p in notification["payload"]["salon"]["participants"]] == ["Alice"]
+    assert [p["pseudo"] for p in notification["payload"]["salon"]["participants"]] == [
+        "Alice"
+    ]
 
     # Partie en cours : défaite par abandon.
     banc.horloge.t = 0
@@ -280,7 +302,10 @@ async def test_13_l_expiration_retire_du_salon_en_attente_et_abandonne_en_partie
     banc.horloge.t = DELAI_RECONNEXION
     await banc.avancer()
     fin = await lire_jusqu(duel.bob.ws, "partie_finished")
-    assert fin[-1]["payload"]["vainqueur"] == "B" and fin[-1]["payload"]["raison"] == "abandon"
+    assert (
+        fin[-1]["payload"]["vainqueur"] == "B"
+        and fin[-1]["payload"]["raison"] == "abandon"
+    )
 
 
 # 14 -------------------------------------------------------------------
@@ -288,7 +313,9 @@ async def test_13_l_expiration_retire_du_salon_en_attente_et_abandonne_en_partie
 
 async def test_14_aucun_jeton_ne_circule_dans_les_messages_de_partie(banc):
     duel = await banc.lancer_duel()
-    jetons = {duel.alice.jeton, duel.bob.jeton} | {p.token for p in duel.session.participants}
+    jetons = {duel.alice.jeton, duel.bob.jeton} | {
+        p.token for p in duel.session.participants
+    }
     vus = duel.avant_alice + duel.avant_bob
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
     vus.append(await resultat_de_pose(banc, duel.alice.ws, duel))
@@ -301,7 +328,9 @@ async def test_14_aucun_jeton_ne_circule_dans_les_messages_de_partie(banc):
     vus.append(await recevoir(ws))  # snapshot de reprise
     await duel.bob.ws.send(msg("resync_request", {}, partie_id=duel.partie_id))
     vus.append(await recevoir(duel.bob.ws))
-    assert connecte["type"] == "connecte"  # seul message autorisé à porter un jeton de reprise
+    assert (
+        connecte["type"] == "connecte"
+    )  # seul message autorisé à porter un jeton de reprise
 
     brut = json.dumps(vus)
 
@@ -320,7 +349,9 @@ async def test_un_duel_complet_du_salon_a_la_victoire(banc):
     await alice.ws.send(msg("creer_salon", {"mode": "duel"}))
     salon_id = (await recevoir(alice.ws))["payload"]["salon"]["salon_id"]
     await bob.ws.send(msg("lister_salons"))
-    assert [s["salon_id"] for s in (await recevoir(bob.ws))["payload"]["salons"]] == [salon_id]
+    assert [s["salon_id"] for s in (await recevoir(bob.ws))["payload"]["salons"]] == [
+        salon_id
+    ]
     await bob.ws.send(msg("rejoindre_salon", {"salon_id": salon_id}))
     await alice.ws.send(msg("pret"))
     await bob.ws.send(msg("pret"))
@@ -335,8 +366,12 @@ async def test_un_duel_complet_du_salon_a_la_victoire(banc):
     await bob.ws.send(action(partie_id, "b1", "Ninja", POSE_B))
     await attendre(lambda: len(session.file_actions) == 2)
     await banc.avancer()
-    assert (await lire_jusqu(alice.ws, "action_result"))[-1]["payload"]["status"] == "accepted"
-    assert (await lire_jusqu(bob.ws, "action_result"))[-1]["payload"]["status"] == "accepted"
+    assert (await lire_jusqu(alice.ws, "action_result"))[-1]["payload"][
+        "status"
+    ] == "accepted"
+    assert (await lire_jusqu(bob.ws, "action_result"))[-1]["payload"][
+        "status"
+    ] == "accepted"
     await banc.avancer()
 
     await banc.couper(bob.ws, bob.joueur_id)  # coupure réseau chez Bob
@@ -365,9 +400,14 @@ async def test_un_salon_n_accepte_que_deux_joueurs_au_plus(banc):
     alice = await banc.joueur("Alice")
 
     for capacite in (1, 3, 16):
-        await alice.ws.send(msg("creer_salon", {"mode": "duel", "capacite_max": capacite}))
+        await alice.ws.send(
+            msg("creer_salon", {"mode": "duel", "capacite_max": capacite})
+        )
         refus = await recevoir(alice.ws)
-        assert refus["type"] == "refus" and refus["payload"]["code"] == "capacite_non_supportee"
+        assert (
+            refus["type"] == "refus"
+            and refus["payload"]["code"] == "capacite_non_supportee"
+        )
     assert banc.serveur.salons.lister() == []  # aucun salon n'a été créé
 
     await alice.ws.send(msg("creer_salon", {"mode": "duel", "capacite_max": 2}))
@@ -381,4 +421,7 @@ async def test_un_troisieme_joueur_ne_rejoint_pas_un_duel_complet(banc):
     await chloe.ws.send(msg("rejoindre_salon", {"salon_id": duel.salon_id}))
     refus = await recevoir(chloe.ws)
 
-    assert refus["type"] == "refus" and refus["payload"]["code"] in {"salon_complet", "salon_introuvable"}
+    assert refus["type"] == "refus" and refus["payload"]["code"] in {
+        "salon_complet",
+        "salon_introuvable",
+    }

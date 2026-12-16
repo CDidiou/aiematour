@@ -726,9 +726,14 @@ class GestionnaireParties:
             joueur_id = action.joueur_id or session.proprietaire.joueur_id
 
             if action.client_action_id:
-                session._actions_en_attente.pop((joueur_id, action.client_action_id), None)
+                session._actions_en_attente.pop(
+                    (joueur_id, action.client_action_id), None
+                )
 
-                if session.action_connue(action.client_action_id, joueur_id) is not None:
+                if (
+                    session.action_connue(action.client_action_id, joueur_id)
+                    is not None
+                ):
                     continue
 
             resultat = session.partie.poser_avec_resultat(

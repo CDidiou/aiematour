@@ -35,7 +35,9 @@ def test_ping_accepte_entier_ou_flottant_fini():
         assert isinstance(valider_message(message, direction="client"), Ping)
 
 
-@pytest.mark.parametrize("payload", [{}, {"pseudo": "Joueur", "extra": 1}, {"pseudo": " "}])
+@pytest.mark.parametrize(
+    "payload", [{}, {"pseudo": "Joueur", "extra": 1}, {"pseudo": " "}]
+)
 def test_connexion_refuse_payload_incomplet_ou_inconnu(payload):
     with pytest.raises(MessageInvalide):
         valider_message(enveloppe("connexion", payload), direction="client")
@@ -80,8 +82,10 @@ def test_action_exige_partie_id_et_payload_discrimine():
 
 def test_action_result_serveur_exige_seq_et_statut_connu():
     message = enveloppe(
-        "action_result", {"action_id": "a-1", "status": "accepted"},
-        partie_id="p-1", seq=1,
+        "action_result",
+        {"action_id": "a-1", "status": "accepted"},
+        partie_id="p-1",
+        seq=1,
     )
     assert isinstance(valider_message(message, direction="serveur"), ActionResult)
     message["payload"]["status"] = "maybe"
@@ -139,15 +143,21 @@ def test_debut_partie_valide_porte_le_catalogue_et_la_portee_des_tours():
 
 @pytest.mark.parametrize("cout", [0, 2, 2.4, 4.5])
 def test_le_cout_d_un_personnage_peut_etre_fractionnaire(cout):
-    message = valider_message(debut_partie(catalogue=[entree(cout=cout)]), direction="serveur")
+    message = valider_message(
+        debut_partie(catalogue=[entree(cout=cout)]), direction="serveur"
+    )
 
     assert message.payload.catalogue[0].cout == cout
 
 
-@pytest.mark.parametrize("cout", [-1, -0.1, float("inf"), float("nan"), True, "3", None])
+@pytest.mark.parametrize(
+    "cout", [-1, -0.1, float("inf"), float("nan"), True, "3", None]
+)
 def test_un_cout_invalide_est_refuse(cout):
     with pytest.raises(MessageInvalide):
-        valider_message(debut_partie(catalogue=[entree(cout=cout)]), direction="serveur")
+        valider_message(
+            debut_partie(catalogue=[entree(cout=cout)]), direction="serveur"
+        )
 
 
 @pytest.mark.parametrize("portee", [-1, float("inf"), True, "130", None])

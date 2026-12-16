@@ -59,11 +59,9 @@ Une abstraction de type `PartieClient` doit éviter que l'interface Pygame conna
 
 ```python
 class PartieClient:
-    def envoyer_action(self, action):
-        ...
+    def envoyer_action(self, action): ...
 
-    def obtenir_etat(self):
-        ...
+    def obtenir_etat(self): ...
 ```
 
 Les implémentations locales et réseau doivent exposer un contrat cohérent. Le client ne doit pas appeler directement les méthodes internes du moteur lorsqu'il joue en réseau.
@@ -125,6 +123,7 @@ class JoueurPartie:
     camp: Camp
     token_reconnexion: str
     connecte: bool = True
+
 
 @dataclass
 class SessionPartie:

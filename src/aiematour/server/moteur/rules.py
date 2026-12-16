@@ -14,8 +14,8 @@ from typing import Literal, Protocol
 from aiematour.commun.actions import ResultatAction
 from aiematour.commun.camp import Camp
 from aiematour.commun.characters import PAR_NOM, Personnage
-from aiematour.commun.timing import DT
 from aiematour.commun.terrain import en_zone_de_pose, positions_tours
+from aiematour.commun.timing import DT
 from aiematour.server.ai import IntelligenceArtificielle
 from aiematour.server.moteur.parameters import ParametresCamp, ParametresIA
 
@@ -502,9 +502,7 @@ class Partie:
 
             soldat.recharge = self.regles.recharge_attaque
 
-            self._creer_tir(
-                (soldat.x, soldat.y), (cible.x, cible.y), 0.15, soldat.camp
-            )
+            self._creer_tir((soldat.x, soldat.y), (cible.x, cible.y), 0.15, soldat.camp)
 
     def _tirer(self, tour: Tour, dt: float) -> None:
         tour.recharge -= dt

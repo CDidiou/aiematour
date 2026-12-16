@@ -216,7 +216,7 @@ def dessiner_portee(
     ecran: pygame.Surface,
     x: float,
     y: float,
-    rayon: int,
+    rayon: float,
     couleur: tuple[int, int, int],
     theme: Theme | None = None,
 ) -> None:

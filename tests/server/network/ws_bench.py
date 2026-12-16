@@ -43,7 +43,9 @@ def msg(type_, payload=None, **enveloppe):
 
 
 async def recevoir(ws: ClientConnection, delai: float = 2.0) -> dict[str, Any]:
-    message: dict[str, Any] = json.loads(await asyncio.wait_for(ws.recv(), timeout=delai))
+    message: dict[str, Any] = json.loads(
+        await asyncio.wait_for(ws.recv(), timeout=delai)
+    )
     return message
 
 
@@ -93,7 +95,9 @@ POSE_A = (100, 450)  # le camp A joue en bas du terrain, le camp B en haut
 POSE_B = (100, 150)
 
 
-async def lire_jusqu(ws: ClientConnection, type_message: str, delai: float = 2.0) -> list[dict[str, Any]]:
+async def lire_jusqu(
+    ws: ClientConnection, type_message: str, delai: float = 2.0
+) -> list[dict[str, Any]]:
     """Lit les messages jusqu'au premier de ce type (inclus) et les renvoie tous."""
     lus: list[dict[str, Any]] = []
     while not lus or lus[-1]["type"] != type_message:
@@ -101,17 +105,30 @@ async def lire_jusqu(ws: ClientConnection, type_message: str, delai: float = 2.0
     return lus
 
 
-def action(partie_id: str, action_id: str, personnage: str = "Ninja", pos: tuple[float, float] = POSE_A) -> str:
+def action(
+    partie_id: str,
+    action_id: str,
+    personnage: str = "Ninja",
+    pos: tuple[float, float] = POSE_A,
+) -> str:
     """Message client ``action`` : poser ``personnage`` en ``pos``."""
     x, y = pos
     return msg(
         "action",
-        {"action_id": action_id, "action_type": "poser_personnage", "personnage": personnage, "x": x, "y": y},
+        {
+            "action_id": action_id,
+            "action_type": "poser_personnage",
+            "personnage": personnage,
+            "x": x,
+            "y": y,
+        },
         partie_id=partie_id,
     )
 
 
-async def resultat_de_pose(banc: "Banc", ws: ClientConnection, duel: "Duel") -> dict[str, Any]:
+async def resultat_de_pose(
+    banc: "Banc", ws: ClientConnection, duel: "Duel"
+) -> dict[str, Any]:
     """Attend que l'action envoyée soit en file, fait un tick, renvoie son ``action_result``.
 
     L'``action_result`` d'une pose part après son exécution au tick (decisions.md §7).
@@ -148,19 +165,22 @@ class Banc:
         """Raccourci : un nouveau joueur identifié."""
         ws, _, connecte = await self.ouvrir(pseudo)
         profil = connecte["payload"]["profil"]
-        return Client(ws, profil["joueur_id"], connecte["payload"]["jeton_reprise"], pseudo)
+        return Client(
+            ws, profil["joueur_id"], connecte["payload"]["jeton_reprise"], pseudo
+        )
 
     async def couper(self, ws, joueur_id):
         """Ferme la socket et attend que le serveur ait enregistré la déconnexion."""
         await ws.close()
         await attendre(lambda: self.serveur.joueurs[joueur_id].connexion is None)
 
-
     async def avancer(self, pas: int = 1) -> None:
         """Fait avancer la simulation de ``pas`` pas, sans thread ni attente réelle."""
         for _ in range(pas):
             self.serveur.boucle.tick_une_fois()
-            await asyncio.sleep(0)  # laisse la boucle réseau traiter la notification du pas
+            await asyncio.sleep(
+                0
+            )  # laisse la boucle réseau traiter la notification du pas
 
     async def lancer_duel(self, energie: float = 100) -> "Duel":
         """Alice crée un duel, Bob le rejoint, les deux se déclarent prêts.
@@ -194,7 +214,9 @@ class Duel:
     bob: Client
     salon_id: str
     partie_id: str
-    avant_alice: list[dict[str, Any]]  # tout ce qu'Alice a reçu jusqu'au premier snapshot
+    avant_alice: list[
+        dict[str, Any]
+    ]  # tout ce qu'Alice a reçu jusqu'au premier snapshot
     avant_bob: list[dict[str, Any]]
 
     @property

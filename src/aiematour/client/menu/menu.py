@@ -252,7 +252,9 @@ def main() -> None:
     fenetre_menu = tk.Tk()
     gestionnaire = None
     try:
-        gestionnaire = _creer_gestionnaire(fenetre_menu, config, preferences.display.theme)
+        gestionnaire = _creer_gestionnaire(
+            fenetre_menu, config, preferences.display.theme
+        )
         couleurs = _palette_menu(gestionnaire)
         polices = _appliquer_styles(fenetre_menu, gestionnaire, couleurs)
         fenetre_menu.title("La Bataille des Tours")

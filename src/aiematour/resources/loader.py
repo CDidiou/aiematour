@@ -21,16 +21,16 @@ from aiematour.resources.adaptateurs.protocol import (
     AdaptateurGraphique,
     SonRessource,
 )
-from aiematour.resources.theme_loader import (
-    charger_theme,
-    verifier_chemin_ressource,
-)
 from aiematour.resources.exceptions import (
     RessourceChargementError,
     RessourceInconnueError,
     RessourceObligatoireError,
 )
 from aiematour.resources.theme import PERSONNAGES_OBLIGATOIRES, Theme
+from aiematour.resources.theme_loader import (
+    charger_theme,
+    verifier_chemin_ressource,
+)
 
 log = logging.getLogger(__name__)
 

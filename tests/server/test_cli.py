@@ -38,7 +38,9 @@ def test_main_demarre_le_service_et_se_termine_si_le_service_s_arrete(monkeypatc
     assert appels == [Path("test.yaml")]
 
 
-def test_main_retourne_un_code_non_nul_si_la_configuration_est_invalide(monkeypatch, caplog):
+def test_main_retourne_un_code_non_nul_si_la_configuration_est_invalide(
+    monkeypatch, caplog
+):
     async def servir_simule(_config_path):
         raise ValueError("configuration invalide")
 
@@ -91,7 +93,9 @@ def test_main_transmet_les_surcharges_au_service(monkeypatch):
 
 def test_les_surcharges_remplacent_la_configuration(tmp_path):
     fichier = tmp_path / "s.yaml"
-    fichier.write_text("network:\n  address: 0.0.0.0\n  port: 8765\nidentity:\n  name: Salle\n")
+    fichier.write_text(
+        "network:\n  address: 0.0.0.0\n  port: 8765\nidentity:\n  name: Salle\n"
+    )
 
     config = cli._config_effective(fichier, "127.0.0.1", 9000)
 
@@ -114,7 +118,9 @@ def test_un_port_invalide_est_une_erreur_de_configuration(tmp_path):
         cli._config_effective(fichier, None, 70000)
 
 
-def test_le_fichier_par_defaut_absent_donne_les_valeurs_par_defaut(monkeypatch, tmp_path):
+def test_le_fichier_par_defaut_absent_donne_les_valeurs_par_defaut(
+    monkeypatch, tmp_path
+):
     monkeypatch.chdir(tmp_path)
 
     assert cli._config_effective(cli.CONFIG_PAR_DEFAUT, None, 9000).network.port == 9000

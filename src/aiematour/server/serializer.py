@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 from aiematour.commun.camp import Camp
 from aiematour.commun.characters import PERSONNAGES
-from aiematour.commun.json_types import JSONObject
+from aiematour.commun.json_types import JSONObject, JSONValue
 from aiematour.commun.messages import (
     VERSION_PROTOCOLE,
     EtatPublic,
@@ -42,7 +42,7 @@ def parametres_partie_vers_dict(partie: Partie, camp: Camp) -> JSONObject:
     ``debut_partie`` (et servent au client local), pas dans chaque snapshot. Les
     coûts sont ceux réellement débités au camp, sans arrondi.
     """
-    catalogue: list[JSONObject] = [
+    catalogue: list[JSONValue] = [
         {
             "nom": p.nom,
             "cout": _nombre_json(partie.cout_personnage(camp, p)),

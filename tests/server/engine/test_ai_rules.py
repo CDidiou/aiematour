@@ -4,8 +4,8 @@ import pytest
 
 from aiematour.commun.camp import Camp
 from aiematour.commun.characters import PAR_NOM
-from aiematour.commun.timing import DT
 from aiematour.commun.terrain import en_zone_de_pose
+from aiematour.commun.timing import DT
 from aiematour.server.ai import ActionPose
 from aiematour.server.moteur.rules import NIVEAUX, Partie, Regles, Soldat
 

@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from aiematour.resources.loader import ChargeurRessources
 from aiematour.resources.exceptions import (
     RessourceChargementError,
     RessourceInconnueError,
     RessourceObligatoireError,
 )
+from aiematour.resources.loader import ChargeurRessources
 from aiematour.resources.theme import Theme
 
 

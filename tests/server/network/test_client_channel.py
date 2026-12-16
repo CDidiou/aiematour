@@ -119,7 +119,9 @@ async def test_un_envoi_en_fond_ne_fait_pas_attendre_l_appelant():
     assert len(ws.recus) == 1
 
 
-async def test_un_destinataire_parti_n_empeche_pas_les_envois_suivants_et_ne_fait_pas_de_bruit(caplog):
+async def test_un_destinataire_parti_n_empeche_pas_les_envois_suivants_et_ne_fait_pas_de_bruit(
+    caplog,
+):
     class SocketMorte(FausseSocket):
         def __init__(self) -> None:
             super().__init__(total=0)
@@ -166,7 +168,9 @@ async def test_fermer_libere_ceux_qui_attendent_un_envoi():
 
     for tache in (en_cours, en_attente):
         resultat = await asyncio.gather(tache, return_exceptions=True)
-        assert isinstance(resultat[0], asyncio.CancelledError)  # personne ne reste bloqué
+        assert isinstance(
+            resultat[0], asyncio.CancelledError
+        )  # personne ne reste bloqué
     assert ws.recus == []
 
 
@@ -179,9 +183,24 @@ async def test_un_snapshot_qui_ne_peut_etre_construit_ne_consomme_pas_de_seq():
 
     with pytest.raises(LookupError):
         await canal.envoyer_snapshot(construire_en_echec)
-    etat = {"etat": "en_cours", "mon_camp": "A", "energie": 1, "energie_max": 10, "tours": [], "soldats": [], "tirs": []}
+    etat = {
+        "etat": "en_cours",
+        "mon_camp": "A",
+        "energie": 1,
+        "energie_max": 10,
+        "tours": [],
+        "soldats": [],
+        "tirs": [],
+    }
     tick = await canal.envoyer_snapshot(
-        lambda seq: {"version_protocole": "1.0", "type": "snapshot", "partie_id": "p", "tick": 7, "seq": seq, "payload": etat}
+        lambda seq: {
+            "version_protocole": "1.0",
+            "type": "snapshot",
+            "partie_id": "p",
+            "tick": 7,
+            "seq": seq,
+            "payload": etat,
+        }
     )
 
     assert tick == 7

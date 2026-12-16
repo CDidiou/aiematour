@@ -1,4 +1,5 @@
 """Point d'entrée du serveur : ``aiematour-serveur`` ou ``python -m aiematour.server``."""
+
 from __future__ import annotations
 
 import argparse
@@ -21,12 +22,18 @@ CODE_SORTIE_CONFIGURATION = 2
 
 def lire_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="aiematour-serveur")
-    parser.add_argument("--config", type=Path, default=CONFIG_PAR_DEFAUT,
-                        help="fichier de configuration du serveur (YAML)")
-    parser.add_argument("--host", default=None,
-                        help="adresse d'écoute (remplace network.address)")
-    parser.add_argument("--port", type=int, default=None,
-                        help="port d'écoute (remplace network.port)")
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=CONFIG_PAR_DEFAUT,
+        help="fichier de configuration du serveur (YAML)",
+    )
+    parser.add_argument(
+        "--host", default=None, help="adresse d'écoute (remplace network.address)"
+    )
+    parser.add_argument(
+        "--port", type=int, default=None, help="port d'écoute (remplace network.port)"
+    )
     return parser.parse_args(argv)
 
 
@@ -51,8 +58,12 @@ def _config_effective(
         surcharges["port"] = port
     if not surcharges:
         return config
-    reseau = ConfigurationReseau.model_validate({**config.network.model_dump(), **surcharges})
-    return ConfigServeur.model_validate({**config.model_dump(), "network": reseau.model_dump()})
+    reseau = ConfigurationReseau.model_validate(
+        {**config.network.model_dump(), **surcharges}
+    )
+    return ConfigServeur.model_validate(
+        {**config.model_dump(), "network": reseau.model_dump()}
+    )
 
 
 async def servir(

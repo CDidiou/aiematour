@@ -113,3 +113,73 @@ Conception : `resources/architecture.md`. Ce tableau remplace l'ancien suivi des
 **Serveur local (2026-12-16) :** `client/serveur_local.py` (`ServeurLocal`) et options `--host`/`--port` du serveur ; tests `tests/client/test_serveur_local.py` et `tests/server/test_cli.py`. L'écran « Héberger » n'existe pas encore.
 
 **Vue d'affichage (2026-12-16) :** `client/vue.py` (`VueJeu`) alimente le rendu ; coûts et `portee_tour` sont dans `debut_partie`. Tests : `tests/client/test_vue.py`, `tests/client/test_display.py`, contrat dans `tests/commun/test_messages.py`.
+
+
+## 6. Point de contrôle — étape 0 (2026-12-16)
+
+### 6.1. Configuration utilisateur
+
+`UserConfig` est chargée et sauvegardée par `config/app_config.py`.
+
+- Sans chemin explicite, le chargement cherche d'abord
+  `config_user.yaml` dans `get_user_config_dir()` (répertoire fourni par
+  `platformdirs`), puis utilise `config/config_user.yaml` livré avec
+  l'application comme repli historique.
+- Le chargement ne crée ni répertoire ni fichier.
+- La sauvegarde sans chemin explicite écrit dans le répertoire
+  `platformdirs`, crée le répertoire si nécessaire et utilise un fichier
+  temporaire suivi d'un remplacement.
+- Lors de la première sauvegarde, si aucun fichier utilisateur n'existe,
+  les valeurs du fichier historique livré sont reprises avant application
+  des modifications demandées. Le fichier livré n'est pas la destination
+  de la sauvegarde.
+
+Les tests de priorité, de repli, d'absence d'effet de bord au chargement,
+de migration, de destination, d'atomicité et de relecture constituent la
+couverture cible de persistance. Ne marquer cette couverture comme
+« testée » qu'après ajout et exécution effective des tests correspondants
+dans `tests/config/test_user_config.py`.
+
+### 6.2. Identifiants des tirs
+
+Le contrat à vérifier avant la clôture de l'étape 0 est le suivant :
+
+- l'identifiant d'un tir reste inchangé pendant toute sa présence dans les
+  snapshots ;
+- deux tirs distincts d'une même partie ont des identifiants distincts ;
+- un identifiant n'est pas réutilisé après la disparition du tir ;
+- le compteur est propre à chaque instance de partie : l'unicité est
+  définie dans le périmètre d'une partie, pas globalement entre parties ;
+- le sérialiseur et `TirVue` transmettent l'identifiant attribué par le
+  moteur, sans en générer un nouveau.
+
+Les tests correspondants doivent être distingués des tests déjà présents
+de projection vers `TirVue` et des tests de sérialisation des snapshots.
+
+### 6.3. Serveur local et qualité statique
+
+Le test d'intégration
+`tests/client/test_serveur_local.py::test_vrai_serveur_demarre_repond_puis_s_arrete`
+a été ajusté pour tolérer le délai de fermeture observable du port après
+la sortie du contexte `ServeurLocal` : l'attente est bornée, utilise
+`time.monotonic()` et interroge périodiquement `port_joignable()`, avant
+de conserver une assertion finale stricte sur la fermeture du port.
+
+Ce test doit être considéré comme validé uniquement après son exécution
+effective. Les résultats globaux de pytest et de mypy doivent être
+actualisés à partir d'une exécution complète ; les résultats partiels
+obtenus pendant le diagnostic ne constituent pas un bilan final.
+
+### 6.4. Critère de clôture
+
+La clôture de l'étape 0 reste conditionnée à la vérification des critères
+de sortie de `development/roadmap.md`, notamment l'interpolation pure,
+les contrats des identifiants de tirs, la persistance de `UserConfig`,
+les tests d'architecture, le cycle de vie du serveur local et une
+exécution finale de la suite de tests et de mypy.
+
+Les dépendances directes restantes du client envers les composants
+serveur qui sont explicitement affectées à l'étape 1 ne doivent pas être
+traitées comme un refactoring à terminer en avance. Les exceptions
+d'architecture doivent toutefois correspondre exactement aux imports
+réellement présents et documentés.

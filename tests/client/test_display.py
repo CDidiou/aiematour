@@ -46,10 +46,23 @@ def test_le_rendu_dessine_une_vue_sans_toucher_au_moteur(surface, polices):
     surface.fill((0, 0, 0))
 
     # Aucune image : tous les chemins de repli du rendu sont exercés.
-    dessiner(surface, polices, vue, 0, {}, ResultatAction(False, "energie_insuffisante", "Pas assez d'énergie"))
+    dessiner(
+        surface,
+        polices,
+        vue,
+        0,
+        {},
+        ResultatAction(False, "energie_insuffisante", "Pas assez d'énergie"),
+    )
 
-    couleurs = {surface.get_at((x, y))[:3] for x in range(0, LARGEUR_TERRAIN, 40) for y in range(0, HAUTEUR_TERRAIN, 40)}
-    assert len(couleurs) > 3  # terrain, rivière, tours, soldats : l'écran n'est pas vide
+    couleurs = {
+        surface.get_at((x, y))[:3]
+        for x in range(0, LARGEUR_TERRAIN, 40)
+        for y in range(0, HAUTEUR_TERRAIN, 40)
+    }
+    assert (
+        len(couleurs) > 3
+    )  # terrain, rivière, tours, soldats : l'écran n'est pas vide
 
 
 def test_le_rendu_affiche_les_trois_issues(surface, polices):
@@ -83,7 +96,9 @@ def test_la_vue_locale_suit_un_redemarrage_de_la_partie():
 
     gm.recommencer(session.partie_id, session.owner_token)
 
-    assert locale.vue().soldats == ()  # nouvelle partie, même tick 0 : le cache ne doit pas servir
+    assert (
+        locale.vue().soldats == ()
+    )  # nouvelle partie, même tick 0 : le cache ne doit pas servir
 
 
 def test_la_vue_locale_donne_les_couts_et_la_portee_de_la_partie():

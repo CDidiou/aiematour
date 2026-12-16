@@ -1,6 +1,6 @@
 # Protocole : modèles, codec et état de l'implémentation
 
--   **Statut :** Référence (code) ; intégration réseau non réalisée
+-   **Statut :** Référence (code) ; transport WebSocket serveur implémenté, client multijoueur non intégré
 -   **Domaine :** Protocole
 -   **Version du protocole :** V1.0
 -   **Rôle :** description technique du code qui applique le protocole
@@ -35,7 +35,7 @@ est raccordé à un serveur WebSocket.
 | Sérialisation | `server.serializer` | État public et enveloppes `snapshot` |
 | Parties | `server.game_manager` | Sessions de partie, actions, snapshots, cycle de vie |
 | Simulation | `server.moteur` | Règles et état officiel |
-| Transport réseau | non présent | Acceptation WebSocket, orchestration |
+| Transport réseau | `server.websocket_server` | Serveur WebSocket asyncio, handshake, identification, salons, échanges de partie, reconnexion et diffusion des messages |
 
 Le moteur ne dépend pas de WebSocket : les adaptateurs convertissent les
 messages en commandes internes et les états en structures publiques.

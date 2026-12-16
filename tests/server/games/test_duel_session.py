@@ -124,7 +124,9 @@ def test_chaque_joueur_pose_pour_son_camp(gm, duel, poser_et_appliquer):
     assert sorted(s.camp.value for s in duel.partie.soldats) == ["A", "B"]
 
 
-def test_un_joueur_ne_peut_pas_poser_dans_la_zone_de_l_autre(gm, duel, poser_et_appliquer):
+def test_un_joueur_ne_peut_pas_poser_dans_la_zone_de_l_autre(
+    gm, duel, poser_et_appliquer
+):
     # Le jeton de B vise la zone de A : refusé, aucun soldat posé.
     resultat = poser_et_appliquer(gm, duel, "Ninja", *POSE_A, token=jeton(duel, Camp.B))
 
@@ -199,7 +201,9 @@ def test_aucun_jeton_dans_les_snapshots(gm, duel):
 # ----------------------------------------------------------------------
 
 
-def test_meme_action_id_chez_deux_joueurs_ne_collisionne_pas(gm, duel, poser_et_appliquer):
+def test_meme_action_id_chez_deux_joueurs_ne_collisionne_pas(
+    gm, duel, poser_et_appliquer
+):
     ra = poser_et_appliquer(
         gm, duel, "Ninja", *POSE_A, token=jeton(duel, Camp.A), client_action_id="x"
     )
@@ -211,7 +215,9 @@ def test_meme_action_id_chez_deux_joueurs_ne_collisionne_pas(gm, duel, poser_et_
     assert len(duel.partie.soldats) == 2
 
 
-def test_action_repetee_par_le_meme_joueur_n_est_pas_reexecutee(gm, duel, poser_et_appliquer):
+def test_action_repetee_par_le_meme_joueur_n_est_pas_reexecutee(
+    gm, duel, poser_et_appliquer
+):
     r1 = poser_et_appliquer(
         gm, duel, "Ninja", *POSE_B, token=jeton(duel, Camp.B), client_action_id="x"
     )
@@ -272,7 +278,9 @@ def test_la_deconnexion_d_un_joueur_suspend_toute_la_partie(gm, duel):
 
 
 def test_aucune_pose_n_est_traitee_pendant_la_suspension(gm, duel):
-    gm.programmer_poser(duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A)  # avant la coupure
+    gm.programmer_poser(
+        duel.partie_id, jeton(duel, Camp.A), "Ninja", *POSE_A
+    )  # avant la coupure
     deconnecter(gm, duel, Camp.B)
 
     accuse = gm.programmer_poser(
@@ -285,7 +293,9 @@ def test_aucune_pose_n_est_traitee_pendant_la_suspension(gm, duel):
     assert accuse.resultat.code == "partie_suspendue"
     assert not accuse.en_attente  # refusée à la soumission, pas mise en file
     assert duel.partie.soldats == []
-    assert len(duel.file_actions) == 1  # celle d'avant la coupure : en file, non traitée
+    assert (
+        len(duel.file_actions) == 1
+    )  # celle d'avant la coupure : en file, non traitée
 
 
 def test_un_refus_de_suspension_n_est_pas_memorise(gm, duel, poser_et_appliquer):

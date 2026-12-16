@@ -203,7 +203,9 @@ async def test_apres_une_reprise_les_notifications_vont_a_la_nouvelle_connexion(
 
 async def test_une_connexion_remplacee_ne_recoit_plus_rien(banc):
     alice, bob, _ = await salon_a_deux(banc)
-    nouvelle, _, _ = await banc.ouvrir("Alice", alice.jeton)  # ancienne fermée par le serveur
+    nouvelle, _, _ = await banc.ouvrir(
+        "Alice", alice.jeton
+    )  # ancienne fermée par le serveur
     await asyncio.wait_for(alice.ws.wait_closed(), timeout=2)
 
     await bob.ws.send(msg("pret"))

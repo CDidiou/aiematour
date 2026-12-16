@@ -12,12 +12,12 @@ from typing import cast
 
 import pygame
 
-from aiematour.client.display import dessiner
 from aiematour.client.controls import dernier_resultat_de_pose, traiter_evenements
+from aiematour.client.display import dessiner
 from aiematour.client.resolution import Resolution
 from aiematour.client.vue import VueJeu, parametres_depuis_dict, vue_depuis_snapshot
-from aiematour.commun.timing import AccumulateurDePas
 from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.commun.timing import AccumulateurDePas
 from aiematour.config import app_config, logging_setup
 from aiematour.config.config_models import UserConfig, WindowSettings
 from aiematour.resources.adaptateurs.audio_pygame import AdaptateurAudioPygame
@@ -114,7 +114,7 @@ def executer_boucle(
     regles: Regles,
     gestionnaire: GestionnaireParties,
     ressources: GestionnaireRessources,
-)-> None:
+) -> None:
     """Exécute la boucle interactive jusqu'à la fermeture de la fenêtre."""
     affichage_resolution = Resolution(LARGEUR_TERRAIN, HAUTEUR_FENETRE_BASE)
     choisi = 0
@@ -141,7 +141,9 @@ def executer_boucle(
     log.info("Début de la partie")
 
     en_cours = True
-    issue_precedente = None     # et non pas: issue_precedente = partie.issue_pour(session.camp)
+    issue_precedente = (
+        None  # et non pas: issue_precedente = partie.issue_pour(session.camp)
+    )
     while en_cours:
         pas_a_faire = accumulateur.pas_dus(horloge.tick(60) / 1000)
         en_cours, partie, choisi, nouveau_resultat, afficher_portee = (

@@ -243,18 +243,24 @@ def test_les_parametres_de_partie_portent_les_couts_reels_du_camp_sans_arrondi()
     from aiematour.server.moteur.rules import Partie, Regles
     from aiematour.server.serializer import parametres_partie_vers_dict
 
-    regles = replace(Regles(), camp_a=ParametresCamp(cout_personnages=0.8), portee_tour=140)
+    regles = replace(
+        Regles(), camp_a=ParametresCamp(cout_personnages=0.8), portee_tour=140
+    )
     partie = Partie(regles=regles)
 
     parametres = parametres_partie_vers_dict(partie, Camp.A)
 
     assert parametres["portee_tour"] == 140
     entrees = [EntreeCatalogue.model_validate(e) for e in parametres["catalogue"]]
-    assert [e.cout for e in entrees] == [partie.cout_personnage(Camp.A, p) for p in PERSONNAGES]
+    assert [e.cout for e in entrees] == [
+        partie.cout_personnage(Camp.A, p) for p in PERSONNAGES
+    ]
     assert any(e.cout != round(e.cout) for e in entrees)  # un coût fractionnaire survit
     # L'autre camp a ses propres coûts.
     autre = parametres_partie_vers_dict(partie, Camp.B)["catalogue"]
-    assert [e["cout"] for e in autre] == [partie.cout_personnage(Camp.B, p) for p in PERSONNAGES]
+    assert [e["cout"] for e in autre] == [
+        partie.cout_personnage(Camp.B, p) for p in PERSONNAGES
+    ]
 
 
 def test_snapshot_serialize_identifiant_des_tirs(partie):
@@ -273,3 +279,35 @@ def test_snapshot_serialize_identifiant_des_tirs(partie):
         "duree": 0.15,
         "camp": "A",
     }
+
+
+def test_identifiant_tir_stable_dans_snapshots_successifs(partie, monkeypatch):
+    tir = partie._creer_tir((10, 20), (100, 200), 0.15, Camp.A)
+
+    monkeypatch.setattr(partie, "_agir", lambda soldat, dt: None)
+    monkeypatch.setattr(partie, "_tirer", lambda tour, dt: None)
+
+    snapshot_a = snapshot_vers_dict(
+        partie,
+        tick=10,
+        seq=1,
+        partie_id=PARTIE_ID_TEST,
+    )
+
+    partie.avancer()
+
+    snapshot_b = snapshot_vers_dict(
+        partie,
+        tick=11,
+        seq=2,
+        partie_id=PARTIE_ID_TEST,
+    )
+
+    tirs_a = snapshot_a["payload"]["tirs"]
+    tirs_b = snapshot_b["payload"]["tirs"]
+
+    assert len(tirs_a) == 1
+    assert len(tirs_b) == 1
+
+    assert tirs_a[0]["id"] == tir.id
+    assert tirs_b[0]["id"] == tir.id

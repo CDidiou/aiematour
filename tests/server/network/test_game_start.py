@@ -48,7 +48,9 @@ async def test_un_duel_demarre_quand_les_deux_joueurs_sont_prets(banc):
     assert banc.serveur.parties.nombre_parties() == 1
 
 
-async def test_le_salon_n_est_pas_annonce_en_cours_tant_qu_un_joueur_n_est_pas_pret(banc):
+async def test_le_salon_n_est_pas_annonce_en_cours_tant_qu_un_joueur_n_est_pas_pret(
+    banc,
+):
     alice = await banc.joueur("Alice")
     bob = await banc.joueur("Bob")
     await alice.ws.send(msg("creer_salon", {"mode": "duel"}))
@@ -72,8 +74,16 @@ async def test_les_camps_suivent_le_salon_et_la_partie_est_la_meme_pour_les_deux
 
     assert debut_a["payload"]["camp"] == "A" and debut_b["payload"]["camp"] == "B"
     assert debut_a["partie_id"] == debut_b["partie_id"] == duel.partie_id
-    assert debut_a["payload"]["salon_id"] == debut_b["payload"]["salon_id"] == duel.salon_id
-    assert debut_a["payload"]["graine"] == debut_b["payload"]["graine"] == duel.partie().seed
+    assert (
+        debut_a["payload"]["salon_id"]
+        == debut_b["payload"]["salon_id"]
+        == duel.salon_id
+    )
+    assert (
+        debut_a["payload"]["graine"]
+        == debut_b["payload"]["graine"]
+        == duel.partie().seed
+    )
     assert debut_a["payload"]["difficulte"] == "duel"
 
 
@@ -82,7 +92,14 @@ async def test_debut_partie_porte_le_catalogue_des_six_personnages(banc):
 
     catalogue = duel.avant_alice[-2]["payload"]["catalogue"]
 
-    assert [e["nom"] for e in catalogue] == ["Golem", "Ninja", "Archer", "Dragon", "Pirate", "Mage"]
+    assert [e["nom"] for e in catalogue] == [
+        "Golem",
+        "Ninja",
+        "Archer",
+        "Dragon",
+        "Pirate",
+        "Mage",
+    ]
     ninja = next(e for e in catalogue if e["nom"] == "Ninja")
     assert ninja == {
         "nom": "Ninja", "cout": 3, "pv": 160, "attaque": 40, "vitesse": 90,
@@ -133,7 +150,9 @@ async def test_aucun_jeton_secret_ne_circule(banc):
         assert secret not in brut
 
 
-async def test_pendant_la_partie_le_salon_ne_se_quitte_pas_et_on_n_en_cree_pas_un_autre(banc):
+async def test_pendant_la_partie_le_salon_ne_se_quitte_pas_et_on_n_en_cree_pas_un_autre(
+    banc,
+):
     duel = await banc.lancer_duel()
 
     await duel.alice.ws.send(msg("quitter_salon"))

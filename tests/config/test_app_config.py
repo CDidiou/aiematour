@@ -33,10 +33,16 @@ def test_configuration_application_chargee():
 
 def test_configuration_refuse_ancienne_cle_resource():
     with pytest.raises(ValidationError):
-        AppConfig.model_validate({
-            "app": {"name": "aiematour", "version": "1.0.0", "root_dir": Path.cwd()},
-            "resource": {"subdir": "resources"},
-        })
+        AppConfig.model_validate(
+            {
+                "app": {
+                    "name": "aiematour",
+                    "version": "1.0.0",
+                    "root_dir": Path.cwd(),
+                },
+                "resource": {"subdir": "resources"},
+            }
+        )
 
 
 def test_chargement_application_ne_cree_pas_de_fichier(dossier_config):

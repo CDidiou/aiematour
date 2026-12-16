@@ -120,7 +120,9 @@ def test_le_serveur_ne_depend_pas_du_client() -> None:
 
 def test_les_paquets_neutres_ne_dependent_ni_du_serveur_ni_du_client() -> None:
     violations = {
-        (paquet, *v) for paquet in PAQUETS_NEUTRES for v in _violations(paquet, ("server", "client"))
+        (paquet, *v)
+        for paquet in PAQUETS_NEUTRES
+        for v in _violations(paquet, ("server", "client"))
     }
 
     assert violations == set()

@@ -188,7 +188,9 @@ async def test_la_deconnexion_annule_le_pret_de_ce_joueur_seulement(banc):
     await banc.couper(wb, bob)  # Bob part : le prêt d'Alice n'est pas touché
 
     assert [p.pret for p in participants] == [True, False]
-    await banc.couper(wa, banc.serveur.salons.obtenir(salon_id).participants[0].joueur_id)
+    await banc.couper(
+        wa, banc.serveur.salons.obtenir(salon_id).participants[0].joueur_id
+    )
 
     assert [p.pret for p in participants] == [False, False]
 
@@ -241,7 +243,10 @@ async def test_reprise_refusee_apres_expiration_meme_sans_passage_de_la_boucle(b
 async def test_expiration_du_proprietaire_transfere_le_salon_a_l_autre_joueur(banc):
     wa, _, ca = await banc.ouvrir("Alice")
     wb, _, cb = await banc.ouvrir("Bob")
-    alice, bob = ca["payload"]["profil"]["joueur_id"], cb["payload"]["profil"]["joueur_id"]
+    alice, bob = (
+        ca["payload"]["profil"]["joueur_id"],
+        cb["payload"]["profil"]["joueur_id"],
+    )
     salon_id = await creer_salon_duel(wa)
     await wb.send(msg("rejoindre_salon", {"salon_id": salon_id}))
     await recevoir(wb)

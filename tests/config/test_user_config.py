@@ -26,11 +26,14 @@ def test_valeurs_par_defaut_neutres():
     assert config.game.cheat is False
 
 
-@pytest.mark.parametrize("donnees", [
-    {"logging": {"level": "DEBUG"}},
-    {"app": {"name": "aiematour"}},
-    {"cle_inconnue": True},
-])
+@pytest.mark.parametrize(
+    "donnees",
+    [
+        {"logging": {"level": "DEBUG"}},
+        {"app": {"name": "aiematour"}},
+        {"cle_inconnue": True},
+    ],
+)
 def test_configuration_utilisateur_refuse_cles_non_autorisees(donnees):
     with pytest.raises(ValidationError):
         UserConfig.model_validate(donnees)
@@ -71,3 +74,163 @@ def test_variable_triche_active(monkeypatch, tmp_path, valeur):
 def test_variable_triche_desactive(monkeypatch, tmp_path, valeur):
     monkeypatch.setenv("AIEMATOUR_CHEAT", valeur)
     assert load_user_config(tmp_path).game.cheat is False
+
+
+def test_load_user_config_priorise_le_fichier_platformdirs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Le fichier utilisateur est prioritaire sur le fichier distribué."""
+    user_dir = tmp_path / "user"
+    app_dir = tmp_path / "application"
+    user_dir.mkdir()
+    config_dir = app_dir / "config"
+    config_dir.mkdir(parents=True)
+
+    (user_dir / "config_user.yaml").write_text(
+        "pseudo:\n  name: Alice\n",
+        encoding="utf-8",
+    )
+    (config_dir / "config_user.yaml").write_text(
+        "pseudo:\n  name: Bob\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(app_config, "get_user_config_dir", lambda: user_dir)
+    monkeypatch.setattr(app_config, "get_application_dir", lambda: app_dir)
+
+    config = load_user_config()
+
+    assert config.pseudo.name == "Alice"
+
+
+def test_load_user_config_utilise_le_fichier_livre_en_repli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Le fichier distribué est utilisé en l'absence de fichier utilisateur."""
+    user_dir = tmp_path / "user"
+    app_dir = tmp_path / "application"
+    config_dir = app_dir / "config"
+    config_dir.mkdir(parents=True)
+
+    (config_dir / "config_user.yaml").write_text(
+        "pseudo:\n  name: Historique\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(app_config, "get_user_config_dir", lambda: user_dir)
+    monkeypatch.setattr(app_config, "get_application_dir", lambda: app_dir)
+
+    config = load_user_config()
+
+    assert config.pseudo.name == "Historique"
+    assert not user_dir.exists()
+
+
+def test_load_user_config_ne_cree_pas_le_repertoire_utilisateur(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Un chargement sans fichier ne crée aucun répertoire utilisateur."""
+    user_dir = tmp_path / "user"
+    app_dir = tmp_path / "application"
+
+    monkeypatch.setattr(app_config, "get_user_config_dir", lambda: user_dir)
+    monkeypatch.setattr(app_config, "get_application_dir", lambda: app_dir)
+
+    config = load_user_config()
+
+    assert config == UserConfig()
+    assert not user_dir.exists()
+    assert not app_dir.exists()
+
+
+def test_save_user_config_migre_le_fichier_livre(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """La première sauvegarde reprend les préférences historiques."""
+    user_dir = tmp_path / "user"
+    app_dir = tmp_path / "application"
+    config_dir = app_dir / "config"
+    config_dir.mkdir(parents=True)
+
+    fichier_livre = config_dir / "config_user.yaml"
+    contenu_initial = (
+        "pseudo:\n"
+        "  name: Alice\n"
+        "display:\n"
+        "  theme: classic\n"
+        "game:\n"
+        "  difficulty: expert\n"
+    )
+    fichier_livre.write_text(contenu_initial, encoding="utf-8")
+
+    monkeypatch.setattr(app_config, "get_user_config_dir", lambda: user_dir)
+    monkeypatch.setattr(app_config, "get_application_dir", lambda: app_dir)
+
+    config = save_user_config(theme="dark")
+
+    fichier_utilisateur = user_dir / "config_user.yaml"
+
+    assert fichier_utilisateur.is_file()
+    assert config.pseudo.name == "Alice"
+    assert config.game.difficulty == "expert"
+    assert config.display.theme == "dark"
+    assert fichier_livre.read_text(encoding="utf-8") == contenu_initial
+
+
+def test_save_user_config_ecrit_uniquement_dans_platformdirs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """La sauvegarde utilise platformdirs, jamais le répertoire applicatif."""
+    user_dir = tmp_path / "user"
+    app_dir = tmp_path / "application"
+
+    monkeypatch.setattr(app_config, "get_user_config_dir", lambda: user_dir)
+    monkeypatch.setattr(app_config, "get_application_dir", lambda: app_dir)
+
+    save_user_config(theme="dark", difficulty="expert")
+
+    assert (user_dir / "config_user.yaml").is_file()
+    assert not (app_dir / "config_user.yaml").exists()
+    assert not (app_dir / "config" / "config_user.yaml").exists()
+
+
+def test_save_user_config_est_atomique(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Un échec du remplacement préserve le fichier existant."""
+    fichier = tmp_path / "config_user.yaml"
+    contenu_initial = "pseudo:\n  name: Alice\n"
+    fichier.write_text(contenu_initial, encoding="utf-8")
+
+    def echec_remplacement(self: Path, target: Path) -> Path:
+        raise OSError("Échec simulé du remplacement atomique.")
+
+    monkeypatch.setattr(Path, "replace", echec_remplacement)
+
+    with pytest.raises(OSError, match="Échec simulé"):
+        save_user_config(path=fichier, theme="dark")
+
+    assert fichier.read_text(encoding="utf-8") == contenu_initial
+    assert not fichier.with_name("config_user.yaml.tmp").exists()
+
+
+def test_load_user_config_apres_sauvegarde(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Les préférences enregistrées sont correctement relues."""
+    user_dir = tmp_path / "user"
+    app_dir = tmp_path / "application"
+
+    monkeypatch.setattr(app_config, "get_user_config_dir", lambda: user_dir)
+    monkeypatch.setattr(app_config, "get_application_dir", lambda: app_dir)
+
+    sauvegardee = save_user_config(
+        theme="dark",
+        difficulty="expert",
+        server="local",
+    )
+
+    rechargee = load_user_config()
+
+    assert rechargee == sauvegardee
+    assert rechargee.display.theme == "dark"
+    assert rechargee.game.difficulty == "expert"
+    assert rechargee.network.server == "local"

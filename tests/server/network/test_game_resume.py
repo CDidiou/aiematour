@@ -44,18 +44,28 @@ async def test_la_deconnexion_d_un_joueur_suspend_la_simulation_aussitot(banc):
     await rien_a_recevoir(duel.bob.ws)  # donc aucun snapshot
 
 
-async def test_une_action_pendant_la_suspension_est_refusee_puis_acceptable_apres_la_reprise(banc):
+async def test_une_action_pendant_la_suspension_est_refusee_puis_acceptable_apres_la_reprise(
+    banc,
+):
     duel = await banc.lancer_duel()
     await banc.couper(duel.alice.ws, duel.alice.joueur_id)
 
     await duel.bob.ws.send(action(duel.partie_id, "b1", "Golem", (100, 150)))
     refus = await recevoir(duel.bob.ws)
-    assert refus["payload"] == {"action_id": "b1", "status": "rejected", "reason": "partie_suspendue"}
+    assert refus["payload"] == {
+        "action_id": "b1",
+        "status": "rejected",
+        "reason": "partie_suspendue",
+    }
 
     await reprendre(banc, duel.alice)
     await lire_jusqu(duel.alice.ws, "snapshot")
-    await duel.bob.ws.send(action(duel.partie_id, "b1", "Golem", (100, 150)))  # même identifiant
-    resultat = await resultat_de_pose(banc, duel.bob.ws, duel)  # exécutée au tick, après la reprise
+    await duel.bob.ws.send(
+        action(duel.partie_id, "b1", "Golem", (100, 150))
+    )  # même identifiant
+    resultat = await resultat_de_pose(
+        banc, duel.bob.ws, duel
+    )  # exécutée au tick, après la reprise
     assert resultat["payload"]["status"] == "accepted"
 
 
@@ -76,14 +86,18 @@ async def test_la_reprise_envoie_un_snapshot_complet_apres_connecte(banc):
     snap = await recevoir(ws)
 
     assert connecte["type"] == "connecte" and connecte["seq"] == 2
-    assert snap["type"] == "snapshot" and snap["seq"] == 3  # nouveau flux : seq repart à 1
+    assert (
+        snap["type"] == "snapshot" and snap["seq"] == 3
+    )  # nouveau flux : seq repart à 1
     assert snap["partie_id"] == duel.partie_id
     assert snap["tick"] == 1  # l'état figé à la déconnexion
     assert snap["payload"]["mon_camp"] == "A"
     assert [s["nom"] for s in snap["payload"]["soldats"]] == ["Ninja"]
 
 
-async def test_la_simulation_reprend_apres_la_reprise_et_les_deux_joueurs_la_suivent(banc):
+async def test_la_simulation_reprend_apres_la_reprise_et_les_deux_joueurs_la_suivent(
+    banc,
+):
     duel = await banc.lancer_duel()
     await banc.couper(duel.alice.ws, duel.alice.joueur_id)
     ws, _ = await reprendre(banc, duel.alice)
@@ -114,7 +128,9 @@ async def test_la_partie_ne_reprend_que_quand_les_deux_joueurs_sont_la(banc):
     assert (await recevoir(ws_b))["tick"] == 1
 
 
-async def test_reprendre_avec_une_nouvelle_connexion_remplace_l_ancienne_sans_suspendre(banc):
+async def test_reprendre_avec_une_nouvelle_connexion_remplace_l_ancienne_sans_suspendre(
+    banc,
+):
     duel = await banc.lancer_duel()
     ancienne = duel.alice.ws
 
@@ -202,7 +218,9 @@ async def test_le_perdant_par_abandon_n_a_plus_de_session_ensuite(banc):
     assert reponse["type"] == "refus" and reponse["payload"]["code"] == "jeton_invalide"
 
 
-async def test_l_expiration_reseau_ne_purge_pas_un_joueur_dont_la_partie_court_encore(banc):
+async def test_l_expiration_reseau_ne_purge_pas_un_joueur_dont_la_partie_court_encore(
+    banc,
+):
     duel = await banc.lancer_duel()
     await banc.couper(duel.alice.ws, duel.alice.joueur_id)
 
@@ -235,7 +253,9 @@ async def test_celui_qui_etait_deconnecte_apprend_la_fin_quand_il_revient(banc):
 async def test_une_reprise_apres_le_delai_est_refusee_et_la_partie_est_abandonnee(banc):
     duel = await banc.lancer_duel()
     await banc.couper(duel.alice.ws, duel.alice.joueur_id)
-    banc.horloge.t = DELAI_RECONNEXION + 5  # délai passé, sans qu'aucun pas ne l'ait encore constaté
+    banc.horloge.t = (
+        DELAI_RECONNEXION + 5
+    )  # délai passé, sans qu'aucun pas ne l'ait encore constaté
 
     _, _, reponse = await banc.ouvrir("Alice", jeton=duel.alice.jeton)
     await banc.avancer()

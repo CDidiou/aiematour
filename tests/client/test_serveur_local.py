@@ -3,6 +3,7 @@
 import socket
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -78,7 +79,15 @@ def test_l_adresse_donne_l_url_websocket():
 def test_commande_en_mode_normal_lance_le_module_serveur():
     commande = commande_serveur("127.0.0.1", 9000, gele=False)
 
-    assert commande == [sys.executable, "-m", "aiematour.server", "--host", "127.0.0.1", "--port", "9000"]
+    assert commande == [
+        sys.executable,
+        "-m",
+        "aiematour.server",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "9000",
+    ]
 
 
 def test_commande_en_executable_gele_utilise_le_marqueur(tmp_path):
@@ -236,6 +245,12 @@ def test_vrai_serveur_demarre_repond_puis_s_arrete():
         assert adresse is not None
         assert port_joignable(adresse.hote, adresse.port)
         assert serveur.actif
+
+    fin = time.monotonic() + 2.0
+    while port_joignable(adresse.hote, adresse.port):
+        if time.monotonic() >= fin:
+            break
+        time.sleep(0.05)
 
     assert not port_joignable(adresse.hote, adresse.port)
 

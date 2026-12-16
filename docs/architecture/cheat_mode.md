@@ -74,3 +74,36 @@ Conséquences :
 | Tests de `definir_pause` et de `PrivilegeRefuse` | À écrire : `test_game_manager.py` importe `PrivilegeRefuse` sans l'utiliser |
 | Capacités dans `welcome`, `cheat_mode` dans `creer_salon`, bandeau « non classée » | Réseau, étapes 2 et 3 |
 | Politique d'équité en duel | À trancher |
+
+
+## 7. Emplacement de `UserConfig`
+
+Le fichier `config_user.yaml` modifiable par l'utilisateur est stocké
+dans le répertoire retourné par `get_user_config_dir()` de
+`config/app_config.py`, lequel s'appuie sur `platformdirs` :
+
+- Windows : répertoire de configuration local de l'utilisateur ;
+- Linux : répertoire de configuration de l'utilisateur ;
+- macOS : répertoire Application Support de l'utilisateur.
+
+Le chemin exact est déterminé par `platformdirs` et le nom d'application
+`AieMaTour` (avec `appauthor=False`). Il ne faut donc pas présenter
+`config/config_user.yaml` comme l'emplacement normal de persistance.
+
+Comportement du chargement et de la sauvegarde :
+
+1. `load_user_config()` cherche d'abord le fichier dans le répertoire
+   `platformdirs` ; en son absence, il lit le fichier historique livré
+   dans `config/`.
+2. Le chargement est sans effet de bord : il ne crée ni répertoire ni
+   fichier.
+3. `save_user_config()` écrit dans le répertoire `platformdirs` lorsque
+   aucun chemin explicite n'est fourni.
+4. Si le fichier utilisateur n'existe pas encore, la première sauvegarde
+   reprend les valeurs du fichier historique avant d'appliquer les
+   modifications demandées.
+5. La sauvegarde écrit dans un fichier temporaire puis le remplace afin
+   de limiter le risque de laisser une configuration partiellement
+   écrite.
+
+Référence d'implémentation : `src/aiematour/config/app_config.py`.

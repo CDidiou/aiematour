@@ -86,7 +86,10 @@ def test_terminer_ferme_le_salon_et_libere_ses_joueurs(salons):
 
     assert salon.statut == "ferme"
     assert salons.salon_du_joueur("a") is None and salons.salon_du_joueur("b") is None
-    assert [p.pseudo for p in salon.participants] == ["Alice", "Bob"]  # état final conservé
+    assert [p.pseudo for p in salon.participants] == [
+        "Alice",
+        "Bob",
+    ]  # état final conservé
     assert salons.creer("a", "Alice", "solo").statut == "attente"  # Alice peut rejouer
 
 

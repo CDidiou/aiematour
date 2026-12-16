@@ -1,4 +1,5 @@
 """Transport WebSocket asyncio et handshake V1.0."""
+
 from __future__ import annotations
 
 import asyncio
@@ -125,10 +126,18 @@ class CanalClient:
             self._file.popleft()[1].cancel()
 
     async def _ecrire(
-        self, type_message: str, payload: dict[str, Any], partie_id: str | None, tick: int | None
+        self,
+        type_message: str,
+        payload: dict[str, Any],
+        partie_id: str | None,
+        tick: int | None,
     ) -> None:
         message = preparer_enveloppe_serveur(
-            type_message, payload, connexion=self.connexion, partie_id=partie_id, tick=tick
+            type_message,
+            payload,
+            connexion=self.connexion,
+            partie_id=partie_id,
+            tick=tick,
         )
         await self.ws.send(encoder_message(message, direction="serveur"))
 
@@ -156,10 +165,14 @@ class CanalClient:
         Un destinataire parti n'est pas une erreur : il se resynchronisera à
         son retour. Tout autre échec est journalisé.
         """
-        futur = self._poster(lambda: self._ecrire(type_message, payload, partie_id, tick))
+        futur = self._poster(
+            lambda: self._ecrire(type_message, payload, partie_id, tick)
+        )
         futur.add_done_callback(_oublier_echec)
 
-    async def envoyer_snapshot(self, construire: Callable[[int], dict[str, Any]]) -> int:
+    async def envoyer_snapshot(
+        self, construire: Callable[[int], dict[str, Any]]
+    ) -> int:
         """Envoie un snapshot construit *au moment de l'écriture*, et renvoie son tick.
 
         ``construire(seq)`` est appelée quand vient le tour du message : l'état
@@ -178,7 +191,10 @@ class CanalClient:
         return ticks[0]
 
     async def refuser(self, demande: str, code: str, message: str) -> None:
-        await self.envoyer("refus", {"code": code[:128], "message": message[:256], "type_demande": demande})
+        await self.envoyer(
+            "refus",
+            {"code": code[:128], "message": message[:256], "type_demande": demande},
+        )
 
 
 @dataclass
@@ -225,7 +241,9 @@ class PartieReseau:
 
 
 HandlerSalon = Callable[[CanalClient, Joueur, dict[str, Any]], Awaitable[None]]
-HandlerPartie = Callable[[CanalClient, Joueur, PartieReseau, dict[str, Any]], Awaitable[None]]
+HandlerPartie = Callable[
+    [CanalClient, Joueur, PartieReseau, dict[str, Any]], Awaitable[None]
+]
 
 
 class ServeurWebSocket:
@@ -288,8 +306,17 @@ class ServeurWebSocket:
     # ------------------------------------------------------------------
 
     async def demarrer(self) -> None:
-        self._server = await serve(self._gerer_client, self.host, self.port, max_size=4096, ping_interval=20, ping_timeout=20)
-        logger.info("Serveur %s à l'écoute sur %s:%s", self.nom_serveur, self.host, self.port)
+        self._server = await serve(
+            self._gerer_client,
+            self.host,
+            self.port,
+            max_size=4096,
+            ping_interval=20,
+            ping_timeout=20,
+        )
+        logger.info(
+            "Serveur %s à l'écoute sur %s:%s", self.nom_serveur, self.host, self.port
+        )
         self._loop = asyncio.get_running_loop()
         self._tache_expiration = asyncio.create_task(self._boucle_expiration())
         self.boucle.demarrer()
@@ -369,10 +396,14 @@ class ServeurWebSocket:
                 try:
                     msg = decoder_message(brut, direction="client")
                 except ErreurProtocole as exc:
-                    await canal.envoyer("error", {"code": "message_invalide", "message": str(exc)[:256]})
+                    await canal.envoyer(
+                        "error", {"code": "message_invalide", "message": str(exc)[:256]}
+                    )
                     await ws.close(code=1002, reason="Message invalide")
                     break
-                if not await self._traiter(canal, msg["type"], msg["payload"], msg.get("partie_id")):
+                if not await self._traiter(
+                    canal, msg["type"], msg["payload"], msg.get("partie_id")
+                ):
                     break
         except (TimeoutError, ErreurProtocole) as exc:
             logger.info("Handshake interrompu : %s", exc)
@@ -387,12 +418,27 @@ class ServeurWebSocket:
         brut = await asyncio.wait_for(canal.ws.recv(), timeout=10)
         brut_dict = decoder_json(brut)
         if brut_dict.get("type") != "hello":
-            await canal.envoyer("error", {"code": "hello_requis", "message": "Le premier message doit être hello."})
+            await canal.envoyer(
+                "error",
+                {
+                    "code": "hello_requis",
+                    "message": "Le premier message doit être hello.",
+                },
+            )
             return False
         acceptee = brut_dict.get("version_protocole") == VERSION_PROTOCOLE
         if acceptee:
-            decoder_message(brut, direction="client")  # valide le hello (ErreurProtocole sinon)
-        await canal.envoyer("welcome", {"version_serveur": "1.0.0", "version_acceptee": acceptee, "triche_autorisee": self.triche_autorisee})
+            decoder_message(
+                brut, direction="client"
+            )  # valide le hello (ErreurProtocole sinon)
+        await canal.envoyer(
+            "welcome",
+            {
+                "version_serveur": "1.0.0",
+                "version_acceptee": acceptee,
+                "triche_autorisee": self.triche_autorisee,
+            },
+        )
         if not acceptee:
             await canal.ws.close(code=1002, reason="Version de protocole incompatible")
             return False
@@ -426,7 +472,11 @@ class ServeurWebSocket:
     # ------------------------------------------------------------------
 
     async def _traiter(
-        self, canal: CanalClient, typ: str, payload: dict[str, Any], partie_id: str | None = None
+        self,
+        canal: CanalClient,
+        typ: str,
+        payload: dict[str, Any],
+        partie_id: str | None = None,
     ) -> bool:
         """Traite un message ; ``False`` si la connexion doit être fermée ensuite."""
         if typ == "connexion":
@@ -436,7 +486,9 @@ class ServeurWebSocket:
             return True
         joueur = canal.joueur
         if joueur is None:
-            await canal.refuser(typ, "non_identifie", "Identifiez-vous avant cette opération.")
+            await canal.refuser(
+                typ, "non_identifie", "Identifiez-vous avant cette opération."
+            )
             return True
         handler = self._handlers.get(typ)
         if handler is not None:
@@ -444,19 +496,27 @@ class ServeurWebSocket:
         elif typ in self._handlers_partie:
             partie = self._partie_du(joueur.joueur_id)
             if partie is None:
-                await canal.refuser(typ, "partie_non_demarree", "Vous n'êtes dans aucune partie.")
+                await canal.refuser(
+                    typ, "partie_non_demarree", "Vous n'êtes dans aucune partie."
+                )
             elif partie_id != partie.partie_id:
-                await canal.refuser(typ, "partie_inconnue", "Cette partie n'est pas la vôtre.")
+                await canal.refuser(
+                    typ, "partie_inconnue", "Cette partie n'est pas la vôtre."
+                )
             else:
                 await self._handlers_partie[typ](canal, joueur, partie, payload)
         else:
-            await canal.refuser(typ, "operation_non_supportee", "Opération non prise en charge.")
+            await canal.refuser(
+                typ, "operation_non_supportee", "Opération non prise en charge."
+            )
         return True
 
     async def _connexion(self, canal: CanalClient, payload: dict[str, Any]) -> bool:
         """Identification d'un nouveau joueur, ou reprise de session avec jeton."""
         if canal.joueur is not None:
-            await canal.refuser("connexion", "deja_identifie", "Cette connexion est déjà identifiée.")
+            await canal.refuser(
+                "connexion", "deja_identifie", "Cette connexion est déjà identifiée."
+            )
             return True
         token = payload.get("jeton_reprise")
         remplacee: ServerConnection | None = None
@@ -465,8 +525,14 @@ class ServeurWebSocket:
             # jeton ne dépend pas du passage de la boucle.
             self.expirer_joueurs()
             candidat = self.joueurs.get(self._jetons.get(token, ""))
-            if candidat is None or (candidat.expire_a is not None and self._horloge() >= candidat.expire_a):
-                await canal.refuser("connexion", "jeton_invalide", "Jeton de reprise invalide ou expiré.")
+            if candidat is None or (
+                candidat.expire_a is not None and self._horloge() >= candidat.expire_a
+            ):
+                await canal.refuser(
+                    "connexion",
+                    "jeton_invalide",
+                    "Jeton de reprise invalide ou expiré.",
+                )
                 await canal.ws.close(code=1008, reason="Jeton invalide")
                 return False
             # Prise de possession atomique (aucun await jusqu'à la fin de ce bloc) :
@@ -487,8 +553,16 @@ class ServeurWebSocket:
         canal.connexion.associer_joueur(joueur.joueur_id)
         self._jetons[joueur.jeton] = joueur.joueur_id
         if remplacee is not None and remplacee is not canal.ws:
-            self._fermer_en_fond(remplacee, CODE_CONNEXION_REMPLACEE, "Connexion remplacée")
-        await canal.envoyer("connecte", {"profil": {"pseudo": joueur.pseudo, "joueur_id": joueur.joueur_id}, "jeton_reprise": joueur.jeton})
+            self._fermer_en_fond(
+                remplacee, CODE_CONNEXION_REMPLACEE, "Connexion remplacée"
+            )
+        await canal.envoyer(
+            "connecte",
+            {
+                "profil": {"pseudo": joueur.pseudo, "joueur_id": joueur.joueur_id},
+                "jeton_reprise": joueur.jeton,
+            },
+        )
         if token:
             # Joueur en partie : snapshot complet avant que la simulation reprenne.
             partie = self._partie_du(joueur.joueur_id)
@@ -500,36 +574,65 @@ class ServeurWebSocket:
     # Salons : réponse au demandeur, notification des autres participants
     # ------------------------------------------------------------------
 
-    async def _lister_salons(self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]) -> None:
+    async def _lister_salons(
+        self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
+    ) -> None:
         salons = [self.salons.public(s) for s in self.salons.lister()]
         await canal.envoyer("salons", {"salons": salons})
 
-    async def _creer_salon(self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]) -> None:
+    async def _creer_salon(
+        self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
+    ) -> None:
         if payload.get("capacite_max", CAPACITE_SALON) != CAPACITE_SALON:
             # Le modèle accepte 1 à 16 (évolution possible), la V1 n'héberge que des duels
             # et des solos : deux joueurs au plus, aucun spectateur (decisions.md §11.1).
-            await canal.refuser("creer_salon", "capacite_non_supportee", "Un salon accueille exactement deux joueurs au plus.")
+            await canal.refuser(
+                "creer_salon",
+                "capacite_non_supportee",
+                "Un salon accueille exactement deux joueurs au plus.",
+            )
             return
-        if payload["mode"] == "solo" and payload.get("difficulte") == "cheat" and not self.triche_autorisee:
-            await canal.refuser("creer_salon", "triche_interdite", "Le mode triche n'est pas autorisé sur ce serveur.")
+        if (
+            payload["mode"] == "solo"
+            and payload.get("difficulte") == "cheat"
+            and not self.triche_autorisee
+        ):
+            await canal.refuser(
+                "creer_salon",
+                "triche_interdite",
+                "Le mode triche n'est pas autorisé sur ce serveur.",
+            )
             return
         try:
-            salon = self.salons.creer(joueur.joueur_id, joueur.pseudo, payload["mode"], payload.get("difficulte"))
+            salon = self.salons.creer(
+                joueur.joueur_id,
+                joueur.pseudo,
+                payload["mode"],
+                payload.get("difficulte"),
+            )
         except SalonErreur as exc:
             await canal.refuser("creer_salon", str(exc), "Création du salon refusée.")
             return
         await canal.envoyer("salon", {"salon": self.salons.public(salon)})
 
-    async def _rejoindre_salon(self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]) -> None:
+    async def _rejoindre_salon(
+        self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
+    ) -> None:
         try:
-            salon = self.salons.rejoindre(joueur.joueur_id, joueur.pseudo, payload["salon_id"])
+            salon = self.salons.rejoindre(
+                joueur.joueur_id, joueur.pseudo, payload["salon_id"]
+            )
         except SalonErreur as exc:
-            await canal.refuser("rejoindre_salon", str(exc), "Impossible de rejoindre ce salon.")
+            await canal.refuser(
+                "rejoindre_salon", str(exc), "Impossible de rejoindre ce salon."
+            )
             return
         self._diffuser_salon(salon, sauf=joueur.joueur_id)
         await canal.envoyer("salon", {"salon": self.salons.public(salon)})
 
-    async def _pret(self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]) -> None:
+    async def _pret(
+        self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
+    ) -> None:
         try:
             salon = self.salons.definir_pret(joueur.joueur_id)
         except SalonErreur as exc:
@@ -543,16 +646,24 @@ class ServeurWebSocket:
         if partie is not None:
             self._lancer_partie(partie)
 
-    async def _quitter_salon(self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]) -> None:
+    async def _quitter_salon(
+        self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
+    ) -> None:
         actuel = self.salons.salon_du_joueur(joueur.joueur_id)
         if actuel is not None and actuel.statut == "en_cours":
             # Quitter n'est pas abandonner : l'adversaire ne doit pas perdre sa partie
             # par un message ambigu. L'abandon est un acte explicite.
-            await canal.refuser("quitter_salon", "partie_en_cours", "Une partie est en cours : utilisez abandonner.")
+            await canal.refuser(
+                "quitter_salon",
+                "partie_en_cours",
+                "Une partie est en cours : utilisez abandonner.",
+            )
             return
         salon = self.salons.quitter(joueur.joueur_id)
         if salon is None:
-            await canal.refuser("quitter_salon", "pas_dans_un_salon", "Vous n'êtes dans aucun salon.")
+            await canal.refuser(
+                "quitter_salon", "pas_dans_un_salon", "Vous n'êtes dans aucun salon."
+            )
             return
         self._diffuser_salon(salon, sauf=joueur.joueur_id)
         await canal.envoyer("salon", {"salon": self.salons.public(salon)})
@@ -569,7 +680,9 @@ class ServeurWebSocket:
                 continue
             joueur = self.joueurs.get(participant.joueur_id)
             if joueur is not None and joueur.canal is not None:
-                joueur.canal.envoyer_en_fond("salon", {"salon": self.salons.public(salon)})
+                joueur.canal.envoyer_en_fond(
+                    "salon", {"salon": self.salons.public(salon)}
+                )
 
     # ------------------------------------------------------------------
     # Parties : démarrage, échanges de jeu, fin
@@ -587,9 +700,13 @@ class ServeurWebSocket:
         """
         participants = sorted(salon.participants, key=lambda p: p.camp)
         if salon.mode == "solo":
-            session = self.parties.creer(salon.difficulte or "normal", joueur_id=participants[0].joueur_id)
+            session = self.parties.creer(
+                salon.difficulte or "normal", joueur_id=participants[0].joueur_id
+            )
         else:
-            session = self.parties.creer_duel(participants[0].joueur_id, participants[1].joueur_id)
+            session = self.parties.creer_duel(
+                participants[0].joueur_id, participants[1].joueur_id
+            )
         try:
             self.salons.demarrer(salon.salon_id, session.partie_id)
         except SalonErreur:
@@ -616,7 +733,9 @@ class ServeurWebSocket:
                 self._suspendre_partie(joueur)
 
     @staticmethod
-    def _payload_debut(partie: PartieReseau, session: SessionPartie, joueur_id: str) -> dict[str, Any]:
+    def _payload_debut(
+        partie: PartieReseau, session: SessionPartie, joueur_id: str
+    ) -> dict[str, Any]:
         participant = session.participant(joueur_id)
         assert participant is not None
         camp = participant.camp
@@ -658,24 +777,41 @@ class ServeurWebSocket:
         canal.snapshot_demande = True
         if canal.tache_service is None or canal.tache_service.done():
             canal.tache_service = self._lancer_en_fond(
-                self._servir_canal(canal, partie, joueur_id, debut=debut, reprise=reprise)
+                self._servir_canal(
+                    canal, partie, joueur_id, debut=debut, reprise=reprise
+                )
             )
 
     async def _servir_canal(
-        self, canal: CanalClient, partie: PartieReseau, joueur_id: str, *, debut: bool, reprise: bool
+        self,
+        canal: CanalClient,
+        partie: PartieReseau,
+        joueur_id: str,
+        *,
+        debut: bool,
+        reprise: bool,
     ) -> None:
         try:
             if debut:
                 session = self.parties.obtenir(partie.partie_id)
-                await canal.envoyer("debut_partie", self._payload_debut(partie, session, joueur_id), partie_id=partie.partie_id)
+                await canal.envoyer(
+                    "debut_partie",
+                    self._payload_debut(partie, session, joueur_id),
+                    partie_id=partie.partie_id,
+                )
             while canal.snapshot_demande:
                 canal.snapshot_demande = False
-                session = await self._envoyer_snapshot(canal, partie, joueur_id, reprise=reprise)
+                session = await self._envoyer_snapshot(
+                    canal, partie, joueur_id, reprise=reprise
+                )
                 reprise = False
                 self._constater_fin(partie, session, sauf=canal)
                 if partie.terminee and joueur_id in partie.fin_a_livrer:
                     await canal.envoyer(
-                        "partie_finished", self._payload_fin(session), partie_id=partie.partie_id, tick=session.tick
+                        "partie_finished",
+                        self._payload_fin(session),
+                        partie_id=partie.partie_id,
+                        tick=session.tick,
                     )
                     self._fin_livree(partie, joueur_id)
         except ConnectionClosed:
@@ -702,7 +838,13 @@ class ServeurWebSocket:
         canal.dernier_tick_envoye = await canal.envoyer_snapshot(construire)
         return self.parties.obtenir(partie.partie_id)
 
-    def _constater_fin(self, partie: PartieReseau, session: SessionPartie, *, sauf: CanalClient | None = None) -> None:
+    def _constater_fin(
+        self,
+        partie: PartieReseau,
+        session: SessionPartie,
+        *,
+        sauf: CanalClient | None = None,
+    ) -> None:
         """Si la partie vient de se terminer : libère le salon et prévient les joueurs."""
         if partie.terminee or session.partie.etat == "en_cours":
             return
@@ -745,9 +887,13 @@ class ServeurWebSocket:
         if partie is None or partie.terminee:
             return
         try:
-            self.parties.marquer_connecte(partie.partie_id, partie.jetons[joueur.joueur_id], False)
+            self.parties.marquer_connecte(
+                partie.partie_id, partie.jetons[joueur.joueur_id], False
+            )
         except (PartieInconnue, AccesRefuse):
-            logger.warning("Suspension impossible : partie %s introuvable", partie.partie_id)
+            logger.warning(
+                "Suspension impossible : partie %s introuvable", partie.partie_id
+            )
 
     # --- Pont thread de simulation -> boucle asyncio -------------------
 
@@ -783,13 +929,19 @@ class ServeurWebSocket:
             for joueur_id in partie.joueurs:
                 joueur = self.joueurs.get(joueur_id)
                 canal = joueur.canal if joueur is not None else None
-                if canal is not None and canal.presente and canal.dernier_tick_envoye != session.tick:
+                if (
+                    canal is not None
+                    and canal.presente
+                    and canal.dernier_tick_envoye != session.tick
+                ):
                     self._servir(canal, partie, joueur_id)
 
     # --- Messages de jeu ------------------------------------------------
 
     @staticmethod
-    def _corps_action_result(action_id: str, resultat: ResultatAction, applied_tick: int | None) -> dict[str, Any]:
+    def _corps_action_result(
+        action_id: str, resultat: ResultatAction, applied_tick: int | None
+    ) -> dict[str, Any]:
         corps: dict[str, Any] = {
             "action_id": action_id,
             "status": "accepted" if resultat.acceptee else "rejected",
@@ -800,7 +952,13 @@ class ServeurWebSocket:
             corps["reason"] = resultat.code[:128]
         return corps
 
-    async def _action(self, canal: CanalClient, joueur: Joueur, partie: PartieReseau, payload: dict[str, Any]) -> None:
+    async def _action(
+        self,
+        canal: CanalClient,
+        joueur: Joueur,
+        partie: PartieReseau,
+        payload: dict[str, Any],
+    ) -> None:
         """Soumet la pose : elle est appliquée au prochain tick, son résultat part ensuite.
 
         Réponse immédiate seulement pour ce que le serveur sait déjà : refus de
@@ -818,18 +976,33 @@ class ServeurWebSocket:
                 client_action_id=payload["action_id"],
             )
         except (PartieInconnue, AccesRefuse):
-            await canal.refuser("action", "partie_inconnue", "Cette partie n'existe plus.")
+            await canal.refuser(
+                "action", "partie_inconnue", "Cette partie n'existe plus."
+            )
             return
         if reponse.conflit:
             # Refus métier : la connexion reste ouverte, rien n'a été exécuté.
-            await canal.refuser("action", "action_id_reutilise", "Cet action_id a déjà servi pour une autre action.")
+            await canal.refuser(
+                "action",
+                "action_id_reutilise",
+                "Cet action_id a déjà servi pour une autre action.",
+            )
             return
         if reponse.en_attente or reponse.resultat is None:
             return  # l'action_result partira après le prochain tick
-        corps = self._corps_action_result(payload["action_id"], reponse.resultat, reponse.applied_tick)
-        await canal.envoyer("action_result", corps, partie_id=partie.partie_id, tick=reponse.applied_tick)
+        corps = self._corps_action_result(
+            payload["action_id"], reponse.resultat, reponse.applied_tick
+        )
+        await canal.envoyer(
+            "action_result",
+            corps,
+            partie_id=partie.partie_id,
+            tick=reponse.applied_tick,
+        )
 
-    def _livrer_resultats_poses(self, partie: PartieReseau, session: SessionPartie) -> None:
+    def _livrer_resultats_poses(
+        self, partie: PartieReseau, session: SessionPartie
+    ) -> None:
         """Envoie à chaque joueur l'issue de ses poses exécutées au dernier tick.
 
         Un joueur absent (déconnecté) ne reçoit rien : à son retour, renvoyer
@@ -845,22 +1018,36 @@ class ServeurWebSocket:
                 continue
             canal.envoyer_en_fond(
                 "action_result",
-                self._corps_action_result(pose.client_action_id, pose.resultat, pose.applied_tick),
+                self._corps_action_result(
+                    pose.client_action_id, pose.resultat, pose.applied_tick
+                ),
                 partie_id=partie.partie_id,
                 tick=pose.applied_tick,
             )
 
     async def _resync_request(
-        self, canal: CanalClient, joueur: Joueur, partie: PartieReseau, payload: dict[str, Any]
+        self,
+        canal: CanalClient,
+        joueur: Joueur,
+        partie: PartieReseau,
+        payload: dict[str, Any],
     ) -> None:
         # Les valeurs du client sont informatives : la réponse est un snapshot complet ordinaire.
         self._servir(canal, partie, joueur.joueur_id)
 
-    async def _abandonner(self, canal: CanalClient, joueur: Joueur, partie: PartieReseau, payload: dict[str, Any]) -> None:
+    async def _abandonner(
+        self,
+        canal: CanalClient,
+        joueur: Joueur,
+        partie: PartieReseau,
+        payload: dict[str, Any],
+    ) -> None:
         try:
             self.parties.abandonner(partie.partie_id, partie.jetons[joueur.joueur_id])
         except (PartieInconnue, AccesRefuse):
-            await canal.refuser("abandonner", "partie_inconnue", "Cette partie n'existe plus.")
+            await canal.refuser(
+                "abandonner", "partie_inconnue", "Cette partie n'existe plus."
+            )
             return
         self._verifier_parties()  # fin immédiate : snapshot final et partie_finished
 
@@ -868,7 +1055,9 @@ class ServeurWebSocket:
     # Tâches détachées
     # ------------------------------------------------------------------
 
-    def _lancer_en_fond(self, coroutine: Coroutine[Any, Any, None]) -> asyncio.Task[None] | None:
+    def _lancer_en_fond(
+        self, coroutine: Coroutine[Any, Any, None]
+    ) -> asyncio.Task[None] | None:
         try:
             asyncio.get_running_loop()
         except RuntimeError:  # aucune boucle : aucune connexion à servir
@@ -889,7 +1078,9 @@ class ServeurWebSocket:
         self._lancer_en_fond(self._fermer_silencieusement(ws, code, raison))
 
     @staticmethod
-    async def _fermer_silencieusement(ws: ServerConnection, code: int, raison: str) -> None:
+    async def _fermer_silencieusement(
+        ws: ServerConnection, code: int, raison: str
+    ) -> None:
         try:
             await ws.close(code=code, reason=raison)
         except Exception:

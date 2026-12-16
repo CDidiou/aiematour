@@ -101,9 +101,7 @@ def test_tick_suspendu_des_la_deconnexion_puis_repris_a_la_reconnexion():
 
 def test_la_boucle_declenche_l_abandon_apres_le_delai_de_reprise():
     temps = [0.0]
-    gm = GestionnaireParties(
-        delai_reconnexion_secondes=60.0, horloge=lambda: temps[0]
-    )
+    gm = GestionnaireParties(delai_reconnexion_secondes=60.0, horloge=lambda: temps[0])
     session = gm.creer_duel("alice", "bob")
     gm.marquer_connecte(
         session.partie_id, session.participants[1].token, connecte=False

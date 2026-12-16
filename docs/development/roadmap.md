@@ -88,35 +88,51 @@ Les étapes futures V3 à V9 sont présentées au §7 comme jalons de trajectoir
 
 **Objectif :** lever uniquement les ambiguïtés et risques qui pourraient conduire à construire le client réseau V2 sur de mauvais contrats. L'étape 0 ne prépare pas l'architecture complète de V3 et ne doit pas devenir un chantier de conception permanent.
 
+
 ### 3.1. Interpolation basique des snapshots
 
-Interpolation minimale
+**Objectif :** préparer un rendu fluide à 60 FPS à partir d'une simulation serveur à 20 Hz, sans introduire de prédiction ni de synchronisation complexe des horloges.
 
-À 20 Hz avec un snapshot par tick, 100 à 150 ms correspondent à 2 ou 3 ticks de retard. Une conception très simple :
+#### Principes
 
-Horloge : le client affiche l'instant dernier_tick_reçu − D, avec D = 2 ou 3, plus la fraction de tick écoulée depuis la dernière réception. Le tick sert d'horloge, sans synchronisation avec le serveur.
-Tampon : il faut garder D+1 snapshots.
-Calcul : une fonction pure interpoler(vue_a, vue_b, alpha) dans vue.py apparie les soldats par id (déjà stables) et interpole x et y. Une entité absente d'un des deux états est prise telle quelle, sans interpolation.
-Cas particuliers : pendant une suspension, aucun snapshot n'arrive et le tick ne progresse pas, donc le client garde la dernière vue. Un snapshot de resynchronisation vide le tampon.
-Hors périmètre : pas d'extrapolation, et la validation visuelle est repoussée.
+- Le temps d'affichage est exprimé en ticks de simulation. Le tick serveur constitue la référence temporelle ; aucune synchronisation précise des horloges client/serveur n'est nécessaire.
+- Le client conserve un tampon de snapshots complets, ordonnés par tick. Sa taille est variable : les snapshots ne sont pas nécessairement reçus à chaque tick, car le serveur peut ne transmettre que l'état le plus récent à un client lent.
+- Le client affiche un état correspondant à un instant légèrement antérieur au dernier tick reçu. Le retard de présentation initial est fixé à 2 ou 3 ticks (100 à 150 ms à 20 Hz).
+- À chaque image, le client recherche les deux snapshots qui encadrent l'instant d'affichage. Le coefficient d'interpolation est calculé à partir de leurs ticks respectifs, indépendamment de leur écart.
+- Une fonction pure `interpoler(vue_a, vue_b, alpha)` est implémentée dans `vue.py`. Elle apparie les entités persistantes par leur identifiant stable et interpole linéairement leurs positions (x, y).
+- Une entité persistante (tour, soldat) présente dans un seul des deux snapshots est conservée telle quelle, sans interpolation. Les tirs sont des événements ponctuels : la vue interpolée affiche exactement ceux du snapshot le plus récent des deux, sans conserver ceux de l'ancien.
+- `interpoler()` refuse (`ValueError`) un `alpha` hors de [0, 1]. Le calcul et le bornage de `alpha` à partir des ticks appartiennent au tampon temporel (étape 1). Hormis les positions, la vue interpolée reprend les données du snapshot le plus récent (`interpoler(a, b, 0)` n'est donc pas `a`).
+- Les événements ponctuels et les changements discrets (apparition, disparition, tir, résultat d'action, changement de statut) ne sont pas interpolés. Ils sont reconnus et traités une seule fois à partir de leur identifiant ou de leur tick.
+- Si les snapshots disponibles n'encadrent pas l'instant à afficher, le client conserve le dernier état exploitable ou attend le prochain snapshot. Aucune extrapolation ni prédiction n'est effectuée.
+- Pendant une suspension de la simulation, si aucun nouveau tick n'est produit, le client conserve la dernière vue disponible.
+- Un snapshot de resynchronisation ou un changement de partie entraîne la remise à zéro du tampon temporel.
+- La boucle graphique reste indépendante de la réception réseau et ne doit jamais attendre un snapshot pour afficher une image.
 
-Aucun code de src ne mentionne l'interpolation. Le solo, qui rend à 60 fps des états à 20 Hz, est donc probablement aussi saccadé. La même fonction pourrait le servir plus tard.
+#### Périmètre de réalisation
 
+**Étape 0 :** définir la stratégie temporelle et implémenter uniquement la fonction pure `interpoler()` avec ses tests unitaires. Les tests couvrent notamment les ticks irréguliers, les entités absentes d'un état, les identifiants et les bornes du coefficient d'interpolation. La validation visuelle n'est pas un critère de sortie de cette étape, puisque le client réseau est développé à l'étape 1.
 
+Le mode solo, qui produit des états à 20 Hz et les rend à 60 FPS, pourra également utiliser cette fonction pour vérifier son comportement visuel, sans dépendance au réseau.
 
-Le serveur simule à 20 Hz. Le rendu client peut tourner à 60 FPS. Pour éviter un affichage saccadé, retenir une solution minimale :
+**Étape 1 :** intégrer l'horloge de présentation et le tampon temporel dans le client réseau, avec sélection des deux snapshots encadrants et gestion des resynchronisations.
 
-- Le client conserve les D+1 derniers snapshots complets reçus, ordonnés selon le tick ou numéro de séquence serveur déjà défini par le protocole.
-- Chaque snapshot fournit une référence temporelle exploitable (tick serveur ou temps logique équivalent). Ne pas introduire une synchronisation d'horloges client/serveur complexe.
-- Le client affiche l'état correspondant à un instant légèrement antérieur au dernier état reçu, avec un retard de présentation fixe initial de l'ordre de 100 à 150 ms, à valider par essai LAN.
-- Les positions des entités persistantes présentes dans les deux snapshots sont interpolées linéairement.
-- Les événements ponctuels et changements discrets (apparition, disparition, tir, résultat d'action, changement de statut) ne sont pas interpolés ; ils sont traités une seule fois à partir de leur identifiant ou tick.
-- Si deux snapshots n'encadrent pas l'instant à afficher, le client conserve le dernier état exploitable ou attend le prochain snapshot. Pas d'extrapolation ni de prédiction dans cette première version.
-- La boucle graphique ne doit jamais attendre la réception réseau.
+**Étape 2 :** valider visuellement le rendu lors d'un essai LAN à deux machines, notamment en présence de snapshots manquants ou regroupés. Si les essais révèlent une limite réelle, la documenter avant d'envisager une complexification.
 
-Ne pas implémenter à ce stade de prédiction client, réconciliation, interpolation adaptative, simulation locale parallèle ou synchronisation sophistiquée des horloges. Si les essais révèlent une limite réelle, la documenter avant d'ajouter de la complexité.
+#### Hors périmètre
 
-**Critère de sortie :** stratégie documentée, données temporelles disponibles dans le contrat vérifié, comportement de base couvert par tests ciblés et rendu jugé suffisamment fluide lors d'un essai LAN. Si l'essai montre que l'interpolation n'est pas nécessaire pour le démonstrateur, consigner le résultat et conserver l'implémentation la plus simple.
+Pas de prédiction client, réconciliation, extrapolation, interpolation adaptative, simulation locale parallèle ni synchronisation sophistiquée des horloges.
+
+#### Critères de sortie de l'étape 0
+
+- La stratégie temporelle est définie en ticks et ne suppose pas un snapshot par tick.
+- La fonction pure `interpoler(vue_a, vue_b, alpha)` est implémentée et couverte par des tests unitaires.
+- Le comportement avec des snapshots espacés irrégulièrement est vérifié.
+- Les entités persistantes sont appariées par identifiant stable.
+- Les événements ponctuels et changements discrets sont exclus de l'interpolation.
+- Les données temporelles nécessaires sont présentes dans le contrat vérifié.
+
+La fluidité visuelle lors d'un essai LAN est reportée à l'étape 2.
+
 
 ### 3.2. Configuration persistante du client
 
@@ -186,14 +202,18 @@ Ne pas inclure dans l'étape 0 :
 
 L'étape 0 est terminée lorsque :
 
-1. La stratégie d'interpolation basique est choisie et son contrat est vérifié.
-2. Les responsabilités de `config_app.yaml`, `config_user.yaml` et `serveur.yaml` sont définies et validées par des modèles distincts.
-3. `config_user.yaml` reste l’unique nom de fichier des préférences ; son emplacement utilisateur, ses valeurs par défaut et la reprise des anciens fichiers sont documentés. Le chargement ne provoque aucune écriture.
-4. Les tirs sont des entités identifiées par un compteur dédié à la partie ; leur identifiant est conservé dans `TirEtat`, `TirVue` et les snapshots sérialisés.
-5. Le contrat des tirs est documenté dans `specification.md` et `implementation.md`, sans changement de version du protocole 1.0.
-6. Les contrats nécessaires au parcours duel sont vérifiés ; les blocages sont corrigés ou suivis.
-7. Les sujets reportés sont affectés à une étape ou version ultérieure.
-8. `status.md` distingue ce qui est décidé, implémenté et testé.
+1. La stratégie temporelle d'interpolation est définie en ticks et ne suppose pas un snapshot par tick.
+2. La fonction pure interpoler() est implémentée et couverte par des tests unitaires.
+3. Les identifiants et les données temporelles nécessaires sont présents dans les contrats.
+4. Le comportement en cas de snapshots manquants est spécifié.
+5. La stratégie d'interpolation basique est choisie et son contrat est vérifié.
+6. Les responsabilités de `config_app.yaml`, `config_user.yaml` et `serveur.yaml` sont définies et validées par des modèles distincts.
+7. `config_user.yaml` reste l’unique nom de fichier des préférences ; son emplacement utilisateur, ses valeurs par défaut et la reprise des anciens fichiers sont documentés. Le chargement ne provoque aucune écriture.
+8. Les tirs sont des entités identifiées par un compteur dédié à la partie ; leur identifiant est conservé dans `TirEtat`, `TirVue` et les snapshots sérialisés.
+9. Le contrat des tirs est documenté dans `specification.md` et `implementation.md`, sans changement de version du protocole 1.0.
+10. Les contrats nécessaires au parcours duel sont vérifiés ; les blocages sont corrigés ou suivis.
+11. Les sujets reportés sont affectés à une étape ou version ultérieure.
+12. `status.md` distingue ce qui est décidé, implémenté et testé.
 
 L'étape 0 peut produire des modifications de documentation, de configuration et des tests ciblés. Elle n'a pas pour objectif de construire une solution réseau générique.
 
@@ -252,6 +272,10 @@ Travaux :
 - le serveur contrôle les autorisations et la simulation ;
 - le mode solo V1 reste disponible et inchangé dans son architecture ;
 - le parcours est testé sur deux machines physiques du même réseau local.
+- le rendu interpolé est visuellement fluide lors d'un essai LAN sur deux machines ;
+- les pertes ou regroupements de snapshots ne provoquent pas de téléportations injustifiées ;
+- la boucle graphique reste indépendante de la réception réseau ;
+- les événements de tir ne sont pas dupliqués lors de la réception de snapshots successifs.
 
 ## 6. Étape 3 — Durcissement et validation du démonstrateur V2
 

@@ -16,13 +16,13 @@ from aiematour.resources.adaptateurs.protocol import (
     AdaptateurGraphique,
     SonRessource,
 )
-from aiematour.resources.loader import ChargeurRessources
-from aiematour.resources.theme_loader import charger_theme
 from aiematour.resources.exceptions import (
     GestionnaireFermeError,
     RessourceInconnueError,
 )
+from aiematour.resources.loader import ChargeurRessources
 from aiematour.resources.theme import Theme
+from aiematour.resources.theme_loader import charger_theme
 
 log = logging.getLogger(__name__)
 _CATEGORIES = ("images", "polices", "sons")

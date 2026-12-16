@@ -98,7 +98,9 @@ def test_fermeture_est_idempotente_vide_caches_et_ferme_adaptateurs():
     gestionnaire.fermer()
     gestionnaire.fermer()
     assert gestionnaire.est_ferme
-    assert not gestionnaire.images and not gestionnaire.polices and not gestionnaire.sons
+    assert (
+        not gestionnaire.images and not gestionnaire.polices and not gestionnaire.sons
+    )
     assert gestionnaire.adaptateur_audio.arrets == 1
     assert gestionnaire.adaptateur_audio.fermetures == 1
     assert gestionnaire.adaptateur_graphique.fermetures == 1

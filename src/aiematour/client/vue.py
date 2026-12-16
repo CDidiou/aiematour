@@ -9,15 +9,19 @@ snapshot absolu (``EtatPublic``) plus les paramètres statiques de la partie
 (transmission relative, autre transport), seul ce module de conversion change :
 le rendu et la vue restent les mêmes.
 
+``interpoler`` fabrique une vue intermédiaire entre deux vues consécutives pour
+afficher à 60 fps une simulation à 20 Hz. Elle ne connaît ni les ticks ni
+l'horloge : le coefficient ``alpha`` lui est fourni.
+
 Aucune dépendance au serveur : ce module n'importe que ``commun``.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
 
 from aiematour.commun.camp import Camp
 from aiematour.commun.messages import DebutPartiePayload, EntreeCatalogue, EtatPublic
@@ -118,7 +122,9 @@ def construire_vue(parametres: ParametresVue, etat: EtatPublic) -> VueJeu:
     soldats: list[SoldatVue] = []
     for s in etat.soldats:
         if s.nom not in parametres.portees:
-            raise ValueError(f"personnage inconnu du catalogue de la partie : {s.nom!r}")
+            raise ValueError(
+                f"personnage inconnu du catalogue de la partie : {s.nom!r}"
+            )
         soldats.append(
             SoldatVue(
                 id=s.id,
@@ -166,6 +172,82 @@ def construire_vue(parametres: ParametresVue, etat: EtatPublic) -> VueJeu:
     )
 
 
-def vue_depuis_snapshot(parametres: ParametresVue, snapshot: Mapping[str, Any]) -> VueJeu:
+def vue_depuis_snapshot(
+    parametres: ParametresVue, snapshot: Mapping[str, Any]
+) -> VueJeu:
     """Vue d'un message ``snapshot`` (enveloppe décodée) : chemin unique solo et duel."""
     return construire_vue(parametres, EtatPublic.model_validate(snapshot["payload"]))
+
+
+# ----------------------------------------------------------------------
+# Interpolation
+# ----------------------------------------------------------------------
+
+_E = TypeVar("_E", TourVue, SoldatVue)
+
+
+def _melanger(a: float, b: float, alpha: float) -> float:
+    # Forme exacte aux bornes : alpha = 0 donne a, alpha = 1 donne b.
+    return a * (1.0 - alpha) + b * alpha
+
+
+def _interpoler_entites(
+    avant: tuple[_E, ...], apres: tuple[_E, ...], alpha: float
+) -> tuple[_E, ...]:
+    """Apparie par identifiant ; l'ordre est celui de ``apres``, puis les absents de ``apres``.
+
+    Une entité dont le camp (ou le nom, pour un soldat) diffère entre les deux
+    vues n'est pas la même : on ne mélange rien et on prend ``apres``.
+    """
+    anciennes = {e.id: e for e in avant}
+    resultat: list[_E] = []
+    for nouvelle in apres:
+        ancienne = anciennes.pop(nouvelle.id, None)
+        if ancienne is None or _identite(ancienne) != _identite(nouvelle):
+            resultat.append(nouvelle)
+        else:
+            resultat.append(
+                replace(
+                    nouvelle,
+                    x=_melanger(ancienne.x, nouvelle.x, alpha),
+                    y=_melanger(ancienne.y, nouvelle.y, alpha),
+                )
+            )
+    # Présentes seulement avant : conservées telles quelles.
+    resultat.extend(anciennes.values())
+    return tuple(resultat)
+
+
+def _identite(entite: TourVue | SoldatVue) -> tuple[object, ...]:
+    nom = entite.nom if isinstance(entite, SoldatVue) else None
+    return (entite.camp, nom)
+
+
+def interpoler(vue_a: VueJeu, vue_b: VueJeu, alpha: float) -> VueJeu:
+    """Vue intermédiaire entre ``vue_a`` (alpha = 0) et ``vue_b`` (alpha = 1).
+
+    Fonction pure, sans extrapolation : ``alpha`` doit être dans [0, 1], sinon
+    ``ValueError`` (NaN compris). Borner le coefficient est l'affaire de
+    l'appelant, qui connaît les ticks et décide quoi afficher quand les
+    snapshots n'encadrent pas l'instant voulu.
+
+    - Seules les positions (x, y) des tours et des soldats présents dans les
+      deux vues (même identifiant, même camp, même nom) sont interpolées.
+    - Tout le reste vient de ``vue_b`` : points de vie, énergie, issue, coûts,
+      statut ``vivant``. Donc ``interpoler(a, b, 0)`` n'est pas ``a``.
+    - Une tour ou un soldat présent d'un seul côté est conservé tel quel.
+    - Les tirs sont des événements ponctuels, jamais interpolés : on affiche
+      exactement ceux de ``vue_b``, sans doublon ni fantôme.
+    - Ordre : celui de ``vue_b``, puis les entités présentes seulement dans ``vue_a``.
+    """
+    if not 0.0 <= alpha <= 1.0:  # fausse aussi pour NaN
+        raise ValueError(f"alpha doit être dans [0, 1] : {alpha!r}")
+    if vue_a.mon_camp is not vue_b.mon_camp:
+        raise ValueError(
+            f"vues de camps différents : {vue_a.mon_camp.value} et {vue_b.mon_camp.value}"
+        )
+    return replace(
+        vue_b,
+        tours=_interpoler_entites(vue_a.tours, vue_b.tours, alpha),
+        soldats=_interpoler_entites(vue_a.soldats, vue_b.soldats, alpha),
+    )

@@ -46,9 +46,10 @@ TexteCourt = Annotated[
 ]
 NombreFini = StrictInt | Annotated[StrictFloat, Field(allow_inf_nan=False)]
 # Nombre fini positif ou nul (coûts, portées) : entier ou flottant strict.
-NombrePositifOuNul = Annotated[StrictInt, Field(ge=0)] | Annotated[
-    StrictFloat, Field(ge=0, allow_inf_nan=False)
-]
+NombrePositifOuNul = (
+    Annotated[StrictInt, Field(ge=0)]
+    | Annotated[StrictFloat, Field(ge=0, allow_inf_nan=False)]
+)
 Tick = Annotated[StrictInt, Field(ge=0)]
 Seq = Annotated[StrictInt, Field(ge=1)]
 

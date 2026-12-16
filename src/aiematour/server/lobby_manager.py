@@ -1,4 +1,5 @@
 """Gestion métier des salons LAN (indépendante du transport)."""
+
 from __future__ import annotations
 
 import secrets
@@ -38,21 +39,32 @@ class GestionnaireSalons:
         self._salon_joueur: dict[str, str] = {}
         self._lock = threading.RLock()
 
-    def creer(self, joueur_id: str, pseudo: str, mode: str, difficulte: str | None = None) -> SalonInterne:
+    def creer(
+        self, joueur_id: str, pseudo: str, mode: str, difficulte: str | None = None
+    ) -> SalonInterne:
         if mode not in {"solo", "duel"}:
             raise SalonErreur("mode_invalide")
         with self._lock:
             if joueur_id in self._salon_joueur:
                 raise SalonErreur("deja_dans_un_salon")
-            salon = SalonInterne(secrets.token_urlsafe(12), mode, difficulte, joueur_id,
-                                 [Participant(joueur_id, pseudo, camp="A")])
+            salon = SalonInterne(
+                secrets.token_urlsafe(12),
+                mode,
+                difficulte,
+                joueur_id,
+                [Participant(joueur_id, pseudo, camp="A")],
+            )
             self._salons[salon.salon_id] = salon
             self._salon_joueur[joueur_id] = salon.salon_id
             return salon
 
     def lister(self) -> list[SalonInterne]:
         with self._lock:
-            return [s for s in self._salons.values() if s.statut == "attente" and len(s.participants) < 2]
+            return [
+                s
+                for s in self._salons.values()
+                if s.statut == "attente" and len(s.participants) < 2
+            ]
 
     def obtenir(self, salon_id: str) -> SalonInterne:
         with self._lock:
@@ -71,7 +83,9 @@ class GestionnaireSalons:
             if salon.mode == "solo":
                 raise SalonErreur("salon_solo_prive")
             # Camp resté libre : si le créateur est parti, le nouveau venu prend le A.
-            camp: Literal["A", "B"] = "B" if any(p.camp == "A" for p in salon.participants) else "A"
+            camp: Literal["A", "B"] = (
+                "B" if any(p.camp == "A" for p in salon.participants) else "A"
+            )
             salon.participants.append(Participant(joueur_id, pseudo, camp=camp))
             self._salon_joueur[joueur_id] = salon_id
             return salon
@@ -84,7 +98,9 @@ class GestionnaireSalons:
             salon = self.obtenir(salon_id)
             if salon.statut != "attente":
                 raise SalonErreur("salon_non_disponible")
-            participant = next(p for p in salon.participants if p.joueur_id == joueur_id)
+            participant = next(
+                p for p in salon.participants if p.joueur_id == joueur_id
+            )
             participant.pret = True
             return salon
 
@@ -118,7 +134,9 @@ class GestionnaireSalons:
         if salon.statut != "attente":
             return False
         attendus = 1 if salon.mode == "solo" else 2
-        return len(salon.participants) == attendus and all(p.pret for p in salon.participants)
+        return len(salon.participants) == attendus and all(
+            p.pret for p in salon.participants
+        )
 
     def demarrer(self, salon_id: str, partie_id: str) -> SalonInterne:
         """Fait passer le salon à ``en_cours`` en le liant à sa partie."""
@@ -151,7 +169,9 @@ class GestionnaireSalons:
             if salon_id is None:
                 return None
             salon = self._salons[salon_id]
-            salon.participants = [p for p in salon.participants if p.joueur_id != joueur_id]
+            salon.participants = [
+                p for p in salon.participants if p.joueur_id != joueur_id
+            ]
             if not salon.participants:
                 salon.statut = "ferme"
             elif salon.statut == "attente":
@@ -170,7 +190,10 @@ class GestionnaireSalons:
             "salon_id": salon.salon_id,
             "mode": salon.mode,
             "statut": salon.statut,
-            "participants": [{"pseudo": p.pseudo, "pret": p.pret, "camp": p.camp} for p in salon.participants],
+            "participants": [
+                {"pseudo": p.pseudo, "pret": p.pret, "camp": p.camp}
+                for p in salon.participants
+            ],
             "capacite_max": 2,
             "difficulte": salon.difficulte,
         }

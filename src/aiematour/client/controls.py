@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Iterable
+
 import pygame
 
 from aiematour.client.display import rectangle_carte
@@ -57,9 +58,9 @@ def traiter_evenements(
         if ressources is not None and "clic" in ressources.theme.sons:
             try:
                 ressources.son("clic").play()
-            except Exception:
+            except pygame.error:
                 # Un effet d'interface ne doit jamais interrompre le jeu.
-                pass
+                logger.warning("Impossible de jouer le son de clic", exc_info=True)
 
     for evenement in evenements:
         if evenement.type == pygame.QUIT:

@@ -34,7 +34,7 @@ def _load_yaml(path: Path) -> dict[str, Any]:
     with path.open(encoding="utf-8") as fichier:
         donnees = yaml.safe_load(fichier) or {}
     if not isinstance(donnees, dict):
-        raise ValueError(f"La configuration {path} doit contenir un objet YAML.")
+        raise TypeError(f"La configuration {path} doit contenir un objet YAML.")
     return donnees
 
 
@@ -83,7 +83,9 @@ def load_user_config(path: str | Path | None = None) -> UserConfig:
     """
     if path is None:
         user_path = get_user_config_dir() / "config_user.yaml"
-        if not user_path.exists():
+        if (
+            not user_path.exists()
+        ):  # solution de repli si platformdirs n'a pas le fichier
             user_path = get_application_dir() / "config" / "config_user.yaml"
     else:
         p = Path(path).resolve()

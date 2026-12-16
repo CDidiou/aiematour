@@ -214,7 +214,9 @@ def test_avancer_attend_la_fin_d_une_operation_en_cours_sur_la_meme_partie():
     assert session.partie.energie[session.camp] > energie
 
 
-def test_meme_client_action_id_en_parallele_ne_pose_qu_un_personnage(poser_et_appliquer):
+def test_meme_client_action_id_en_parallele_ne_pose_qu_un_personnage(
+    poser_et_appliquer,
+):
     import threading
 
     gm = GestionnaireParties()
@@ -226,7 +228,9 @@ def test_meme_client_action_id_en_parallele_ne_pose_qu_un_personnage(poser_et_ap
     def envoyer():
         barriere.wait()
         resultats.append(
-            poser_et_appliquer(gm, session, "Golem", 100, 450, client_action_id="unique")
+            poser_et_appliquer(
+                gm, session, "Golem", 100, 450, client_action_id="unique"
+            )
         )
 
     threads = [threading.Thread(target=envoyer) for _ in range(8)]
@@ -239,7 +243,9 @@ def test_meme_client_action_id_en_parallele_ne_pose_qu_un_personnage(poser_et_ap
     assert len(session.partie.soldats) == 1
 
 
-def test_simulation_et_poses_concurrentes_gardent_une_energie_coherente(poser_et_appliquer):
+def test_simulation_et_poses_concurrentes_gardent_une_energie_coherente(
+    poser_et_appliquer,
+):
     """Poses et ticks simultanés : l'énergie ne dépasse jamais le maximum
     et ne devient jamais négative.
     """
