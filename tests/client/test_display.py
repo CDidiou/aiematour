@@ -89,18 +89,6 @@ def test_la_vue_locale_n_est_recalculee_que_lorsque_la_partie_avance():
     assert suivante is not premiere
 
 
-def test_la_vue_locale_suit_un_redemarrage_de_la_partie():
-    gm, session = session_en_cours()
-    locale = VueLocale(session)
-    assert locale.vue().soldats
-
-    gm.recommencer(session.partie_id, session.owner_token)
-
-    assert (
-        locale.vue().soldats == ()
-    )  # nouvelle partie, même tick 0 : le cache ne doit pas servir
-
-
 def test_la_vue_locale_donne_les_couts_et_la_portee_de_la_partie():
     _, session = session_en_cours()
 

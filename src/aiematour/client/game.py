@@ -80,7 +80,8 @@ class VueLocale:
     Le solo passe par le sérialiseur puis par le même convertisseur que le futur
     client réseau (``vue_depuis_snapshot``) : le rendu est donc identique dans les
     deux modes. La vue n'est recalculée que lorsque la partie a avancé (20 Hz),
-    pas à chaque image affichée (60 fps).
+    pas à chaque image affichée (60 fps). La partie d'une session n'est jamais
+    remplacée : le tick suffit à savoir si la vue est à jour.
 
     Dernier module du client à connaître le gestionnaire local : il disparaît
     avec l'adaptateur local de l'étape 1 de la roadmap.
@@ -91,17 +92,16 @@ class VueLocale:
         self._parametres = parametres_depuis_dict(
             session.camp, parametres_partie_vers_dict(session.partie, session.camp)
         )
-        self._cle: tuple[int, int] | None = None
+        self._tick: int | None = None
         self._vue: VueJeu | None = None
 
     def vue(self) -> VueJeu:
         session = self._session
         with session.verrou:
-            cle = (id(session.partie), session.tick)
-            if self._vue is None or cle != self._cle:
+            if self._vue is None or session.tick != self._tick:
                 snapshot = serialiser_snapshot(session, seq=1, pour_camp=session.camp)
                 self._vue = vue_depuis_snapshot(self._parametres, snapshot)
-                self._cle = cle
+                self._tick = session.tick
             return self._vue
 
 
@@ -111,7 +111,6 @@ def executer_boucle(
     polices: tuple[pygame.font.Font, pygame.font.Font],
     images: Mapping[str, pygame.Surface],
     session: SessionPartie,
-    regles: Regles,
     gestionnaire: GestionnaireParties,
     ressources: GestionnaireRessources,
 ) -> None:
@@ -124,7 +123,6 @@ def executer_boucle(
 
     affichage_resolution.actualiser(ecran)
     resultat_action = None
-    partie = session.partie
     vue_locale = VueLocale(session)
     dessiner(
         surface_jeu,
@@ -146,33 +144,27 @@ def executer_boucle(
     )
     while en_cours:
         pas_a_faire = accumulateur.pas_dus(horloge.tick(60) / 1000)
-        en_cours, partie, choisi, nouveau_resultat, afficher_portee = (
-            traiter_evenements(
-                pygame.event.get(),
-                session.partie,
-                affichage_resolution,
-                choisi,
-                regles,
-                ecran,
-                gestionnaire=gestionnaire,
-                session=session,
-                ressources=ressources,
-                afficher_portee=afficher_portee,
-            )
+        en_cours, choisi, nouveau_resultat, afficher_portee = traiter_evenements(
+            pygame.event.get(),
+            session.partie,
+            affichage_resolution,
+            choisi,
+            ecran,
+            gestionnaire=gestionnaire,
+            session=session,
+            ressources=ressources,
+            afficher_portee=afficher_portee,
         )
-        # Un redémarrage remplace l'instance de Partie dans la session.
-        partie = session.partie
         if nouveau_resultat is not None:
             resultat_action = nouveau_resultat
 
         for _ in range(pas_a_faire):
             gestionnaire.avancer(session.partie_id)
-        partie = session.partie
         # Les poses sont jugées au tick : on affiche l'issue de la dernière.
         resultat_pose = dernier_resultat_de_pose(session)
         if resultat_pose is not None:
             resultat_action = resultat_pose
-        issue = partie.issue_pour(session.camp)
+        issue = session.partie.issue_pour(session.camp)
         if issue in ("victoire", "defaite") and issue_precedente is None:
             nom_son = "victoire" if issue == "victoire" else "defaite"
             if nom_son in ressources.theme.sons:
@@ -269,7 +261,6 @@ def main(difficulte: str = "normal") -> None:
             polices,
             images,
             session,
-            regles,
             gestionnaire,
             ressources,
         )

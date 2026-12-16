@@ -208,13 +208,17 @@ responsable de valider ou de refuser cette demande.
 | Clic gauche sur une carte | Sélectionner le personnage de cette carte |
 | Touches `1` à `6` | Sélectionner le personnage correspondant |
 | Clic gauche sur le terrain | Demander le placement du personnage sélectionné |
-| `Espace` après la fin de partie | Recommencer la partie |
-| `Échap` | Quitter la partie |
+| `P` | Afficher ou masquer les portées |
+| `Échap` | Quitter la partie (retour au menu) |
 | Fermeture de la fenêtre | Quitter la partie |
 
+Le solo n'a ni pause ni relance par touche : pour rejouer, on revient au
+menu, qui lance une nouvelle partie dans un nouveau processus.
+
 Le contrôleur ne dessine aucun élément et ne fait pas progresser la
-simulation. Il renvoie l'état de continuation, la partie, l'index
-sélectionné et l'éventuel résultat de la dernière demande d'action.
+simulation. Il renvoie l'état de continuation, l'index sélectionné,
+l'éventuel résultat de la dernière demande d'action et l'état de
+l'affichage des portées.
 
 Le contrôleur programme le placement avec
 `GestionnaireParties.programmer_poser(partie_id, owner_token, nom, x, y,
@@ -249,11 +253,10 @@ session de partie.
 3.  les événements Pygame sont traités ;
 4.  chaque pas dû est exécuté par
     `gestionnaire.avancer(session.partie_id)` ;
-5.  la partie courante est récupérée depuis la session ;
-6.  `dessiner()` met à jour la surface logique ;
-7.  `Resolution.actualiser()` et `Resolution.afficher()` adaptent cette
+5.  `dessiner()` met à jour la surface logique ;
+6.  `Resolution.actualiser()` et `Resolution.afficher()` adaptent cette
     surface à la fenêtre ;
-8.  `pygame.display.flip()` présente l'image.
+7.  `pygame.display.flip()` présente l'image.
 
 La simulation utilise un pas fixe défini dans `commun/timing.py` :
 
@@ -274,7 +277,7 @@ pas à suivre.
 Le moteur ne reçoit pas de `dt` variable depuis cette boucle : il avance
 par appels successifs à `gestionnaire.avancer()`.
 
-## 10. États de fin de partie et redémarrage
+## 10. États de fin de partie
 
 Le rendu consulte `vue.issue` (calculée pour le camp affiché par
 `construire_vue`) pour déterminer l'issue. Trois écrans sont prévus :
@@ -286,13 +289,13 @@ Le rendu consulte `vue.issue` (calculée pour le camp affiché par
 | Égalité | `dessiner_egalite()` | « ÉGALITÉ » |
 
 Les trois fonctions utilisent la mise en page commune
-`_dessiner_fin_partie()`. Le panneau central indique les commandes
-`Espace : rejouer` et `Échap : quitter`.
+`_dessiner_fin_partie()`. Le panneau central indique `Échap : retour au
+menu`.
 
-Lorsque la partie est terminée, la touche Espace demande au gestionnaire
-de recommencer la partie avec `GestionnaireParties.recommencer()`. La
-session est remplacée et la boucle récupère la nouvelle instance de
-partie depuis cette session.
+Une fois la partie terminée, la session reste en l'état jusqu'à la sortie.
+Il n'existe pas de relance directe : la partie d'une session n'est jamais
+remplacée, et `VueLocale` se contente du tick pour savoir si sa vue est à
+jour. Pour rejouer, le joueur revient au menu et lance une nouvelle partie.
 
 ## 11. Menu d'accueil
 

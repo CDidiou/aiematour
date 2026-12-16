@@ -39,7 +39,9 @@ La V2 vise un **démonstrateur jouable du duel LAN entre deux joueurs invités**
 
 Le parcours de référence est volontairement simple : un joueur héberge/crée un salon et communique son identifiant ; le second joueur rejoint ce salon. Le démonstrateur doit fonctionner sur deux machines physiques du même réseau local.
 
-Le mode solo V1 est préservé dans son fonctionnement actuel : il ne passe pas par un serveur et ne doit pas être refondu pour livrer V2.
+Le mode solo V1 est préservé : il ne passe pas par un serveur et ne doit pas être refondu pour livrer V2.
+
+**Référence du solo V1 (2026-12-17).** Le solo V1 est une partie contre l'IA lancée depuis le menu, jouée à la souris et au clavier (sélection, placement, affichage des portées, sortie avec `Échap`). Il n'a ni pause ni relance par touche : pour rejouer, le joueur revient au menu. Cet état, aligné sur le parcours du duel (une nouvelle partie est une nouvelle création), est le point de départ pour V2 et V3.
 
 La découverte automatique LAN et la préparation d'une structure de snapshot pouvant représenter plusieurs catégories de participants peuvent être réalisées en fin de V2 comme fonctionnalités complémentaires. Elles ne conditionnent pas la livraison du démonstrateur de duel.
 

@@ -2,7 +2,7 @@
 
 - **Statut :** Référence opérationnelle — état constaté dans les documents et le code décrit
 - **Domaine :** Développement, serveur, protocole et client
-- **Dernière vérification documentaire :** 2026-12-15
+- **Dernière vérification documentaire :** 2026-12-17
 - **Documents associés :** `development/decisions.md`, `protocol/specification.md`, `protocol/implementation.md`, `protocol/websocket_asyncio.md`, `development/roadmap.md`, `resources/architecture.md`
 
 ## 1. Objet et règle de lecture
@@ -183,3 +183,18 @@ serveur qui sont explicitement affectées à l'étape 1 ne doivent pas être
 traitées comme un refactoring à terminer en avance. Les exceptions
 d'architecture doivent toutefois correspondre exactement aux imports
 réellement présents et documentés.
+
+## 7. Recentrage du solo V1 (2026-12-17)
+
+Le solo V1 sert de référence propre avant l'étape 1 (voir `development/vision.md` §4) : une partie contre l'IA lancée depuis le menu, sans pause ni relance par touche. Pour rejouer, on revient au menu.
+
+| Élément | État |
+|---|---|
+| Touche `Espace` (relance) et `Ctrl+P` (pause) | Retirées du client (`client/controls.py`) |
+| `traiter_evenements` | Ne reçoit plus `regles` et ne renvoie plus la partie : `(continuer, sélection, résultat, portées)` |
+| `executer_boucle`, `VueLocale` | La partie d'une session n'est jamais remplacée ; la vue locale se met à jour sur le tick |
+| Texte de l'écran de fin | « Échap : retour au menu » |
+| README, `client/display.md`, `engine/rules.md`, `architecture/cheat_mode.md`, `tests/strategy.md` | Alignés |
+| Tests | `test_game.py` : `Espace` et `Ctrl+P` sans effet, y compris en mode triche ; `test_display.py` : suivi d'un redémarrage retiré |
+
+**Reste côté serveur (non retiré, hors étape 1) :** `GestionnaireParties.recommencer()` et `definir_pause()`, `SessionPartie.en_pause`, `PrivilegeRefuse` et leurs tests (`test_seed.py`, `test_game_manager.py`, `test_game_manager_actions.py`), `server/game_manager.md` §7. `development/decisions.md` §11.7 (pause réservée au propriétaire) n'est pas modifié. À arbitrer : conserver ces fonctions pour un usage futur ou les supprimer.

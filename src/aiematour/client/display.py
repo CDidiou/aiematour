@@ -148,7 +148,7 @@ def _dessiner_fin_partie(
     texte(
         ecran,
         petite,
-        "Espace : rejouer    Échap : quitter",
+        "Échap : retour au menu",
         centre_x,
         centre_y + 30,
         theme=theme,

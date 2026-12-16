@@ -245,10 +245,7 @@ Une fois la partie terminée :
 - tout placement est refusé (`partie_terminee`) ;
 - un message **VICTOIRE !**, **DÉFAITE !** ou **ÉGALITÉ** apparaît au centre du terrain, du point de vue du camp qui regarde.
 
-Les commandes suivantes sont alors disponibles :
-
-- **Espace** : recommencer une nouvelle partie ;
-- **Échap** : quitter le jeu.
+La seule commande utile est alors **Échap**, qui quitte la partie et ramène au menu. Pour rejouer, on lance une nouvelle partie depuis le menu : il n'y a pas de relance à la touche.
 
 ## 14. Commandes du jeu
 
@@ -262,8 +259,8 @@ Les commandes suivantes sont alors disponibles :
 | Touche 4 | Sélectionner le Dragon |
 | Touche 5 | Sélectionner le Pirate |
 | Touche 6 | Sélectionner le Mage |
-| Espace | Recommencer après la fin de la partie |
-| Échap | Quitter le jeu |
+| P | Afficher ou masquer les portées |
+| Échap | Quitter la partie et revenir au menu |
 
 ## 15. Conseils stratégiques
 

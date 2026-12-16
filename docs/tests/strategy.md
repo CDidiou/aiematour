@@ -348,8 +348,9 @@ Les tests portent sur :
 -   la demande de fermeture avec Échap ;
 -   la transmission des demandes de quitter ;
 -   la transmission des placements et de leurs résultats ;
--   le redémarrage après une partie terminée ;
--   l'absence de redémarrage pendant une partie en cours.
+-   l'absence de relance (Espace) et de pause (Ctrl+P) dans le solo, y
+    compris en mode triche ;
+-   l'affichage des portées avec la touche `P`.
 
 Le périmètre est celui de la logique de contrôle et
 d'orchestration. Il n'existe pas de suite dédiée à la validation

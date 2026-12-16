@@ -36,12 +36,11 @@ def test_touche_numerique_change_le_personnage_selectionne():
     partie = Partie(regles=REGLES_NORMAL)
     evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2)
 
-    en_cours, partie_retour, choisi, resultat_action, _ = traiter_evenements(
-        [evenement], partie, None, 0, REGLES_NORMAL, None
+    en_cours, choisi, resultat_action, _ = traiter_evenements(
+        [evenement], partie, None, 0, None
     )
 
     assert en_cours is True
-    assert partie_retour is partie
     assert choisi == 1
     assert resultat_action is None
 
@@ -50,13 +49,11 @@ def test_echap_demande_la_fermeture():
     partie = Partie(regles=REGLES_NORMAL)
     evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)
 
-    en_cours, partie_retour, choisi, resultat_action, _ = traiter_evenements(
-        [evenement], partie, None, 0, REGLES_NORMAL, None
+    en_cours, choisi, resultat_action, _ = traiter_evenements(
+        [evenement], partie, None, 0, None
     )
 
     assert en_cours is False
-    assert resultat_action is None
-    assert partie_retour is partie
     assert choisi == 0
     assert resultat_action is None
 
@@ -65,9 +62,7 @@ def test_quitter_est_transmis_par_le_controleur():
     partie = Partie(regles=REGLES_NORMAL)
     evenement = pygame.event.Event(pygame.QUIT)
 
-    en_cours, _, _, _, _ = traiter_evenements(
-        [evenement], partie, None, 0, REGLES_NORMAL, None
-    )
+    en_cours, _, _, _ = traiter_evenements([evenement], partie, None, 0, None)
 
     assert en_cours is False
 
@@ -77,31 +72,15 @@ def test_clic_de_placement_remonte_le_resultat_du_moteur():
     resolution = SimpleNamespace(souris=lambda position: (100, 450))
     evenement = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(100, 450))
 
-    en_cours, partie_retour, _, resultat, _ = traiter_evenements(
-        [evenement], partie, resolution, 0, REGLES_NORMAL, None
+    en_cours, _, resultat, _ = traiter_evenements(
+        [evenement], partie, resolution, 0, None
     )
 
     assert en_cours is True
-    assert partie_retour is partie
     assert resultat is not None
     assert resultat.acceptee is True
     assert resultat.code == "ok"
     assert len(partie.soldats) == 1
-
-
-def test_espace_recommence_une_partie_terminee():
-    partie = Partie(regles=REGLES_NORMAL)
-    partie.etat = "terminee"
-    partie.vainqueur = Camp.A
-    resolution = SimpleNamespace(souris=lambda position: None)
-    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
-
-    _, nouvelle_partie, _, _, _ = traiter_evenements(
-        [evenement], partie, resolution, 0, REGLES_NORMAL, None
-    )
-
-    assert nouvelle_partie is not partie
-    assert nouvelle_partie.etat == "en_cours"
 
 
 def test_clic_de_placement_remonte_aussi_les_refus():
@@ -109,9 +88,7 @@ def test_clic_de_placement_remonte_aussi_les_refus():
     resolution = SimpleNamespace(souris=lambda position: (100, 300))
     evenement = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(100, 300))
 
-    _, _, _, resultat, _ = traiter_evenements(
-        [evenement], partie, resolution, 0, REGLES_NORMAL, None
-    )
+    _, _, resultat, _ = traiter_evenements([evenement], partie, resolution, 0, None)
 
     assert resultat is not None
     assert resultat.acceptee is False
@@ -119,87 +96,55 @@ def test_clic_de_placement_remonte_aussi_les_refus():
     assert resultat.message
 
 
+def test_la_touche_p_bascule_l_affichage_des_portees():
+    partie = Partie(regles=REGLES_NORMAL)
+    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p, mod=0)
+
+    *_, afficher = traiter_evenements(
+        [evenement], partie, None, 0, None, afficher_portee=True
+    )
+
+    assert afficher is False
+
+
+# Pas de pause ni de relance dans le solo : ces touches ne font rien.
+
+
 @pytest.mark.parametrize("vainqueur", [Camp.A, Camp.B, None])
-def test_espace_relance_apres_fin_de_partie(vainqueur):
-    partie = Partie(regles=REGLES_NORMAL)
-    partie.etat = "terminee"
-    partie.vainqueur = vainqueur
-    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
-
-    en_cours, partie_retour, _, resultat_action, _ = traiter_evenements(
-        [evenement], partie, None, 0, REGLES_NORMAL, None
-    )
-
-    assert en_cours is True
-    assert partie_retour is not partie
-    assert partie_retour.etat == "en_cours"
-    assert partie_retour.vainqueur is None
-    assert resultat_action is None
-
-
-def test_espace_ne_relance_pas_une_partie_en_cours():
-    partie = Partie(regles=REGLES_NORMAL)
-    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
-
-    _, partie_retour, _, _, _ = traiter_evenements(
-        [evenement], partie, None, 0, REGLES_NORMAL, None
-    )
-
-    assert partie_retour is partie
-
-
-def test_espace_ne_fait_rien_pendant_la_partie():
-    partie = Partie(regles=REGLES_NORMAL)
-    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
-
-    en_cours, partie_retour, _, resultat_action, _ = traiter_evenements(
-        [evenement], partie, None, 0, REGLES_NORMAL, None
-    )
-
-    assert en_cours is True
-    assert partie_retour is partie
-    assert partie_retour.etat == "en_cours"
-    assert resultat_action is None
-
-
-def _ctrl_p():
-    return pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p, mod=pygame.KMOD_CTRL)
-
-
-def test_ctrl_p_refuse_hors_mode_triche_sans_planter():
+def test_espace_ne_relance_pas_une_partie_terminee(vainqueur):
     gestionnaire = GestionnaireParties()
     session = gestionnaire.creer("normal")
+    session.partie.etat = "terminee"
+    session.partie.vainqueur = vainqueur
+    partie = session.partie
+    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
+
+    en_cours, choisi, resultat_action, _ = traiter_evenements(
+        [evenement], partie, None, 0, None, gestionnaire=gestionnaire, session=session
+    )
+
+    assert (en_cours, choisi, resultat_action) == (True, 0, None)
+    assert session.partie is partie
+    assert partie.etat == "terminee"
+
+
+@pytest.mark.parametrize("regles", [REGLES_NORMAL, REGLES_CHEAT])
+def test_ctrl_p_ne_met_pas_la_partie_en_pause(regles):
+    gestionnaire = GestionnaireParties()
+    session = gestionnaire.creer("normal", regles=regles)
+    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p, mod=pygame.KMOD_CTRL)
 
     traiter_evenements(
-        [_ctrl_p()],
+        [evenement],
         session.partie,
         None,
         0,
-        REGLES_NORMAL,
         None,
         gestionnaire=gestionnaire,
         session=session,
     )
 
     assert session.en_pause is False
-
-
-def test_ctrl_p_bascule_la_pause_en_mode_triche():
-    gestionnaire = GestionnaireParties()
-    session = gestionnaire.creer("normal", regles=REGLES_CHEAT)
-
-    for attendu in (True, False):
-        traiter_evenements(
-            [_ctrl_p()],
-            session.partie,
-            None,
-            0,
-            REGLES_CHEAT,
-            None,
-            gestionnaire=gestionnaire,
-            session=session,
-        )
-        assert session.en_pause is attendu
 
 
 # ----------------------------------------------------------------------

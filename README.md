@@ -176,9 +176,9 @@ Chaque personnage possède ses propres points de vie, dégâts, vitesse, portée
 | Touches `1` à `6` | Sélectionner un personnage |
 | Clic dans sa zone | Déployer le personnage sélectionné |
 | `P` | Afficher ou masquer les portées d'attaque |
-| `Ctrl` + `P` | Mettre la partie en pause ou la relancer (mode triche uniquement) |
-| `Espace` | Relancer une partie lorsqu'elle est terminée |
-| `Échap` | Quitter la partie |
+| `Échap` | Quitter la partie et revenir au menu |
+
+Une partie ne se met pas en pause et ne se relance pas à la touche : pour rejouer, on revient au menu et on lance une nouvelle partie.
 
 Pour les règles détaillées, consulter [`docs/engine/rules.md`](docs/engine/rules.md).
 

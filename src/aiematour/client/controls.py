@@ -11,12 +11,8 @@ from aiematour.commun.actions import ResultatAction
 from aiematour.commun.camp import Camp
 from aiematour.commun.characters import PERSONNAGES
 from aiematour.resources.manager import GestionnaireRessources
-from aiematour.server.game_manager import (
-    GestionnaireParties,
-    PrivilegeRefuse,
-    SessionPartie,
-)
-from aiematour.server.moteur.rules import Partie, Regles
+from aiematour.server.game_manager import GestionnaireParties, SessionPartie
+from aiematour.server.moteur.rules import Partie
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +32,6 @@ def traiter_evenements(
     partie: Partie,
     resolution: Resolution,
     choisi: int,
-    regles: Regles,
     ecran: pygame.Surface,
     *,
     gestionnaire: GestionnaireParties | None = None,
@@ -44,12 +39,16 @@ def traiter_evenements(
     ressources: GestionnaireRessources | None = None,
     camp: Camp = Camp.A,
     afficher_portee: bool = True,
-) -> tuple[bool, Partie, int, ResultatAction | None, bool]:
+) -> tuple[bool, int, ResultatAction | None, bool]:
     """Traite les événements et renvoie l'état et le résultat d'action.
 
-    Retourne ``(continuer, partie, sélection, résultat_action, afficher_portee)``. Le résultat
-    vaut ``None`` lorsqu'aucune tentative de placement n'a eu lieu. Ce module
-    ne dessine rien et ne fait pas progresser la simulation.
+    Retourne ``(continuer, sélection, résultat_action, afficher_portee)``. Le
+    résultat vaut ``None`` lorsqu'aucune tentative de placement n'a eu lieu. Ce
+    module ne dessine rien et ne fait pas progresser la simulation.
+
+    Les commandes sont la sélection d'un personnage, le placement, l'affichage
+    des portées et la sortie. Il n'y a ni pause ni relance : pour rejouer, on
+    quitte la partie et on repart du menu.
     """
     en_cours = True
     resultat_action: ResultatAction | None = None
@@ -70,32 +69,9 @@ def traiter_evenements(
             if evenement.key == pygame.K_ESCAPE:
                 en_cours = False
 
-            elif evenement.key == pygame.K_p and (
-                evenement.mod & pygame.KMOD_CTRL
-            ):  # à placer avant le pygame.K_p simple
-                if gestionnaire is not None and session is not None:
-                    # L'autorisation est vérifiée par le gestionnaire, pas ici.
-                    try:
-                        gestionnaire.definir_pause(
-                            session.partie_id, session.owner_token, not session.en_pause
-                        )
-                    except PrivilegeRefuse:
-                        logger.info(
-                            "Pause refusée : la partie n'est pas en mode triche"
-                        )
-
             elif evenement.key == pygame.K_p:
                 afficher_portee = not afficher_portee
                 jouer_clic()
-
-            elif evenement.key == pygame.K_SPACE and partie.etat == "terminee":
-                if gestionnaire is not None and session is not None:
-                    session = gestionnaire.recommencer(
-                        session.partie_id, session.owner_token
-                    )
-                    partie = session.partie
-                else:
-                    partie = Partie(regles=regles)
 
             elif pygame.K_1 <= evenement.key <= pygame.K_6:
                 index = evenement.key - pygame.K_1
@@ -137,4 +113,4 @@ def traiter_evenements(
         elif evenement.type == pygame.VIDEORESIZE:
             resolution.actualiser(ecran)
 
-    return en_cours, partie, choisi, resultat_action, afficher_portee
+    return en_cours, choisi, resultat_action, afficher_portee

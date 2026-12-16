@@ -31,7 +31,7 @@ Les numéros de version sont ceux de la vision. Les numéros d'étape ci-dessous
 
 La V2 est considérée comme livrée lorsque les conditions obligatoires suivantes sont réunies :
 
-- Le jeu solo V1 reste entièrement fonctionnel et n'est pas converti en client-serveur.
+- Le jeu solo V1 (tel que défini dans `vision.md` §4 : sans pause ni relance par touche) reste entièrement fonctionnel et n'est pas converti en client-serveur.
 - Le client graphique actuel est conservé : menu Tkinter et partie Pygame.
 - Un joueur peut héberger/créer un salon et obtenir son identifiant.
 - Un second joueur peut rejoindre ce salon à partir de cet identifiant.

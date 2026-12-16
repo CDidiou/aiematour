@@ -2,7 +2,7 @@
 
 - **Statut :** Référence (solo implémenté ; modalités réseau proposées, à valider)
 - **Domaine :** Architecture
-- **Dernière vérification :** 2026-12-12
+- **Dernière vérification :** 2026-12-17
 - **Documents associés :** `architecture/client_server.md` §2.8 (statistiques), `development/decisions.md`, `server/game_manager.md`, `development/status.md` (sujet 15)
 
 Ce document est la référence unique du mode triche. Il remplace les sections équivalentes de l'ancien `todo.md` (§2.9) et de `evolution/server_evolution.md` (§10), qui renvoient ici.
@@ -31,7 +31,7 @@ Tant que le serveur réseau n'existe pas (étape 3 de `development/roadmap.md`),
 - sans `.env` : ajouter `game: {cheat: true}` dans `config/config_user.yaml` ;
 - avec `.env` (facultatif) : `AIEMATOUR_CHEAT=1`. Cette variable d'environnement est prioritaire sur le YAML.
 
-`Ctrl+P` met alors en pause. Sans l'interrupteur, le gestionnaire refuse (`PrivilegeRefuse`) : un `.env` n'est donc pas nécessaire.
+Le client choisit alors le profil de règles `REGLES_CHEAT`, et la session est marquée en mode triche. Le client ne propose plus de pause (retirée du solo V1, qui n'a ni pause ni relance par touche) ; `definir_pause` reste une commande privilégiée du gestionnaire, que plus aucun écran ne déclenche.
 
 L'ancienne variable `CHEAT_KEY` (clé comparée côté client) est ignorée et signalée par un avertissement.
 
@@ -49,7 +49,7 @@ Conséquences :
 
 - la pause est réservée au salon concerné ;
 - le mode est fixé à la création du salon et ne change plus ;
-- `Ctrl+P` ne fonctionne que dans ce salon, pour son propriétaire, grâce à son jeton.
+- le client n'expose pas de pause en V2 : aucune touche ne la déclenche.
 
 ### Deux précisions à trancher
 
@@ -72,6 +72,7 @@ Conséquences :
 | Interrupteur solo `game.cheat` et `AIEMATOUR_CHEAT` | Fait (`config/app_config.py`) |
 | Clé `CHEAT_KEY` retirée du client | Fait (variable ignorée, avertissement) |
 | Tests de `definir_pause` et de `PrivilegeRefuse` | À écrire : `test_game_manager.py` importe `PrivilegeRefuse` sans l'utiliser |
+| Touche `Ctrl+P` du client | Retirée ; `test_ctrl_p_ne_met_pas_la_partie_en_pause` vérifie qu'elle n'a aucun effet |
 | Capacités dans `welcome`, `cheat_mode` dans `creer_salon`, bandeau « non classée » | Réseau, étapes 2 et 3 |
 | Politique d'équité en duel | À trancher |
 
