@@ -45,6 +45,10 @@ TexteCourt = Annotated[
     str, StringConstraints(min_length=1, max_length=128, strip_whitespace=True)
 ]
 NombreFini = StrictInt | Annotated[StrictFloat, Field(allow_inf_nan=False)]
+# Nombre fini positif ou nul (coûts, portées) : entier ou flottant strict.
+NombrePositifOuNul = Annotated[StrictInt, Field(ge=0)] | Annotated[
+    StrictFloat, Field(ge=0, allow_inf_nan=False)
+]
 Tick = Annotated[StrictInt, Field(ge=0)]
 Seq = Annotated[StrictInt, Field(ge=1)]
 
@@ -138,6 +142,7 @@ class SoldatEtat(ModeleStrict):
 
 
 class TirEtat(ModeleStrict):
+    id: Annotated[StrictInt, Field(ge=0)]
     depart: tuple[NombreFini, NombreFini]
     arrivee: tuple[NombreFini, NombreFini]
     duree: NombreFini
@@ -324,7 +329,8 @@ class Salon(EnveloppeServeur[SalonPayload]):
 
 class EntreeCatalogue(ModeleStrict):
     nom: NomPersonnage
-    cout: Annotated[StrictInt, Field(ge=0)]
+    # Coût réel pour le camp destinataire (peut être fractionnaire selon la difficulté).
+    cout: NombrePositifOuNul
     pv: Annotated[StrictInt, Field(ge=1)]
     attaque: Annotated[StrictInt, Field(ge=0)]
     vitesse: Annotated[StrictInt, Field(ge=0)]
@@ -338,6 +344,8 @@ class DebutPartiePayload(ModeleStrict):
     camp: Literal["A", "B"]
     # terrain: dict[str, Any]  # Client et serveur importent tous les deux commun.terrain. Aucun besoin de l’envoyer dans debut_partie
     catalogue: list[EntreeCatalogue]
+    # Portée de tir des tours (identique pour toutes les tours de la partie).
+    portee_tour: NombrePositifOuNul
     graine: StrictInt
     difficulte: TexteCourt | None = None  # utile pour l’UI
 

@@ -68,3 +68,58 @@ def test_python_dash_m_propage_le_code_de_main(monkeypatch):
         runpy.run_module("aiematour.server", run_name="__main__")
 
     assert sortie.value.code == 0
+
+
+def test_host_et_port_sont_lus_en_options():
+    args = cli.lire_arguments(["--host", "127.0.0.1", "--port", "9000"])
+
+    assert (args.host, args.port) == ("127.0.0.1", 9000)
+    assert cli.lire_arguments([]).host is None
+
+
+def test_main_transmet_les_surcharges_au_service(monkeypatch):
+    appels = []
+
+    async def servir_simule(config_path, **surcharges):
+        appels.append((config_path, surcharges))
+
+    monkeypatch.setattr(cli, "servir", servir_simule)
+
+    assert cli.main(["--port", "9000"]) == 0
+    assert appels == [(Path("config/serveur.yaml"), {"port": 9000})]
+
+
+def test_les_surcharges_remplacent_la_configuration(tmp_path):
+    fichier = tmp_path / "s.yaml"
+    fichier.write_text("network:\n  address: 0.0.0.0\n  port: 8765\nidentity:\n  name: Salle\n")
+
+    config = cli._config_effective(fichier, "127.0.0.1", 9000)
+
+    assert (config.network.address, config.network.port) == ("127.0.0.1", 9000)
+    assert config.identity.name == "Salle"
+
+
+def test_sans_surcharge_la_configuration_est_inchangee(tmp_path):
+    fichier = tmp_path / "s.yaml"
+    fichier.write_text("network:\n  port: 9999\n")
+
+    assert cli._config_effective(fichier, None, None).network.port == 9999
+
+
+def test_un_port_invalide_est_une_erreur_de_configuration(tmp_path):
+    fichier = tmp_path / "s.yaml"
+    fichier.write_text("identity:\n  name: X\n")
+
+    with pytest.raises(ValueError):
+        cli._config_effective(fichier, None, 70000)
+
+
+def test_le_fichier_par_defaut_absent_donne_les_valeurs_par_defaut(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+
+    assert cli._config_effective(cli.CONFIG_PAR_DEFAUT, None, 9000).network.port == 9000
+
+
+def test_un_fichier_explicite_absent_reste_une_erreur(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        cli._config_effective(tmp_path / "absent.yaml", None, None)

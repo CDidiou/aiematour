@@ -387,13 +387,14 @@ Exemple de forme indicative :
     "salon_id": "salon-123",
     "camp": "A",
     "catalogue": [],
+    "portee_tour": 145,
     "graine": 12345,
     "difficulte": null
   }
 }
 ```
 
-Le client connaît déjà le terrain (`commun/terrain.py`, partagé avec le serveur) : il n'est pas transmis. `catalogue` est une liste d'entrées `nom`, `cout`, `pv`, `attaque`, `vitesse`, `portee`, `fort_contre`, `faible_contre`. `graine` initialise le hasard déterministe.
+Le client connaît déjà le terrain (`commun/terrain.py`, partagé avec le serveur) : il n'est pas transmis. `catalogue` est une liste d'entrées `nom`, `cout`, `pv`, `attaque`, `vitesse`, `portee`, `fort_contre`, `faible_contre`. `cout` est le coût réel (entier ou décimal positif ou nul, jamais arrondi). `portee_tour` (obligatoire, nombre positif ou nul) est la portée des tours. Ces données statiques sont transmises une fois ici ; les snapshots ne les répètent pas. `graine` initialise le hasard déterministe.
 
 Les conditions exactes de lancement et l'attribution des camps restent à définir (§15). Le message `debut_partie` marque le passage du salon à une partie créée ; il ne signifie pas que salon et partie sont un même objet.
 
@@ -531,12 +532,22 @@ Exemple indicatif :
     "energie_max": 100,
     "tours": [],
     "soldats": [],
-    "tirs": []
+    "tirs": [
+      {
+        "id": 0,
+        "depart": [120, 240],
+        "arrivee": [180, 260],
+        "duree": 0.1,
+        "camp": "A"
+      }
+    ]
   }
 }
 ```
 
 Le contenu exact de `payload` doit correspondre au modèle de données public du jeu. Il contient les informations nécessaires au rendu et aux décisions du client, sans exposer les objets Python internes ni les données privées du serveur (jetons, camp adverse).
+
+Chaque élément de `tirs` contient un `id` entier, unique et croissant à l'échelle d'une partie, ainsi que `depart`, `arrivee`, `duree` et `camp`. Le même tir conserve son identifiant dans tous les snapshots où il est présent. Les identifiants ne sont pas réutilisés après expiration d'un tir.
 
 Le format historique `etat_partie` ne doit pas subsister comme message réseau concurrent dans la convention V1.0. Les données qu'il contient peuvent être reprises dans le payload du snapshot après définition du schéma canonique.
 

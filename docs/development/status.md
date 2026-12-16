@@ -104,8 +104,12 @@ Conception : `resources/architecture.md`. Ce tableau remplace l'ancien suivi des
 |---|---|---|---|
 | 1. Socle des thèmes | Fait | `theme.py`, `theme_loader.py`, tests dans `tests/resources/` (chemins, liens symboliques, six images obligatoires) | Exécuter Ruff sur le paquet ; évaluer la course entre validation et ouverture d'un fichier (faible priorité) |
 | 2. Gestionnaire central | Fait | `GestionnaireRessources` (`image`, `police`, `son`, `precharger`, `fermer`), `ChargeurRessources`, adaptateurs Pygame et Tkinter ; `tests/resources/test_gestionnaire_ressources.py` couvre caches, préchargement, fermeture idempotente et refus après fermeture | Couvrir le critère du §9.9 de `resources/architecture.md` encore absent : l'isolation d'une erreur de nettoyage |
-| 3. Intégration du menu Tkinter | Partielle | `client/menu/menu.py` construit le gestionnaire et dérive sa palette du thème (`_palette_menu`) | Vérifier les styles encore codés en dur. Le menu sera remplacé par un menu Pygame à l'étape 1bis de la roadmap |
+| 3. Intégration du menu Tkinter | Partielle | `client/menu/menu.py` construit le gestionnaire et dérive sa palette du thème (`_palette_menu`) | Vérifier les styles encore codés en dur. Le menu sera remplacé par un menu Pygame à la version V4 de la roadmap |
 | 4. Intégration du jeu Pygame | Partielle | `client/game.py` crée le gestionnaire ; `client/display.py` lit le thème mais garde des couleurs de repli (`defaut=`) | Retirer ou justifier les couleurs de repli ; intégrer les sons du jeu |
 | 5. Thèmes multiples | Non commencé | Un seul thème (`resources/themes/classic.toml`) ; sélection par `display.theme` | Deuxième thème (idées de palettes : `archive/ui_notes.md`), test de changement au redémarrage |
 | 6. Packaging | Non vérifié | Aiguillage `--aiematour-jeu` dans `client/__main__.py` pour l'exécutable | Inclusion de `resources/`, chemins sous PyInstaller, lancement depuis un autre répertoire (`evolution/deployment.md`) |
 | (hors étapes) | À faire | `client/resolution.py` : résolution logique du terrain | Revoir le nom des constantes (taille physique ou logique) |
+
+**Serveur local (2026-12-16) :** `client/serveur_local.py` (`ServeurLocal`) et options `--host`/`--port` du serveur ; tests `tests/client/test_serveur_local.py` et `tests/server/test_cli.py`. L'écran « Héberger » n'existe pas encore.
+
+**Vue d'affichage (2026-12-16) :** `client/vue.py` (`VueJeu`) alimente le rendu ; coûts et `portee_tour` sont dans `debut_partie`. Tests : `tests/client/test_vue.py`, `tests/client/test_display.py`, contrat dans `tests/commun/test_messages.py`.

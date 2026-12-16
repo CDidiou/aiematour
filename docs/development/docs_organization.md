@@ -73,7 +73,7 @@ La vision (`vision.md`) fixe la direction produit. Elle n’est pas réécrite �
 
 ## 7. Construction du site documentaire
 
-``bash
+```bash
 mkdocs build --strict
 ```
 

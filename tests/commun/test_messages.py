@@ -7,6 +7,7 @@ from aiematour.commun.messages import (
     ActionResult,
     Connexion,
     CreerSalon,
+    DebutPartie,
     Hello,
     MessageInvalide,
     Ping,
@@ -106,3 +107,58 @@ def test_version_protocole_et_sequence_client_strictes():
     message["seq"] = None
     with pytest.raises(MessageInvalide):
         valider_message(message, direction="client")
+
+
+# ----------------------------------------------------------------------
+# debut_partie : données statiques de la partie (catalogue, portée des tours)
+# ----------------------------------------------------------------------
+
+
+def entree(**champs):
+    return {
+        "nom": "Ninja", "cout": 3, "pv": 160, "attaque": 40, "vitesse": 90,
+        "portee": 30, "fort_contre": "Archer", "faible_contre": "Golem",
+    } | champs  # fmt: skip
+
+
+def debut_partie(**payload):
+    base = {
+        "salon_id": "s1", "camp": "A", "catalogue": [entree()],
+        "portee_tour": 130, "graine": 1, "difficulte": "normal",
+    } | payload  # fmt: skip
+    return enveloppe("debut_partie", base, partie_id="p1", seq=1)
+
+
+def test_debut_partie_valide_porte_le_catalogue_et_la_portee_des_tours():
+    message = valider_message(debut_partie(), direction="serveur")
+
+    assert isinstance(message, DebutPartie)
+    assert message.payload.portee_tour == 130
+    assert message.payload.catalogue[0].cout == 3
+
+
+@pytest.mark.parametrize("cout", [0, 2, 2.4, 4.5])
+def test_le_cout_d_un_personnage_peut_etre_fractionnaire(cout):
+    message = valider_message(debut_partie(catalogue=[entree(cout=cout)]), direction="serveur")
+
+    assert message.payload.catalogue[0].cout == cout
+
+
+@pytest.mark.parametrize("cout", [-1, -0.1, float("inf"), float("nan"), True, "3", None])
+def test_un_cout_invalide_est_refuse(cout):
+    with pytest.raises(MessageInvalide):
+        valider_message(debut_partie(catalogue=[entree(cout=cout)]), direction="serveur")
+
+
+@pytest.mark.parametrize("portee", [-1, float("inf"), True, "130", None])
+def test_une_portee_de_tour_invalide_est_refusee(portee):
+    with pytest.raises(MessageInvalide):
+        valider_message(debut_partie(portee_tour=portee), direction="serveur")
+
+
+def test_la_portee_des_tours_est_obligatoire():
+    message = debut_partie()
+    del message["payload"]["portee_tour"]
+
+    with pytest.raises(MessageInvalide):
+        valider_message(message, direction="serveur")

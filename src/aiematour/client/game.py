@@ -15,15 +15,17 @@ import pygame
 from aiematour.client.display import dessiner
 from aiematour.client.controls import dernier_resultat_de_pose, traiter_evenements
 from aiematour.client.resolution import Resolution
+from aiematour.client.vue import VueJeu, parametres_depuis_dict, vue_depuis_snapshot
 from aiematour.commun.timing import AccumulateurDePas
 from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.config import app_config, logging_setup
-from aiematour.config.config_models import AppConfig
+from aiematour.config.config_models import UserConfig, WindowSettings
 from aiematour.resources.adaptateurs.audio_pygame import AdaptateurAudioPygame
 from aiematour.resources.adaptateurs.pygame import AdaptateurPygame
 from aiematour.resources.manager import GestionnaireRessources
 from aiematour.server.game_manager import GestionnaireParties, SessionPartie
 from aiematour.server.moteur.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Regles
+from aiematour.server.serializer import parametres_partie_vers_dict, serialiser_snapshot
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +34,7 @@ HAUTEUR_MIN = 600
 HAUTEUR_FENETRE_BASE = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
 
 
-def is_cheat_mode(config: AppConfig) -> bool:
+def is_cheat_mode(config: UserConfig) -> bool:
     """Interrupteur de triche du solo local (`game.cheat` ou AIEMATOUR_CHEAT).
 
     Ne protège rien : l'autorisation réelle est vérifiée par le gestionnaire
@@ -41,7 +43,7 @@ def is_cheat_mode(config: AppConfig) -> bool:
     return bool(config.game.cheat)
 
 
-def selectionner_regles(difficulte: str, config: AppConfig) -> Regles:
+def selectionner_regles(difficulte: str, config: UserConfig) -> Regles:
     """Sélectionne le profil de règles, en tenant compte du mode triche."""
     cheat_actif = is_cheat_mode(config)
     if cheat_actif:
@@ -52,13 +54,55 @@ def selectionner_regles(difficulte: str, config: AppConfig) -> Regles:
     return NIVEAUX.get(difficulte, REGLES_NORMAL)
 
 
-def creer_fenetre() -> pygame.Surface:
-    """Initialise la fenêtre Pygame aux dimensions logiques de base."""
-    largeur = max(LARGEUR_TERRAIN, LARGEUR_MIN)
-    hauteur = max(HAUTEUR_FENETRE_BASE, HAUTEUR_MIN)
-    ecran = pygame.display.set_mode((largeur, hauteur), pygame.RESIZABLE | pygame.SHOWN)
+def creer_fenetre(preferences: WindowSettings | None = None) -> pygame.Surface:
+    """Initialise Pygame selon les préférences utilisateur de fenêtre."""
+    preferences = preferences or WindowSettings()
+    largeur = max(preferences.width, LARGEUR_MIN, LARGEUR_TERRAIN)
+    hauteur = max(preferences.height, HAUTEUR_MIN, HAUTEUR_FENETRE_BASE)
+    drapeaux = pygame.SHOWN
+    if preferences.mode == "fullscreen":
+        drapeaux |= pygame.FULLSCREEN
+        dimensions = (0, 0)
+    else:
+        dimensions = (largeur, hauteur)
+        if preferences.mode == "borderless":
+            drapeaux |= pygame.NOFRAME
+        if preferences.resizable and preferences.mode == "windowed":
+            drapeaux |= pygame.RESIZABLE
+    ecran = pygame.display.set_mode(dimensions, drapeaux)
     pygame.display.set_caption("La Bataille des Tours")
     return ecran
+
+
+class VueLocale:
+    """Fournit la ``VueJeu`` d'une session locale, par le chemin commun au réseau.
+
+    Le solo passe par le sérialiseur puis par le même convertisseur que le futur
+    client réseau (``vue_depuis_snapshot``) : le rendu est donc identique dans les
+    deux modes. La vue n'est recalculée que lorsque la partie a avancé (20 Hz),
+    pas à chaque image affichée (60 fps).
+
+    Dernier module du client à connaître le gestionnaire local : il disparaît
+    avec l'adaptateur local de l'étape 1 de la roadmap.
+    """
+
+    def __init__(self, session: SessionPartie) -> None:
+        self._session = session
+        self._parametres = parametres_depuis_dict(
+            session.camp, parametres_partie_vers_dict(session.partie, session.camp)
+        )
+        self._cle: tuple[int, int] | None = None
+        self._vue: VueJeu | None = None
+
+    def vue(self) -> VueJeu:
+        session = self._session
+        with session.verrou:
+            cle = (id(session.partie), session.tick)
+            if self._vue is None or cle != self._cle:
+                snapshot = serialiser_snapshot(session, seq=1, pour_camp=session.camp)
+                self._vue = vue_depuis_snapshot(self._parametres, snapshot)
+                self._cle = cle
+            return self._vue
 
 
 def executer_boucle(
@@ -81,14 +125,14 @@ def executer_boucle(
     affichage_resolution.actualiser(ecran)
     resultat_action = None
     partie = session.partie
+    vue_locale = VueLocale(session)
     dessiner(
         surface_jeu,
         polices,
-        partie,
+        vue_locale.vue(),
         choisi,
         images,
         resultat_action,
-        session.camp,
         ressources.theme,
         afficher_portee=afficher_portee,
     )
@@ -138,11 +182,10 @@ def executer_boucle(
         dessiner(
             surface_jeu,
             polices,
-            partie,
+            vue_locale.vue(),
             choisi,
             images,
             resultat_action,
-            session.camp,
             ressources.theme,
             afficher_portee=afficher_portee,
         )
@@ -157,15 +200,16 @@ def main(difficulte: str = "normal") -> None:
     """Configure puis lance une partie Pygame."""
     log.info("Difficulté reçue : %s", difficulte)
     config = app_config.load_config()
+    preferences = app_config.load_user_config()
     logging_setup.configure_logging(config.logging)
-    regles = selectionner_regles(difficulte, config)
+    regles = selectionner_regles(difficulte, preferences)
 
     gestionnaire = None
     session = None
     ressources = None
     try:
         pygame.init()
-        ecran = creer_fenetre()
+        ecran = creer_fenetre(preferences.display.window)
         surface_jeu = pygame.Surface((LARGEUR_TERRAIN, HAUTEUR_FENETRE_BASE))
 
         # Les adaptateurs Pygame sont propres à ce processus client.
@@ -174,7 +218,7 @@ def main(difficulte: str = "normal") -> None:
         try:
             ressources = GestionnaireRessources(
                 config.resources.subdir,
-                config.display.theme,
+                preferences.display.theme,
                 adaptateur_graphique,
                 adaptateur_audio,
             )

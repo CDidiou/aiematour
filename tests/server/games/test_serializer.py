@@ -226,3 +226,50 @@ def test_seq_obligatoire_sur_serialiser_snapshot(session):
     """L'API ne fournit plus de valeur par défaut : la connexion doit passer seq."""
     with pytest.raises(TypeError):
         serialiser_snapshot(session)  # type: ignore[call-arg]
+
+
+# ----------------------------------------------------------------------
+# Données statiques de partie (debut_partie)
+# ----------------------------------------------------------------------
+
+
+def test_les_parametres_de_partie_portent_les_couts_reels_du_camp_sans_arrondi():
+    from dataclasses import replace
+
+    from aiematour.commun.camp import Camp
+    from aiematour.commun.characters import PERSONNAGES
+    from aiematour.commun.messages import EntreeCatalogue
+    from aiematour.server.moteur.parameters import ParametresCamp
+    from aiematour.server.moteur.rules import Partie, Regles
+    from aiematour.server.serializer import parametres_partie_vers_dict
+
+    regles = replace(Regles(), camp_a=ParametresCamp(cout_personnages=0.8), portee_tour=140)
+    partie = Partie(regles=regles)
+
+    parametres = parametres_partie_vers_dict(partie, Camp.A)
+
+    assert parametres["portee_tour"] == 140
+    entrees = [EntreeCatalogue.model_validate(e) for e in parametres["catalogue"]]
+    assert [e.cout for e in entrees] == [partie.cout_personnage(Camp.A, p) for p in PERSONNAGES]
+    assert any(e.cout != round(e.cout) for e in entrees)  # un coût fractionnaire survit
+    # L'autre camp a ses propres coûts.
+    autre = parametres_partie_vers_dict(partie, Camp.B)["catalogue"]
+    assert [e["cout"] for e in autre] == [partie.cout_personnage(Camp.B, p) for p in PERSONNAGES]
+
+
+def test_snapshot_serialize_identifiant_des_tirs(partie):
+    premier = partie._creer_tir((1, 2), (3, 4), 0.15, Camp.A)
+    partie._creer_tir((5, 6), (7, 8), 0.15, Camp.B)
+
+    payload = snapshot_vers_dict(
+        partie, tick=1, seq=2, partie_id=PARTIE_ID_TEST, pour_camp=Camp.A
+    )["payload"]
+
+    assert [tir["id"] for tir in payload["tirs"]] == [premier.id, 1]
+    assert payload["tirs"][0] == {
+        "id": 0,
+        "depart": [1, 2],
+        "arrivee": [3, 4],
+        "duree": 0.15,
+        "camp": "A",
+    }

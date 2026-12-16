@@ -25,7 +25,7 @@ Le projet évolue vers une architecture client/serveur afin de permettre des par
 
 - Choix du niveau de difficulté et lancement d'une partie (`JOUER`).
 - Consultation des caractéristiques des personnages (`CARTES`).
-- Réglages (`SETTINGS`) : thème, difficulté par défaut et serveur, enregistrés dans `config/config_user.yaml`.
+- Réglages (`SETTINGS`) : thème, difficulté par défaut et serveur, enregistrés dans le fichier utilisateur `config_user.yaml`.
 
 ### Architecture et simulation
 
@@ -134,7 +134,7 @@ python -m aiematour.server --config config/serveur.yaml
 
 Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans `config/serveur.yaml`). Il accueille deux joueurs par partie : identification, salons, démarrage de la partie quand les joueurs sont prêts, simulation à 20 Hz, snapshots, actions, abandon et reprise après une coupure (60 s). Il peut aussi héberger une partie solo contre l'IA. Le client graphique ne sait pas encore s'y connecter : le protocole se teste aujourd'hui par les tests d'acceptation (`tests/server/network/test_acceptance_lan.py`). Voir [État du développement](#état-du-développement).
 
-Si le fichier de configuration est introuvable ou invalide, la commande journalise l'erreur et se termine avec le code de sortie 2.
+Les options `--host` et `--port` remplacent `network.address` et `network.port` du fichier (le client s'en sert pour lancer un serveur local). Si le fichier par défaut `config/serveur.yaml` est absent, les valeurs par défaut s'appliquent avec un avertissement. Si un fichier demandé avec `--config` est introuvable, ou si la configuration est invalide, la commande journalise l'erreur et se termine avec le code de sortie 2.
 
 ## Règles du jeu
 
@@ -184,30 +184,43 @@ Pour les règles détaillées, consulter [`docs/engine/rules.md`](docs/engine/ru
 
 ## Configuration
 
-Les fichiers de configuration sont regroupés dans `config/`.
+Les configurations ont des responsabilités séparées :
 
 | Fichier | Rôle |
 |---|---|
-| `config_app.yaml` | Configuration générale : application, journaux, dossier de ressources, fenêtre |
-| `config_user.yaml` | Préférences de l'utilisateur (thème, difficulté par défaut…). Créé automatiquement s'il est absent, et modifié par la fenêtre `SETTINGS` du menu |
+| `config/config_app.yaml` | Configuration technique de l'application : identité, journaux et ressources |
+| `config_user.yaml` | Préférences personnelles : pseudo, réseau par défaut, affichage, fenêtre et options de jeu |
+| `config/serveur.yaml` | Paramètres propres au processus serveur |
 | `.env` (facultatif, à la racine) | Variables d'environnement locales, lues par `python-dotenv` |
 
-`config_user.yaml` est fusionné avec `config_app.yaml` : les valeurs de l'utilisateur l'emportent. Le chargement est assuré par le module `aiematour.config`.
+`AppConfig` et `UserConfig` sont validés séparément. Le fichier utilisateur ne peut pas modifier `app`, `logging` ou `resources`. Il n'existe aucune fusion entre les deux configurations.
+
+Le fichier utilisateur est enregistré dans le répertoire de configuration de l'utilisateur déterminé par `platformdirs` (par exemple `%APPDATA%/AieMaTour` sous Windows et `~/.config/AieMaTour` sous Linux). Le `config/config_user.yaml` livré avec le projet sert de configuration initiale/de repli pour les installations existantes. Le chargement ne crée ni fichier ni répertoire ; la première sauvegarde crée le dossier personnel. Si un ancien `config_user.yaml` existe encore dans le dossier `config/` de l’installation, il sert de repli et ses préférences sont reprises lors de la première sauvegarde explicite dans le dossier personnel.
 
 Le mode triche du solo local s'active avec `game.cheat: true` dans `config_user.yaml`, ou avec la variable d'environnement `AIEMATOUR_CHEAT=1` (par exemple dans `.env`), qui l'emporte sur le YAML. Ce n'est pas un secret : il ne sert qu'en solo. En réseau, seul le serveur décidera. L'ancienne variable `CHEAT_KEY` est ignorée.
 
 Exemple de `config_user.yaml` :
 
 ```yaml
+pseudo:
+  name: ""
+network:
+  server: local
+  address: 127.0.0.1
+  port: 8765
 display:
   theme: classic
+  window:
+    mode: windowed
+    width: 500
+    height: 900
+    resizable: true
+game:
+  difficulty: normal
+  cheat: false
 ```
 
-Les journaux se règlent dans la section `logging` de `config_app.yaml` (`level`, `format`, `output: console | file`).
-
-Les ressources se trouvent dans `resources/` : images, polices, sons et thèmes (`resources/themes/classic.toml`). La structure d'un thème est décrite dans [`docs/resources/architecture.md`](docs/resources/architecture.md).
-
-Le serveur lit `config/serveur.yaml` (adresse, port, nom, délai de reprise, autorisation du mode triche). Les clés `max_sessions`, `max_messages_per_second` et `min_client_protocol_version` sont validées mais pas encore appliquées. Le fichier `client.yaml`, prévu pour l'adresse du serveur côté client, n'existe pas encore.
+Les journaux se règlent dans la section `logging` de `config/config_app.yaml` (`level`, `format`, `output: console | file`). Les ressources se trouvent dans `resources/`.
 
 ## Architecture du projet
 
@@ -215,7 +228,7 @@ Le serveur lit `config/serveur.yaml` (adresse, port, nom, délai de reprise, aut
 AieMaTour/
 ├── config/
 │   ├── config_app.yaml
-│   └── config_user.yaml
+│   └── config_user.yaml  # modèle initial / repli
 │
 ├── docs/
 │   ├── architecture/      # architecture du jeu, du moteur, client/serveur
@@ -262,7 +275,7 @@ Contient les éléments partagés entre le client et le serveur : camps, personn
 
 ### `config`
 
-Charge, fusionne et valide les fichiers de configuration, et initialise les journaux.
+Charge et valide séparément les configurations applicative et utilisateur, et initialise les journaux.
 
 ### `resources`
 

@@ -31,8 +31,8 @@ class Resources(ConfigModel):
 
 class WindowSettings(ConfigModel):
     mode: Literal["windowed", "fullscreen", "borderless"] = "windowed"
-    width: int = Field(default=1280, gt=0)
-    height: int = Field(default=720, gt=0)
+    width: int = Field(default=500, gt=0)
+    height: int = Field(default=900, gt=0)
     resizable: bool = True
 
 
@@ -45,24 +45,32 @@ class GameSettings(ConfigModel):
     difficulty: Literal["decouverte", "facile", "normal", "difficile", "expert"] = (
         "normal"
     )
-    # Interrupteur de triche pour le solo local uniquement. Ce n'est pas un
-    # secret : le joueur contrôle sa machine. En réseau, le serveur décide
-    # seul (config serveur) ; un client ne peut jamais l'activer.
+    # Interrupteur de triche pour le solo local uniquement.
     cheat: bool = False
 
 
 class NetworkSettings(ConfigModel):
-    # Le mode réseau n'est pas encore implémenté ; seul le mode local est actif.
+    # Seul le mode local est actuellement disponible.
     server: Literal["local"] = "local"
+    address: str = "127.0.0.1"
+    port: int = Field(default=8765, gt=0, le=65535)
+
+
+class PseudoSettings(ConfigModel):
+    name: str = ""
+
+
+class UserConfig(ConfigModel):
+    pseudo: PseudoSettings = Field(default_factory=PseudoSettings)
+    network: NetworkSettings = Field(default_factory=NetworkSettings)
+    display: DisplaySettings = Field(default_factory=DisplaySettings)
+    game: GameSettings = Field(default_factory=GameSettings)
 
 
 class AppConfig(ConfigModel):
     app: AppSettings
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
     resources: Resources = Field(default_factory=Resources)
-    display: DisplaySettings = Field(default_factory=DisplaySettings)
-    game: GameSettings = Field(default_factory=GameSettings)
-    network: NetworkSettings = Field(default_factory=NetworkSettings)
 
     @model_validator(mode="after")
     def resolve_paths(self) -> Self:

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Literal, Protocol
 
+from aiematour.commun.actions import ResultatAction
 from aiematour.commun.camp import Camp
 from aiematour.commun.characters import PAR_NOM, Personnage
 from aiematour.commun.timing import DT
@@ -33,17 +34,17 @@ logger = logging.getLogger(__name__)
 # RÈGLES ET DIFFICULTÉ
 # ============================================================
 Position2D = tuple[float, float]
-PositionTir = tuple[Position2D, Position2D, float, Camp]
 
 
-@dataclass(frozen=True)
-class ResultatAction:
-    """Résultat explicite de la validation d'une action du joueur."""
+@dataclass(slots=True)
+class Tir:
+    """Événement de tir éphémère, identifié de façon stable dans une partie."""
 
-    acceptee: bool
-    code: str
-    message: str
-    cout: float = 0.0
+    id: int
+    depart: Position2D
+    arrivee: Position2D
+    duree: float
+    camp: Camp
 
 
 @dataclass(frozen=True)
@@ -254,9 +255,10 @@ def distance(a: Positionnable, b: Positionnable) -> float:
 
 class Partie:
     soldats: list[Soldat]
-    tirs: list[PositionTir]
+    tirs: list[Tir]
     tours: list[Tour]
     _prochain_id_soldat: int
+    _prochain_id_tir: int
 
     def __init__(
         self,
@@ -288,6 +290,7 @@ class Partie:
         self.soldats = []
         self.tirs = []
         self._prochain_id_soldat = 0
+        self._prochain_id_tir = 0
         self.tours = []
 
         for camp in (Camp.B, Camp.A):  # même ordre qu'avant : ids des tours inchangés
@@ -446,7 +449,12 @@ class Partie:
         # Nettoyage des éléments détruits
         self.soldats = [soldat for soldat in self.soldats if soldat.vivant]
 
-        self.tirs = [(a, b, t - DT, camp) for a, b, t, camp in self.tirs if t > DT]
+        tirs_actifs: list[Tir] = []
+        for tir in self.tirs:
+            tir.duree -= DT
+            if tir.duree > 0:
+                tirs_actifs.append(tir)
+        self.tirs = tirs_actifs
 
         # La fin de partie est déterminée une fois le cycle entièrement résolu.
         self.actualiser_etat()
@@ -494,8 +502,8 @@ class Partie:
 
             soldat.recharge = self.regles.recharge_attaque
 
-            self.tirs.append(
-                ((soldat.x, soldat.y), (cible.x, cible.y), 0.15, soldat.camp)
+            self._creer_tir(
+                (soldat.x, soldat.y), (cible.x, cible.y), 0.15, soldat.camp
             )
 
     def _tirer(self, tour: Tour, dt: float) -> None:
@@ -522,4 +530,19 @@ class Partie:
 
             tour.recharge = self.regles.recharge_tour
 
-            self.tirs.append(((tour.x, tour.y), (cible.x, cible.y), 0.15, tour.camp))
+            self._creer_tir((tour.x, tour.y), (cible.x, cible.y), 0.15, tour.camp)
+
+    def _creer_tir(
+        self, depart: Position2D, arrivee: Position2D, duree: float, camp: Camp
+    ) -> Tir:
+        """Crée un tir avec un identifiant unique, jamais réutilisé dans la partie."""
+        tir = Tir(
+            id=self._prochain_id_tir,
+            depart=depart,
+            arrivee=arrivee,
+            duree=duree,
+            camp=camp,
+        )
+        self._prochain_id_tir += 1
+        self.tirs.append(tir)
+        return tir

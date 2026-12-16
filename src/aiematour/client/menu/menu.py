@@ -78,7 +78,7 @@ def _creer_gestionnaire(
     try:
         return GestionnaireRessources(
             config.resources.subdir,
-            nom_theme or config.display.theme,
+            nom_theme or "classic",
             adaptateur_graphique,
             adaptateur_audio,
         )
@@ -245,13 +245,14 @@ def _placer_fond(
 
 def main() -> None:
     config = app_config.load_config()
+    preferences = app_config.load_user_config()
     logging_setup.configure_logging(config.logging)
     logger.info("Ouverture du menu")
 
     fenetre_menu = tk.Tk()
     gestionnaire = None
     try:
-        gestionnaire = _creer_gestionnaire(fenetre_menu, config)
+        gestionnaire = _creer_gestionnaire(fenetre_menu, config, preferences.display.theme)
         couleurs = _palette_menu(gestionnaire)
         polices = _appliquer_styles(fenetre_menu, gestionnaire, couleurs)
         fenetre_menu.title("La Bataille des Tours")
@@ -289,7 +290,7 @@ def main() -> None:
             (
                 nom
                 for nom, code in DIFFICULTES.items()
-                if code == config.game.difficulty
+                if code == preferences.game.difficulty
             ),
             "Normal",
         )
@@ -307,7 +308,7 @@ def main() -> None:
                 fenetre_menu,
                 config,
                 etat["difficulte"],
-                config.display.theme,
+                preferences.display.theme,
                 couleurs,
                 polices,
                 mettre_a_jour_difficulte,

@@ -118,7 +118,7 @@ valeur de `action_type` est rejetée comme `action_non_supportee`.
 | `connecte` | `Connecte` | `profil` (`pseudo`, `joueur_id`) et `jeton_reprise` |
 | `salons` | `Salons` | Liste de `SalonPublic` |
 | `salon` | `Salon` | Un `SalonPublic` |
-| `debut_partie` | `DebutPartie` | `partie_id` dans l'enveloppe ; `salon_id`, `camp`, `catalogue` (liste d'`EntreeCatalogue`), `graine`, `difficulte` facultative |
+| `debut_partie` | `DebutPartie` | `partie_id` dans l'enveloppe ; `salon_id`, `camp`, `catalogue` (liste d'`EntreeCatalogue`, coût réel éventuellement décimal), `portee_tour`, `graine`, `difficulte` facultative |
 | `action_result` | `ActionResult` | `partie_id` ; `action_id`, `status`, `applied_tick` et `reason` |
 | `snapshot` | `Snapshot` | `partie_id`, `tick` ; payload `EtatPublic` |
 | `game_event` | `GameEvent` | `partie_id`, `tick` ; `event_type`, `data` |
@@ -154,7 +154,7 @@ non un objet contenant un sous-champ `etat`.
     et rayon ;
 -   `soldats` : identifiant, camp, nom, coordonnées, points de vie et
     rayon ;
--   `tirs` : positions de départ et d'arrivée, durée et camp ;
+-   `tirs` : identifiant entier stable dans la partie, positions de départ et d'arrivée, durée restante et camp ;
 -   `difficulte` et `raison_fin`, facultatifs.
 
 Le sérialiseur construit cet état public depuis `Partie`, puis le valide
@@ -178,7 +178,15 @@ Exemple réduit conforme à la structure du modèle :
     "energie_max": 100,
     "tours": [],
     "soldats": [],
-    "tirs": []
+    "tirs": [
+      {
+        "id": 0,
+        "depart": [120, 240],
+        "arrivee": [180, 260],
+        "duree": 0.1,
+        "camp": "A"
+      }
+    ]
   }
 }
 ```

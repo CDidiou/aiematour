@@ -60,6 +60,9 @@ tests/
 │
 ├── client/
 │   ├── test_game.py
+│   ├── test_vue.py
+│   ├── test_serveur_local.py
+│   ├── test_display.py
 │   └── test_player_actions.py
 │
 ├── commun/
@@ -569,13 +572,13 @@ désormais couvertes dans `tests/server/network/` et `tests/commun/` :
     client simulé ; la détection des trous de `seq` par le vrai client reste
     à tester avec le client réseau (voir `development/status.md`, sujets 7
     et 9).
--   Aucun test ne vérifie par automatisation que le client graphique ne
-    dépend pas du serveur ou du moteur (voir `development/roadmap.md`,
-    étape 0).
+-   `tests/architecture/test_dependances.py` verrouille les frontières entre
+    paquets, mais le client dépend encore du serveur par 6 exceptions
+    listées (`EXCEPTIONS_CLIENT`) que l'étape 1 doit supprimer.
 -   Pas d'essai sur deux machines physiques (critère de l'étape 2).
 -   Rendu Pygame : pas de test visuel ni de comparaison d'images.
 -   Menu Tkinter : pas de test d'interface automatisé (le menu sera
-    remplacé à l'étape 1bis).
+    remplacé à la version V4).
 -   Configuration : `tests/config/test_app_config.py` ne couvre qu'une partie
     des sections (7 tests).
 -   Un test dépend du dossier `resources/themes/` du dépôt ; il échoue si
@@ -588,18 +591,15 @@ désormais couvertes dans `tests/server/network/` et `tests/commun/` :
 Recommandations déduites des limites du §11.3 ; elles ne décrivent pas
 des tests déjà présents.
 
-1.  **Test d'architecture du client :** interdire les imports de
-    `aiematour.server.*` depuis `aiematour.client.*`, avec une liste
-    d'exceptions qui se réduit au fil de l'étape 1.
-2.  **Contrat de pose :** tester qu'un refus métier d'un placement (énergie
-    insuffisante, position invalide) parvient au client, en local comme en
-    réseau, y compris pour une commande mise en file.
-3.  **Client réseau :** tests de détection des trous de `seq`, de
+1.  **Contrat de pose en réseau côté client :** tester avec le vrai client
+    réseau qu'un refus métier d'un placement lui parvient (le serveur et le
+    client local sont déjà testés).
+2.  **Client réseau :** tests de détection des trous de `seq`, de
     resynchronisation et de reprise avec le vrai client.
-4.  **Client graphique et configuration :** transformations de coordonnées
+3.  **Client graphique et configuration :** transformations de coordonnées
     et redimensionnement, démarrage avec configuration invalide ou
     ressources manquantes, libération des ressources.
-5.  **Fermeture du serveur en cours de partie.**
+4.  **Fermeture du serveur en cours de partie.**
 
 ## 13. Règles de maintenance de la suite
 

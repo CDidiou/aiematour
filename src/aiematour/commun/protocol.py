@@ -4,9 +4,7 @@ Le codec est indépendant de Pygame, du moteur et du transport réseau.
 Il contrôle la taille, la syntaxe JSON et délègue la validation de
 l'enveloppe et des payloads aux modèles de ``commun.messages``.
 
-Règles (docs/protocol/decisions.md) :
-
-- V1.0 exclusivement : aucun message historique (sans ``version_protocole`` /
+- VP1.0 exclusivement : aucun message historique (sans ``version_protocole`` /
   ``payload``) n'est accepté ;
 - la direction (``"client"`` ou ``"serveur"``) est obligatoire pour encoder
   et pour décoder, afin que le ``seq`` et les types autorisés soient

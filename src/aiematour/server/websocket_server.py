@@ -14,7 +14,6 @@ from typing import Any
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-from aiematour.commun.characters import PERSONNAGES
 from aiematour.commun.messages import VERSION_PROTOCOLE
 from aiematour.commun.protocol import (
     ErreurProtocole,
@@ -40,6 +39,7 @@ from aiematour.server.lobby_manager import (
     SalonInterne,
 )
 from aiematour.server.moteur.rules import ResultatAction
+from aiematour.server.serializer import parametres_partie_vers_dict
 
 logger = logging.getLogger(__name__)
 
@@ -620,23 +620,10 @@ class ServeurWebSocket:
         participant = session.participant(joueur_id)
         assert participant is not None
         camp = participant.camp
-        catalogue = [
-            {
-                "nom": p.nom,
-                "cout": round(session.partie.cout_personnage(camp, p)),
-                "pv": p.pv,
-                "attaque": p.attaque,
-                "vitesse": p.vitesse,
-                "portee": p.portee,
-                "fort_contre": p.fort_contre,
-                "faible_contre": p.faible_contre,
-            }
-            for p in PERSONNAGES
-        ]
         return {
             "salon_id": partie.salon_id,
             "camp": camp.value,
-            "catalogue": catalogue,
+            **parametres_partie_vers_dict(session.partie, camp),
             "graine": session.partie.seed,
             "difficulte": session.difficulte,
         }

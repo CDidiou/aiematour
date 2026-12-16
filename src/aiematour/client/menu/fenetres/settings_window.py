@@ -8,11 +8,9 @@ import tkinter.font as tkfont
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from tkinter import messagebox, ttk
-from typing import Any
-
-import yaml
 
 from aiematour.client.menu.composants.button import creer_bouton
+from aiematour.config import app_config
 from aiematour.config.config_models import AppConfig
 
 logger = logging.getLogger(__name__)
@@ -32,31 +30,17 @@ def _themes_disponibles(dossier_ressources: Path) -> list[str]:
 
 
 def _sauver_preferences(
-    config: AppConfig,
     *,
     theme: str | None = None,
     difficulte: str | None = None,
     serveur: str | None = None,
 ) -> None:
-    """Enregistre uniquement les préférences utilisateur modifiées."""
-    chemin = config.app.root_dir / "config" / "config_user.yaml"
-    donnees: dict[str, Any] = {}
-    if chemin.exists():
-        with chemin.open("r", encoding="utf-8") as fichier:
-            donnees = yaml.safe_load(fichier) or {}
-    if theme is not None:
-        donnees.setdefault("display", {})["theme"] = theme
-    if difficulte is not None:
-        donnees.setdefault("game", {})["difficulty"] = difficulte
-    if serveur is not None:
-        donnees.setdefault("network", {})["server"] = serveur
-    chemin.parent.mkdir(parents=True, exist_ok=True)
-    temporaire = chemin.with_suffix(".yaml.tmp")
-    temporaire.write_text(
-        yaml.safe_dump(donnees, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
+    """Délègue la persistance au module de configuration."""
+    app_config.save_user_config(
+        theme=theme,
+        difficulty=difficulte,
+        server=serveur,
     )
-    temporaire.replace(chemin)
 
 
 def ouvrir_settings(
@@ -178,12 +162,11 @@ def ouvrir_settings(
             return
         try:
             _sauver_preferences(
-                config,
                 theme=choix_theme.get(),
                 difficulte=DIFFICULTES[choix_difficulte.get()],
                 serveur="local",
             )
-        except (OSError, yaml.YAMLError) as erreur:
+        except (OSError, ValueError) as erreur:
             messagebox.showerror(
                 "Enregistrement impossible", str(erreur), parent=fenetre
             )

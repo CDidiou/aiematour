@@ -107,7 +107,7 @@ Ce schéma décrit les briques et leurs rôles logiques. Elles sont assemblées 
 | `server/serializer.py` | Construction d'un état public et d'enveloppes `snapshot` V1.0 (une resynchronisation est servie par un `snapshot`). |
 | `commun/messages.py` | Modèles et validation des enveloppes et payloads du protocole. |
 | `commun/protocol.py` | Encodage et décodage JSON, validation des enveloppes et limites de taille. |
-| `server/cli.py` | Point d'entrée en ligne de commande ; démarrage serveur à compléter. |
+| `server/cli.py` | Point d'entrée en ligne de commande (`--config`, `--host`, `--port`) ; lancé aussi par le client pour un serveur local (`client/serveur_local.py`). |
 
 ## 4. Gestion des parties
 

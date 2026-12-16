@@ -13,10 +13,3 @@ logging:
 
 resources:
   subdir: resources
-
-display:
-  window:
-    mode: windowed  # windowed, fullscreen, borderless
-    width: 500
-    height: 900
-    resizable: true  

@@ -11,7 +11,7 @@ camps, et spectateurs\
 
 ## Statut et relation avec la V2
 
-Ce document décrit une évolution envisagée pour la V4.
+Ce document décrit une évolution envisagée pour la V6.
 
 La V2 ne prend en charge que les joueurs humains, avec deux joueurs maximum par salon.
 
@@ -26,7 +26,7 @@ Les choix architecturaux de la V2 doivent néanmoins permettre leur introduction
 - accès à une projection de l'état de partie adaptée au rôle ;
 - absence d'effet d'une déconnexion spectateur sur la simulation.
 
-Les propositions détaillées dans ce document ne deviennent des décisions de réalisation qu'après arbitrage pour la V4.
+Les propositions détaillées dans ce document ne deviennent des décisions de réalisation qu'après arbitrage pour la V6.
 
 ## 1. Objectifs
 

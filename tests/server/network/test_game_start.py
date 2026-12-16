@@ -14,6 +14,9 @@ from ws_bench import (
     serveur_banc,  # noqa: F401  (fixture « banc »)
 )
 
+from aiematour.commun.camp import Camp
+from aiematour.commun.characters import PERSONNAGES
+
 
 def types(messages):
     return [m["type"] for m in messages]
@@ -85,6 +88,17 @@ async def test_debut_partie_porte_le_catalogue_des_six_personnages(banc):
         "nom": "Ninja", "cout": 3, "pv": 160, "attaque": 40, "vitesse": 90,
         "portee": 30, "fort_contre": "Archer", "faible_contre": "Golem",
     }  # fmt: skip
+
+
+async def test_debut_partie_porte_la_portee_des_tours_et_les_couts_reels_du_camp(banc):
+    duel = await banc.lancer_duel()
+    partie = duel.partie()
+
+    for debut, camp in ((duel.avant_alice[-2], Camp.A), (duel.avant_bob[-2], Camp.B)):
+        payload = debut["payload"]
+        assert payload["portee_tour"] == partie.regles.portee_tour
+        couts = {e["nom"]: e["cout"] for e in payload["catalogue"]}
+        assert couts == {p.nom: partie.cout_personnage(camp, p) for p in PERSONNAGES}
 
 
 async def test_le_premier_snapshot_est_complet_et_du_point_de_vue_du_joueur(banc):

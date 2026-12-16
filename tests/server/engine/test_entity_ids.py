@@ -94,3 +94,44 @@ def test_deux_parties_ont_chacune_leur_compteur():
 
     assert [s.id for s in a.soldats] == [0, 1]
     assert [s.id for s in b.soldats] == [0]
+
+
+def test_tirs_recoivent_des_ids_croissants_et_uniques():
+    partie = Partie(REGLES_NORMAL)
+
+    premier = partie._creer_tir((1, 2), (3, 4), 0.15, Camp.A)
+    deuxieme = partie._creer_tir((5, 6), (7, 8), 0.15, Camp.B)
+
+    assert (premier.id, deuxieme.id) == (0, 1)
+    assert len({tir.id for tir in partie.tirs}) == 2
+
+
+def test_id_tir_reste_stable_pendant_sa_duree_de_vie():
+    partie = Partie(REGLES_NORMAL)
+    tir = partie._creer_tir((1, 2), (3, 4), 0.15, Camp.A)
+
+    partie.avancer()
+
+    tir_actif = next(t for t in partie.tirs if t.id == tir.id)
+    assert tir_actif is tir
+    assert tir_actif.duree < 0.15
+
+
+def test_compteur_tir_est_propre_a_chaque_partie():
+    a = Partie(REGLES_NORMAL)
+    b = Partie(REGLES_NORMAL)
+
+    assert a._creer_tir((0, 0), (1, 1), 0.15, Camp.A).id == 0
+    assert a._creer_tir((0, 0), (1, 1), 0.15, Camp.A).id == 1
+    assert b._creer_tir((0, 0), (1, 1), 0.15, Camp.A).id == 0
+
+
+def test_id_tir_n_est_pas_reutilise_apres_expiration():
+    partie = Partie(REGLES_NORMAL)
+    premier = partie._creer_tir((0, 0), (1, 1), 0.01, Camp.A)
+
+    partie.avancer()
+
+    assert premier not in partie.tirs
+    suivant = partie._creer_tir((0, 0), (1, 1), 0.15, Camp.A)
+    assert suivant.id == premier.id + 1

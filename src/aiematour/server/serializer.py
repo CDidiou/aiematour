@@ -12,6 +12,7 @@ import math
 from typing import TYPE_CHECKING
 
 from aiematour.commun.camp import Camp
+from aiematour.commun.characters import PERSONNAGES
 from aiematour.commun.json_types import JSONObject
 from aiematour.commun.messages import (
     VERSION_PROTOCOLE,
@@ -32,6 +33,32 @@ def _nombre_json(valeur: object) -> int | float:
     if isinstance(valeur, float) and not math.isfinite(valeur):
         raise ValueError("NaN et les valeurs infinies ne sont pas valides en JSON")
     return valeur
+
+
+def parametres_partie_vers_dict(partie: Partie, camp: Camp) -> JSONObject:
+    """Données statiques d'une partie pour ``camp`` : catalogue et portée des tours.
+
+    Elles ne changent pas pendant la partie : elles partent une seule fois dans
+    ``debut_partie`` (et servent au client local), pas dans chaque snapshot. Les
+    coûts sont ceux réellement débités au camp, sans arrondi.
+    """
+    catalogue: list[JSONObject] = [
+        {
+            "nom": p.nom,
+            "cout": _nombre_json(partie.cout_personnage(camp, p)),
+            "pv": p.pv,
+            "attaque": p.attaque,
+            "vitesse": p.vitesse,
+            "portee": p.portee,
+            "fort_contre": p.fort_contre,
+            "faible_contre": p.faible_contre,
+        }
+        for p in PERSONNAGES
+    ]
+    return {
+        "catalogue": catalogue,
+        "portee_tour": _nombre_json(partie.regles.portee_tour),
+    }
 
 
 def _valider_seq(seq: int) -> int:
@@ -84,12 +111,13 @@ def _etat_public_brut(
         ],
         "tirs": [
             {
-                "depart": [_nombre_json(depart[0]), _nombre_json(depart[1])],
-                "arrivee": [_nombre_json(arrivee[0]), _nombre_json(arrivee[1])],
-                "duree": _nombre_json(duree),
-                "camp": camp.value,
+                "id": tir.id,
+                "depart": [_nombre_json(tir.depart[0]), _nombre_json(tir.depart[1])],
+                "arrivee": [_nombre_json(tir.arrivee[0]), _nombre_json(tir.arrivee[1])],
+                "duree": _nombre_json(tir.duree),
+                "camp": tir.camp.value,
             }
-            for depart, arrivee, duree, camp in partie.tirs
+            for tir in partie.tirs
         ],
     }
     if difficulte is not None:
@@ -231,6 +259,7 @@ def partie_vers_json(
 
 
 __all__ = [
+    "parametres_partie_vers_dict",
     "partie_vers_json",
     "serialiser_partie",
     "serialiser_snapshot",

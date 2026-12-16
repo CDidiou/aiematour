@@ -1,10 +1,12 @@
 # Décisions produit, architecture et protocole
 
-- **Statut :** Référence des décisions V1 actées ; l'implémentation et les tests sont suivis séparément dans `development/status.md`
+- **Statut :** Référence des décisions VP1 actées ; l'implémentation et les tests sont suivis séparément dans `development/status.md`
 - **Domaine :** Produit, architecture, serveur et protocole
 - **Dernière vérification :** 2026-12-15
 - **Documents associés :** `protocol/specification.md` (enveloppe et messages), `protocol/implementation.md` (modèles et codec), `server/architecture.md` (composants), `server/lobby_manager.md` (salons), `development/status.md` (état d’implémentation et tests), `archive/protocol_decisions_v1.0.md` (principes de départ)
 - **Remplace :** l'ancien `mise_en_place_serveur.md` (fusionné ici en D4)
+
+On distingue Vx.x la version du jeu, de VPx.x la version du protocole qu'utilise le jeu pour communiquer entre son client et son serveur.
 
 Architecture volontairement minimaliste : **un serveur autoritaire, des connexions éphémères, des joueurs persistants pendant leur délai de reprise, et un état de partie qui survit aux connexions.**
 
@@ -14,7 +16,7 @@ Pas de Redis, pas de base de données, pas de broker, pas de protocole suppléme
 
 | Sujet | Décision |
 |---|---|
-| Protocole | V1.0 exclusivement |
+| Protocole | VP1.0 exclusivement |
 | Transport | WebSocket |
 | Format | JSON |
 | Validation | Pydantic strict |
@@ -213,7 +215,7 @@ En cas de jeton invalide ou expiré, le serveur renvoie un `refus` et ferme la c
 - Renouvelé après chaque reconnexion réussie.
 - Invalidé immédiatement après usage réussi, à la fin de la partie ou après expiration.
 
-Décision V1 : chaque joueur dispose d'un jeton de session opaque ; le propriétaire dispose en outre d'un jeton propriétaire distinct. Les jetons sont générés avec `secrets.token_urlsafe(32)`, ont une durée de validité explicite, sont révoqués à la fermeture de session et renouvelés après une reconnexion réussie. Un jeton révoqué n'est jamais réutilisé. Le jeton de reprise est valable pendant la fenêtre de reconnexion de 60 secondes.
+Décision VP1 : chaque joueur dispose d'un jeton de session opaque ; le propriétaire dispose en outre d'un jeton propriétaire distinct. Les jetons sont générés avec `secrets.token_urlsafe(32)`, ont une durée de validité explicite, sont révoqués à la fermeture de session et renouvelés après une reconnexion réussie. Un jeton révoqué n'est jamais réutilisé. Le jeton de reprise est valable pendant la fenêtre de reconnexion de 60 secondes.
 
 ### Délais
 
@@ -453,16 +455,16 @@ Ces tests d'intégration valident les décisions ci-dessus. Ils sont écrits dan
 - Limiter le nombre de connexions, la taille et la fréquence des messages dès le départ.
 - Valider strictement toutes les actions côté serveur.
 - Utiliser `wss://` ou un réseau de confiance hors du réseau local.
-- Aucune compatibilité avec les messages historiques sans enveloppe V1.0.
-- Tous les chemins de réception et d'émission utilisent la validation V1.0 avec direction obligatoire.
+- Aucune compatibilité avec les messages historiques sans enveloppe VP1.0.
+- Tous les chemins de réception et d'émission utilisent la validation VP1.0 avec direction obligatoire.
 
-## 11. Décisions complémentaires actées pour la V1
+## 11. Décisions complémentaires actées pour le protocole en VP1
 
-Les décisions ci-dessous complètent les règles précédentes. Elles sont actées pour la V1 ; leur implémentation et leurs tests restent suivis dans `development/status.md`.
+Les décisions ci-dessous complètent les règles précédentes. Elles sont actées pour la VP1 (VP: Version du Protocole) ; leur implémentation et leurs tests restent suivis dans `development/status.md`.
 
 ### 11.1. Cardinalités et transitions des salons
 
-Pour la V1 : deux joueurs maximum par salon, un seul salon actif par joueur, aucun spectateur et aucun troisième joueur dans un salon complet. Les états restent `attente`, `en_cours` et `ferme`.
+Pour la VP1 : deux joueurs maximum par salon, un seul salon actif par joueur, aucun spectateur et aucun troisième joueur dans un salon complet. Les états restent `attente`, `en_cours` et `ferme`.
 
 Si un joueur quitte un salon en attente et que l'autre reste, le salon est conservé. Si le propriétaire quitte un salon en attente, la propriété est transférée au joueur restant. Si un joueur prêt se déconnecte, son état prêt est annulé. Une déconnexion pendant une partie applique le §11.2. Lorsque les deux participants ont quitté le salon, celui-ci est fermé.
 
@@ -580,7 +582,7 @@ En V2 :
 - Le pseudo est une donnée de présentation, pas un identifiant.
 - La fermeture d'une connexion ne détruit pas automatiquement le joueur ni son état de partie.
 
-Dans la future V5, un compte pourra être associé à un joueur authentifié.
+Dans la future V7, un compte pourra être associé à un joueur authentifié.
 
 Cette association ne doit pas rendre le compte obligatoire pour créer un joueur invité ou rejoindre une partie LAN.
 
@@ -649,3 +651,35 @@ Ces états décrivent les deux cycles conceptuels. Ils ne nécessitent pas que t
 La V2 conserve le scénario simple : création d'un salon, communication de son identifiant, entrée du second joueur et démarrage du duel.
 
 Les salons publics, la découverte, les invitations avancées et les spectateurs restent exclus.
+
+## 11.12. Vue d'affichage du client (acté le 2026-12-16)
+
+**Décision.** Le rendu lit une `VueJeu`, dataclass immuable définie dans `client/vue.py`, et non `EtatPublic` ni les objets du moteur.
+
+**Règles.**
+- Un seul convertisseur, `construire_vue(ParametresVue, EtatPublic)`, part d'un snapshot absolu.
+- En solo, la vue passe par `serialiser_snapshot` puis `vue_depuis_snapshot`, comme le futur client réseau. La parité solo/duel est testée (`tests/client/test_vue.py`).
+- Les données statiques (coûts réels, portées, `portee_tour`) sont transmises dans `debut_partie` ; les snapshots ne les répètent pas.
+- `client/vue.py` n'importe que `commun`.
+
+**Raisons.** Le contrat partagé entre clients est le format de fil, pas la structure Python : un client Godot aura son propre équivalent de `VueJeu`. Si le protocole passe à des deltas, seul le convertisseur change et le rendu reste intact. Le coût est un modèle supplémentaire à maintenir, accepté pour ce découplage.
+
+
+## 11.13. Héberger et serveur local (acté le 2026-12-16)
+
+**Décision.** Le client parle toujours à un serveur, par le protocole, à une adresse. Un fournisseur d'adresse distinct décide d'où elle vient :
+
+| Fournisseur | Usage | Écoute |
+|---|---|---|
+| Serveur local à la demande | Solo par serveur local (V3, non arbitré) | `127.0.0.1`, port libre |
+| Serveur local ouvert au LAN | Héberger un duel | `0.0.0.0`, port de la configuration (8765) |
+| Serveur distant ou dédié | Rejoindre, Raspberry Pi, Internet | Adresse saisie |
+
+**Règles.**
+- Le serveur local est le même programme qu'un serveur dédié, lancé en **sous-processus** par le client (`client/serveur_local.py`, `ServeurLocal`). Il n'est pas exécuté dans un thread du client, pour isoler le rendu à 60 fps et garder un seul chemin de code testé.
+- Cycle de vie : refus d'un port déjà utilisé avant tout lancement ; attente que le port réponde (10 s au plus) ; détection d'un arrêt prématuré avec la fin du journal du serveur ; arrêt par `terminate` puis `kill` après 5 s ; arrêt aussi à la sortie du client (`atexit`).
+- Exécutable gelé : le client se relance avec `--aiematour-serveur`. Ce marqueur impose un import `client/__main__.py` → `server.cli`, inscrit dans `EXCEPTIONS_CLIENT` ; à supprimer si le packaging livre un exécutable serveur distinct.
+- « Héberger » est, du point de vue du joueur, « Créer une partie » sur le serveur courant. Sans serveur local ni distant, un client Android ne peut ni jouer en solo ni créer de partie ; il peut seulement rejoindre.
+- L'adaptateur local en processus de `PartieClient` (étape 1) est **conservé** jusqu'à l'arbitrage du solo par serveur local (V3), après mesure du temps de démarrage et essai sous PyInstaller. Le test de parité local/réseau (`tests/client/test_vue.py`) limite le coût de ces deux chemins.
+
+**À vérifier avant la V3.** Le salon doit pouvoir demander une partie contre l'IA (difficulté) par le protocole seul.

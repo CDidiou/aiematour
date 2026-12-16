@@ -7,8 +7,10 @@ from typing import cast
 
 import pygame
 
+from aiematour.client.vue import SoldatVue, TourVue, VueJeu
+from aiematour.commun.actions import ResultatAction
 from aiematour.commun.camp import Camp
-from aiematour.commun.characters import PERSONNAGES
+from aiematour.commun.characters import PAR_NOM, PERSONNAGES
 from aiematour.commun.terrain import (
     CENTRE_X,
     HAUTEUR_PANNEAU,
@@ -17,7 +19,6 @@ from aiematour.commun.terrain import (
     MILIEU,
 )
 from aiematour.resources.theme import Theme
-from aiematour.server.moteur.rules import Partie, ResultatAction, Soldat, Tour
 
 BLANC, NOIR = (255, 255, 255), (20, 20, 20)
 BLEU, ROUGE = (50, 110, 230), (220, 60, 60)
@@ -267,7 +268,7 @@ def texte(
 
 def barre_vie(
     ecran: pygame.Surface,
-    objet: Tour | Soldat,
+    objet: TourVue | SoldatVue,
     largeur: int,
     y: float,
     mon_camp: Camp = Camp.A,
@@ -293,15 +294,18 @@ def barre_vie(
 def dessiner(
     ecran: pygame.Surface,
     polices: tuple[pygame.font.Font, pygame.font.Font],
-    partie: Partie,
+    vue: VueJeu,
     choisi: int,
     images: Mapping[str, pygame.Surface],
     resultat_action: ResultatAction | None = None,
-    camp: Camp = Camp.A,
     theme: Theme | None = None,
     afficher_portee: bool = True,
 ) -> None:
-    """Dessine la partie du point de vue de ``camp``."""
+    """Dessine la partie décrite par ``vue``, du point de vue de ``vue.mon_camp``.
+
+    Le rendu ne lit que la vue : ni le moteur, ni le serveur, ni le transport.
+    """
+    camp = vue.mon_camp
     petite, grande = polices
     ecran.fill(
         _rgb(
@@ -324,7 +328,7 @@ def dessiner(
 
     sprite_tour = _sprite_tour(images)
 
-    for tour in partie.tours:
+    for tour in vue.tours:
         couleur = couleur_camp(tour.camp, camp, theme)
         if not tour.vivant:
             couleur = _rgb(
@@ -339,13 +343,13 @@ def dessiner(
                 ecran,
                 tour.x,
                 tour.y,
-                partie.regles.portee_tour,
+                vue.portee_tour,
                 couleur,
                 theme,
             )
 
         centre_tour = (int(tour.x), int(tour.y))
-        rayon = tour.rayon
+        rayon = int(tour.rayon)
         if sprite_tour is not None:
             pygame.draw.circle(ecran, couleur, centre_tour, rayon + 4, 3)
             afficher_image(ecran, sprite_tour, centre_tour, rayon * 2 + 8)
@@ -371,34 +375,34 @@ def dessiner(
         if tour.vivant:
             barre_vie(ecran, tour, rayon * 2, tour.y + rayon + 5, camp, theme)
 
-    for s in partie.soldats:
+    for s in vue.soldats:
         centre = (int(s.x), int(s.y))
         if afficher_portee:
             dessiner_portee(
                 ecran,
                 s.x,
                 s.y,
-                s.perso.portee,
+                s.portee,
                 couleur_camp(s.camp, camp, theme),
                 theme,
             )
         pygame.draw.circle(
             ecran, couleur_camp(s.camp, camp, theme), centre, s.rayon + 3
         )
-        if s.perso.nom in images:
+        if s.nom in images:
             # Le cercle coloré indique le camp.
-            afficher_image(ecran, images[s.perso.nom], centre, s.rayon * 2 + 4)
+            afficher_image(ecran, images[s.nom], centre, int(s.rayon * 2 + 4))
             pygame.draw.circle(
                 ecran, couleur_camp(s.camp, camp, theme), centre, s.rayon + 4, 3
             )
         else:
-            pygame.draw.circle(ecran, s.perso.couleur, centre, s.rayon)
-            texte(ecran, grande, s.perso.nom[0], *centre, theme=theme)
+            pygame.draw.circle(ecran, PAR_NOM[s.nom].couleur, centre, s.rayon)
+            texte(ecran, grande, s.nom[0], *centre, theme=theme)
         barre_vie(ecran, s, 34, s.y - 28, camp, theme)
 
-    for depart, arrivee, _, camp_tireur in partie.tirs:
-        couleur = couleur_camp(camp_tireur, camp, theme)
-        pygame.draw.line(ecran, couleur, depart, arrivee, 3)
+    for tir in vue.tirs:
+        couleur = couleur_camp(tir.camp, camp, theme)
+        pygame.draw.line(ecran, couleur, tir.depart, tir.arrivee, 3)
 
     # Panneau du bas : énergie et cartes
     pygame.draw.rect(
@@ -411,7 +415,7 @@ def dessiner(
         ),
         (0, HAUTEUR_TERRAIN, LARGEUR_TERRAIN, HAUTEUR_PANNEAU),
     )
-    energie_max = partie.regles.pour(camp).energie_max
+    energie_max = vue.energie_max
     zone_energie = rectangle_energie()
     pygame.draw.rect(
         ecran,
@@ -424,14 +428,14 @@ def dessiner(
         (
             zone_energie.x,
             zone_energie.y,
-            zone_energie.width * partie.energie[camp] / energie_max,
+            zone_energie.width * vue.energie / energie_max,
             zone_energie.height,
         ),
     )
     texte(
         ecran,
         petite,
-        f"Énergie {int(partie.energie[camp])}/{energie_max:g}",
+        f"Énergie {int(vue.energie)}/{energie_max:g}",
         CENTRE_X,
         HAUTEUR_TERRAIN + 17,
         theme=theme,
@@ -459,7 +463,7 @@ def dessiner(
                 4,
                 border_radius=6,
             )
-        cout = partie.cout_personnage(camp, p)
+        cout = vue.couts[p.nom]
         if p.nom in images:
             texte(ecran, petite, p.nom, carte.centerx, carte.y + 10, theme=theme)
             afficher_image(ecran, images[p.nom], (carte.centerx, carte.y + 37), 38)
@@ -525,7 +529,7 @@ def dessiner(
             theme=theme,
         )
 
-    issue = partie.issue_pour(camp)
+    issue = vue.issue
     if issue == "victoire":
         dessiner_victoire(ecran, polices, theme)
     elif issue == "defaite":

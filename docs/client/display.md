@@ -16,16 +16,18 @@ Les principaux modules sont :
 | Module | Responsabilité |
 |---|---|
 | `client/game.py` | Point d'entrée de la partie Pygame : initialisation, fenêtre, boucle principale, cadence de rendu et progression de la simulation |
-| `client/display.py` | Dessin du terrain, des tours, des soldats, des portées, des tirs, du panneau inférieur et des écrans de fin |
+| `client/vue.py` | Vue d'affichage immuable (`VueJeu`) et convertisseur unique depuis un snapshot absolu (`construire_vue`) ; n'importe que `commun` |
+| `client/display.py` | Dessin du terrain, des tours, des soldats, des portées, des tirs, du panneau inférieur et des écrans de fin, à partir d'une `VueJeu` |
 | `client/controls.py` | Traduction des événements Pygame en sélection ou demande de placement |
 | `client/resolution.py` | Adaptation de la surface logique à la fenêtre et conversion des coordonnées de souris |
 | `client/menu.py` | Menu d'accueil Tkinter : présentation des personnages, choix de difficulté et lancement du jeu |
 
-Le client n'est pas encore découplé du moteur serveur : `game.py` et
-`controls.py` importent actuellement `GestionnaireParties`,
-`SessionPartie` et/ou `Partie`. Cette dépendance est connue et devra
-disparaître lorsque le client communiquera avec le serveur par le
-protocole réseau.
+Le rendu (`display.py`) est découplé du moteur : il ne lit qu'une `VueJeu`
+(voir §5.1). Le client n'est en revanche pas encore découplé du serveur :
+`game.py` et `controls.py` importent encore `GestionnaireParties`,
+`SessionPartie` et des règles du moteur. Ces imports sont listés dans
+`EXCEPTIONS_CLIENT` (`tests/architecture/test_dependances.py`) et
+disparaîtront avec `PartieClient` (étape 1 de la feuille de route).
 
 ## 2. Repère logique et dimensions
 
@@ -133,13 +135,27 @@ dessinées pour les soldats et pour les tours vivantes.
 
 `dessiner_portee()` dessine un disque translucide et son contour. Le
 rayon utilisé provient de la portée de l'entité ou, pour une tour, des
-règles de la partie (`partie.regles.portee_tour`).
+vue (`vue.portee_tour`, fournie par `debut_partie`). Les soldats portent leur propre `portee`.
 
 ### Tirs
 
-Les tirs présents dans `partie.tirs` sont représentés par des segments
+Les tirs présents dans `vue.tirs` sont représentés par des segments
 entre leur position de départ et leur position d'arrivée. Leur couleur
 suit celle du camp du tireur, relativement au camp affiché.
+
+### 5.1. Vue d'affichage (`client/vue.py`)
+
+`VueJeu` est un ensemble de dataclasses `frozen=True, slots=True`
+(`TourVue`, `SoldatVue`, `TirVue`, `Issue`), avec tuples et
+`MappingProxyType`. Elle contient le camp affiché, l'issue, l'énergie, la
+portée des tours, les coûts, les tours, les soldats et les tirs.
+
+- `ParametresVue` regroupe les données statiques issues de `debut_partie`
+  (`portee_tour`, coûts et portées par personnage).
+- `construire_vue(parametres, etat_public)` convertit un snapshot absolu ;
+  il lève `ValueError` si le camp ne correspond pas ou si un personnage est
+  absent du catalogue.
+- Le rendu n'a aucune dépendance vers `server` ni Pydantic.
 
 ## 6. Redimensionnement de la fenêtre
 
@@ -210,10 +226,12 @@ l’action au moteur, qui effectue la validation métier et produit le
 `ResultatAction` définitif. Si un `client_action_id` est fourni, le gestionnaire
 mémorise ce résultat pour permettre sa consultation ultérieure via
 `action_connue()`. Dans le contrôleur Pygame actuel, aucun identifiant n’est
-fourni et le résultat différé n’est pas encore récupéré ni affiché :
-`resultat_action` est remis à `None` après la mise en file. Le chemin local
-direct vers `Partie.poser_avec_resultat()` reste immédiat lorsque le
-gestionnaire et la session ne sont pas fournis.
+fourni ; le résultat est publié par la session après l'application de
+l'action (`session.poses_executees`) et récupéré par
+`dernier_resultat_de_pose(session)`, que la boucle appelle après
+`gestionnaire.avancer()`. Le contrôleur ne force donc plus
+`resultat_action` à `None`. Le chemin direct vers `Partie` (sans
+gestionnaire) subsiste temporairement comme repli et disparaîtra à l'étape 1.
 
 ## 9. Boucle principale et cadence
 
@@ -258,8 +276,8 @@ par appels successifs à `gestionnaire.avancer()`.
 
 ## 10. États de fin de partie et redémarrage
 
-Le rendu consulte `partie.issue_pour(camp)` pour déterminer l'issue du
-point de vue du camp affiché. Trois écrans sont prévus :
+Le rendu consulte `vue.issue` (calculée pour le camp affiché par
+`construire_vue`) pour déterminer l'issue. Trois écrans sont prévus :
 
 | Issue | Fonction de dessin | Titre |
 |---|---|---|
@@ -318,18 +336,22 @@ encore un client réseau autonome.
 -   `game.py` crée et pilote directement un `GestionnaireParties` local ;
 -   `controls.py` appelle directement le gestionnaire pour demander un
     placement ;
--   `display.py` reçoit les objets de partie et les entités du moteur
-    et lit leurs attributs pour les dessiner ;
--   le client importe donc encore des modules de `server`.
+-   `display.py` ne lit plus le moteur : il reçoit une `VueJeu` immuable ;
+-   en solo, `VueLocale` (dans `game.py`) produit cette vue en passant par
+    `serialiser_snapshot` puis `vue_depuis_snapshot`, c'est-à-dire par le
+    même convertisseur que celui du futur client réseau ;
+-   le client importe encore des modules de `server` (6 exceptions
+    suivies par le test d'architecture).
 
 Dans l'architecture cible, le client devra recevoir des états sérialisés
 et envoyer des intentions au serveur. Il ne devra plus importer
 `Partie`, `GestionnaireParties` ni accéder directement aux objets
 internes du moteur.
 
-Le rendu devra alors être alimenté par un modèle d'état adapté au
-client, construit à partir des messages du protocole. Les règles de
-placement, les coûts, les combats et les conditions de victoire
+Le rendu est déjà alimenté par un modèle d'état propre au client
+(`VueJeu`), construit à partir de `debut_partie` (coûts, portées) et d'un
+snapshot absolu. Si le protocole passe à des deltas, seul le convertisseur
+change. Les règles de placement, les coûts, les combats et les conditions de victoire
 resteront sous l'autorité du serveur.
 
 Cette séparation est un objectif de migration et non une fonctionnalité

@@ -255,7 +255,7 @@ class GestionnaireParties:
     - un historique court, par joueur, des identifiants d'action pour
       l'idempotence.
 
-    Présence (docs/protocol/decisions.md §5 et §11.2) : dès qu'un joueur humain
+    Dès qu'un joueur humain
     est déconnecté, la simulation de toute la partie est suspendue. Le joueur a
     ``delai_reconnexion_secondes`` pour revenir ; passé ce délai, il abandonne
     et son adversaire l'emporte. Le délai se mesure par joueur depuis l'instant

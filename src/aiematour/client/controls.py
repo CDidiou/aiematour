@@ -6,6 +6,7 @@ import pygame
 
 from aiematour.client.display import rectangle_carte
 from aiematour.client.resolution import Resolution
+from aiematour.commun.actions import ResultatAction
 from aiematour.commun.camp import Camp
 from aiematour.commun.characters import PERSONNAGES
 from aiematour.resources.manager import GestionnaireRessources
@@ -14,7 +15,7 @@ from aiematour.server.game_manager import (
     PrivilegeRefuse,
     SessionPartie,
 )
-from aiematour.server.moteur.rules import Partie, Regles, ResultatAction
+from aiematour.server.moteur.rules import Partie, Regles
 
 logger = logging.getLogger(__name__)
 
