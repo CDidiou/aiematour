@@ -154,3 +154,43 @@ def test_le_scanneur_voit_bien_les_imports_dans_les_fonctions(tmp_path: Path) ->
     )
 
     assert (5, "aiematour.server.game_manager") in _modules_importes(source)
+
+
+# Le chemin réseau et tout ce que le client partage avec lui : critère de sortie
+# de l'étape 1 (« les contrôles et le rendu réseau ne dépendent pas de
+# ``GestionnaireParties``, ``SessionPartie`` ou ``Partie`` »).
+CHEMIN_RESEAU = (
+    "client/controls.py",
+    "client/display.py",
+    "client/liaison.py",
+    "client/partie_client.py",
+    "client/partie_reseau.py",
+    "client/tampon.py",
+    "client/vue.py",
+)
+
+
+def test_le_chemin_reseau_n_importe_rien_du_serveur() -> None:
+    fautifs = {
+        (fichier, module)
+        for fichier, module in _violations("client", ("server",))
+        if fichier in CHEMIN_RESEAU
+    }
+
+    assert not fautifs, (
+        f"Le chemin réseau ne doit rien importer de server : {sorted(fautifs)}"
+    )
+
+
+def test_la_partie_reseau_ne_depend_pas_de_pygame() -> None:
+    """Liaison, adaptateur et tampon se testent sans fenêtre ni pilote vidéo."""
+    sans_pygame = {"client/liaison.py", "client/partie_reseau.py", "client/tampon.py"}
+    fautifs = {
+        (fichier, module)
+        for fichier, imports in _imports_par_fichier("client").items()
+        if fichier in sans_pygame
+        for _, module in imports
+        if module == "pygame" or module.startswith("pygame.")
+    }
+
+    assert not fautifs, f"Importe pygame : {sorted(fautifs)}"

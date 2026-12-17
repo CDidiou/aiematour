@@ -214,3 +214,19 @@ Le solo V1 sert de référence propre avant l'étape 1 (voir `development/vision
 | Tampon temporel et `interpoler` dans `PartieReseau` | Implémenté (point 5) : `client/tampon.py` (`TamponTemporel`, pur, sans réseau) garde les derniers snapshots et affiche l'état à un instant en retard de 2 ticks à l'arrivée d'un snapshot (50 à 100 ms), interpolé par `interpoler`. Horloge en ticks, jamais au-delà du dernier snapshot (pas d'extrapolation : l'image se fige si le serveur se tait), corrigée d'au plus 10 % pour revenir au retard visé, saut si l'écart dépasse 3 ticks ; trou de plus de 4 ticks ou tick qui recule : tampon vidé (pas de glissement). `alpha` est borné dans le tampon, `interpoler` reste strict. Réglage : `PartieReseau(..., retard_ticks=)`. Tests : `tests/client/test_tampon.py` (dont régularité du pas de rendu à 60 images/s sur 20 Hz et gigue), scénarios dans `test_partie_reseau.py` |
 | Parcours salon côté client | Hors point 3 : `PartieReseau` ignore les messages de salon ; créer, rejoindre et « prêt » relèvent de l'étape 2 (les tests passent par `LiaisonServeur.envoyer`) |
 | Limites connues | Un `refus` de type `action` ne porte pas d'`action_id` : il est attribué à la plus ancienne pose en attente. Une première connexion échouée n'est pas retentée (adresse probablement fausse). Pas de `ping` applicatif : le ping WebSocket de la bibliothèque suffit à détecter une liaison morte |
+
+### 8.1. Point de contrôle — clôture de l'étape 1 (2026-12-17)
+
+| Critère de sortie (`roadmap.md` §4) | Preuve |
+|---|---|
+| Le solo V1 utilise son chemin local et reste fonctionnel | `PartieLocale` passe la suite de contrat ; `test_game.py::test_le_solo_v1_joue_par_la_vraie_boucle_sur_le_chemin_local` fait tourner la vraie boucle (clic, pose, ticks du moteur local, rendu) |
+| Le duel utilise l'adaptateur réseau | `tests/server/network/test_boucle_graphique_reseau.py` : la vraie boucle graphique, sans fenêtre réelle, joue sur `PartieReseau` contre le vrai serveur ; un clic pose un soldat côté serveur et l'écran se dessine |
+| Le serveur reste l'unique autorité | Le client n'envoie que des demandes (`poser`) ; verdicts, énergie et positions viennent du serveur (`test_partie_reseau_reel.py`) |
+| Contrôles et rendu réseau indépendants de `GestionnaireParties`, `SessionPartie`, `Partie` | `tests/architecture/test_dependances.py::test_le_chemin_reseau_n_importe_rien_du_serveur` (contrôles, rendu, liaison, adaptateur, tampon, vue) ; `liaison`, `partie_reseau` et `tampon` n'importent pas pygame |
+| Refus métier et résultats correctement présentés | Codes du serveur traduits en français (`MESSAGES_REFUS`), résultat de la dernière pose dessiné par la boucle ; tests de refus avec faux et vrai serveur |
+| Les deux chemins sont couverts par des tests | Même suite de contrat pour `PartieLocale` et `PartieReseau` ; tests de bout en bout des deux chemins |
+| Pas de migration du menu | Tkinter inchangé |
+
+**Bilan de non-régression.** Suite complète : 1181 réussis, 1 échec connu (`test_theme_classic_livre_avec_le_projet_se_charge` : le dossier `resources/themes` n'est pas dans l'archive analysée, sans rapport avec le code). `mypy src` : aucune erreur, avant comme après. `ruff` : 1 erreur de tri d'imports et 5 fichiers non formatés, **identiques avant et après** (`tests/server/engine/test_tirs.py`, `tests/client/test_serveur_local.py`, etc.) : non traités ici pour ne pas mêler du bruit au diff.
+
+**Reste hors étape 1 :** écran « connexion / reconnexion / erreur » et parcours salon (étape 2) ; validation sur deux machines physiques et réglage de `retard_ticks` sur un vrai réseau (étape 2) ; arbitrage du code serveur de pause/redémarrage (§7) ; écoute du son de fin.

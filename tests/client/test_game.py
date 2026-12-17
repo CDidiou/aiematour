@@ -11,6 +11,7 @@ from partie_factice import PartieClientFactice, vue_minimale
 from aiematour.client.controls import traiter_evenements
 from aiematour.client.display import rectangle_carte
 from aiematour.client.game import executer_boucle, selectionner_regles, son_de_fin
+from aiematour.client.partie_locale import PartieLocale
 from aiematour.commun.characters import PERSONNAGES
 from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.server.moteur.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL
@@ -237,3 +238,28 @@ def test_la_boucle_sait_afficher_un_refus_du_jeu(fenetre):
     lancer(fenetre, client)  # le refus « energie_insuffisante » est dessiné sans erreur
 
     assert client.poses_envoyees == [("Golem", 100, 450)]
+
+
+def test_le_solo_v1_joue_par_la_vraie_boucle_sur_le_chemin_local(fenetre):
+    """Non-régression : clic -> pose -> tick du moteur local -> vue dessinée, sans réseau."""
+
+    class SoloQuiQuitte(PartieLocale):
+        mises_a_jour = 0
+
+        def mettre_a_jour(self, ecoule):
+            super().mettre_a_jour(ecoule)
+            SoloQuiQuitte.mises_a_jour += 1
+            if SoloQuiQuitte.mises_a_jour == 20:  # ~0,3 s : plusieurs ticks à 20 Hz
+                pygame.event.post(pygame.event.Event(pygame.QUIT))
+
+    pygame.event.clear()
+    pygame.event.post(clic(100, 450))
+    client = SoloQuiQuitte("normal", REGLES_NORMAL, seed=1)
+    try:
+        lancer(fenetre, client)
+        vue = client.vue()
+    finally:
+        client.fermer()
+
+    assert [s.nom for s in vue.soldats] == [PERSONNAGES[0].nom]
+    assert vue.soldats[0].camp is vue.mon_camp
