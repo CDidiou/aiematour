@@ -55,16 +55,26 @@ Il conserve deux modes d'accès au jeu derrière une interface commune :
 - **Partie locale** : appels directs au gestionnaire local, pour le solo contre l'IA.
 - **Partie réseau** : échanges avec le serveur de parties via le protocole de communication.
 
-Une abstraction de type `PartieClient` doit éviter que l'interface Pygame connaisse les détails du transport :
+Le contrat `PartieClient` (`client/partie_client.py`) évite que l'interface Pygame connaisse les détails du transport :
 
 ```python
-class PartieClient:
-    def envoyer_action(self, action): ...
-
-    def obtenir_etat(self): ...
+class PartieClient(Protocol):
+    def mettre_a_jour(self, ecoule: float) -> None: ...  # chaque image, sans bloquer
+    def vue(self) -> VueJeu | None: ...  # lecture pure
+    def poser(self, nom: str, x: float, y: float) -> None: ...
+    def retirer_resultats(self) -> list[ResultatAction]: ...
+    @property
+    def connexion(self) -> StatutConnexion: ...
+    def fermer(self) -> None: ...
 ```
 
-Les implémentations locales et réseau doivent exposer un contrat cohérent. Le client ne doit pas appeler directement les méthodes internes du moteur lorsqu'il joue en réseau.
+- Le client **tire** : la boucle graphique appelle `mettre_a_jour`, puis lit la vue, la connexion et les résultats. Il n'y a pas de rappel.
+- Le client **n'avance pas la simulation** : le solo le fait dans `mettre_a_jour` ; en réseau, c'est le serveur, et `mettre_a_jour` absorbe ce qui est arrivé.
+- Une pose renvoie un résultat **plus tard**, jamais un verdict immédiat : accepté, refusé par le jeu (code métier), ou refusé faute de liaison (`connexion_indisponible`).
+- La `VueJeu` renvoyée est déjà prête à dessiner : le tampon temporel et `interpoler()` vivent dans l'adaptateur réseau.
+- Il n'y a ni pause ni relance dans le contrat : une nouvelle partie est une nouvelle création.
+
+Les implémentations locales et réseau passent la même suite de tests de contrat (`tests/client/contrat_partie_client.py`). Le client ne doit pas appeler directement les méthodes internes du moteur lorsqu'il joue en réseau.
 
 Le client reste responsable de l'affichage, des contrôles, de la résolution des coordonnées et des retours visuels. Il ne décide pas du résultat officiel d'une action ou d'un match réseau.
 

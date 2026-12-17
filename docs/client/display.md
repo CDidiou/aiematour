@@ -343,8 +343,11 @@ encore un client réseau autonome.
 -   en solo, `VueLocale` (dans `game.py`) produit cette vue en passant par
     `serialiser_snapshot` puis `vue_depuis_snapshot`, c'est-à-dire par le
     même convertisseur que celui du futur client réseau ;
--   le client importe encore des modules de `server` (6 exceptions
-    suivies par le test d'architecture).
+-   `PartieLocale` (`client/partie_locale.py`) implémente déjà le contrat
+    `PartieClient` pour le solo et remplacera `VueLocale` ; elle n'est pas
+    encore branchée sur la boucle ni sur les contrôles ;
+-   le client importe encore des modules de `server` (exceptions suivies par
+    le test d'architecture).
 
 Dans l'architecture cible, le client devra recevoir des états sérialisés
 et envoyer des intentions au serveur. Il ne devra plus importer

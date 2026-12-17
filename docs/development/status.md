@@ -198,3 +198,13 @@ Le solo V1 sert de référence propre avant l'étape 1 (voir `development/vision
 | Tests | `test_game.py` : `Espace` et `Ctrl+P` sans effet, y compris en mode triche ; `test_display.py` : suivi d'un redémarrage retiré |
 
 **Reste côté serveur (non retiré, hors étape 1) :** `GestionnaireParties.recommencer()` et `definir_pause()`, `SessionPartie.en_pause`, `PrivilegeRefuse` et leurs tests (`test_seed.py`, `test_game_manager.py`, `test_game_manager_actions.py`), `server/game_manager.md` §7. `development/decisions.md` §11.7 (pause réservée au propriétaire) n'est pas modifié. À arbitrer : conserver ces fonctions pour un usage futur ou les supprimer.
+
+## 8. Étape 1 — contrat `PartieClient` (2026-12-17)
+
+| Élément | État |
+|---|---|
+| Contrat `PartieClient`, `EtatConnexion`, `StatutConnexion`, refus `connexion_indisponible` | Décidé, implémenté (`client/partie_client.py`), non branché : aucun code existant ne l'utilise encore |
+| Suite de tests de contrat réutilisable | Implémentée (`tests/client/contrat_partie_client.py`), exécutée sur un faux client (`tests/client/partie_factice.py`) |
+| Adaptateur local `PartieLocale` | Implémenté (`client/partie_locale.py`), testé avec la suite de contrat et le vrai moteur (`tests/client/test_partie_locale.py`) ; non branché : `game.py` et `controls.py` utilisent toujours `VueLocale` et le gestionnaire (point 4) |
+| Adaptateur réseau, tampon temporel | À faire (points 3 et 5) |
+| Contrôles et boucle sur `PartieClient` | À faire (point 4) : supprime les exceptions d'architecture de `controls.py` et `game.py` |

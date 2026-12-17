@@ -30,6 +30,11 @@ EXCEPTIONS_CLIENT: frozenset[tuple[str, str]] = frozenset(
         # Le contrôleur pilote directement le gestionnaire de parties local.
         ("client/controls.py", "aiematour.server.game_manager"),
         ("client/controls.py", "aiematour.server.moteur.rules"),
+        # Adaptateur local de ``PartieClient`` : seul chemin voulu vers le
+        # gestionnaire de parties (solo). Il remplacera ``VueLocale`` (game.py).
+        ("client/partie_locale.py", "aiematour.server.game_manager"),
+        ("client/partie_locale.py", "aiematour.server.moteur.rules"),
+        ("client/partie_locale.py", "aiematour.server.serializer"),
         # La boucle locale crée le gestionnaire et la session de partie, et
         # fournit la vue par le sérialiseur (``VueLocale``). Le rendu, lui, ne
         # lit plus que ``VueJeu`` (client/vue.py).
