@@ -122,9 +122,9 @@ directement l'instance de partie.
 -   initialisation de Pygame et de la fenêtre ;
 -   création de la surface logique ;
 -   initialisation des adaptateurs et du gestionnaire de ressources ;
--   création du `GestionnaireParties` et de la session ;
+-   création de la `PartieLocale` (adaptateur local de `PartieClient`) ;
 -   exécution de la boucle interactive ;
--   destruction de la session et fermeture des ressources à l'arrêt.
+-   fermeture de la partie et des ressources à l'arrêt.
 
 `client/display.py` dessine l'état du jeu : terrain, tours, soldats,
 tirs, panneaux, barres de vie, textes, portée et écrans de fin de
@@ -134,8 +134,8 @@ de simulation.
 `client/controls.py` traduit les événements Pygame en interactions de
 jeu. Il gère notamment la sélection d'un personnage, les clics de
 placement, les options d'affichage et les événements de fenêtre. Pour
-les placements, il transmet la demande au gestionnaire de parties
-lorsque celui-ci est fourni.
+les placements, il envoie la demande à un `PartieClient` ; il ne connaît
+ni le moteur ni le gestionnaire de parties.
 
 `client/resolution.py` gère la correspondance entre le repère logique du
 jeu et la fenêtre redimensionnable : échelle, zone d'affichage,
@@ -148,18 +148,20 @@ redimensionnée.
     séparé et transmet la difficulté.
 2.  `client.game.main()` charge la configuration, initialise Pygame et
     les ressources.
-3.  Le client crée un `GestionnaireParties`, puis une `SessionPartie`.
-4.  `executer_boucle()` collecte les événements, demande les placements,
-    fait avancer la session et appelle le rendu.
+3.  Le client crée une `PartieLocale`, qui possède un `GestionnaireParties`
+    et sa session.
+4.  `executer_boucle()` collecte les événements, envoie les placements au
+    `PartieClient`, le fait vivre (`mettre_a_jour`), lit résultats et vue
+    et appelle le rendu.
 5.  `affichage.dessiner()` représente l'état de la partie sur la surface
     logique.
 6.  `Resolution` adapte cette surface à la taille de la fenêtre.
-7.  À la fermeture, la session est détruite, le gestionnaire de
-    ressources est fermé et Pygame est arrêté.
+7.  À la fermeture, la partie locale est fermée (sa session est détruite),
+    le gestionnaire de ressources est fermé et Pygame est arrêté.
 
-Le client desktop n'instancie donc pas directement `Partie` pour gérer
-le cycle de vie normal de la session : il passe par
-`GestionnaireParties`.
+Seul l'adaptateur local `PartieLocale` connaît le `GestionnaireParties` ; la
+boucle, les contrôles et le rendu ne voient qu'un `PartieClient` et une
+`VueJeu`.
 
 ### 3.2 `commun/` -- Contrats et éléments partagés
 
@@ -407,14 +409,14 @@ donc pas directement des détails de Pygame ou de Tkinter.
 1.  Le joueur sélectionne un personnage dans l'interface Pygame.
 2.  `controls.py` convertit le clic en coordonnées logiques via
     `Resolution`.
-3.  Le contrôleur transmet le placement à `GestionnaireParties` (via sa
-    file d'actions dans le flux normal du client).
+3.  Le contrôleur appelle `PartieClient.poser()` ; `PartieLocale`
+    transmet le placement à `GestionnaireParties` (via sa file d'actions).
 4.  Le gestionnaire retrouve la session et vérifie le jeton
     propriétaire.
 5.  L'action est appliquée par le moteur au moyen de
     `Partie.poser_avec_resultat()` après validation.
-6.  Le client récupère l'état de la session et le transmet au module
-    d'affichage.
+6.  La boucle lit le résultat (`retirer_resultats`) et la vue (`vue`) du
+    `PartieClient` et transmet la vue au module d'affichage.
 
 La validation métier reste dans le moteur. Le client ne doit pas
 réimplémenter les règles de zone ou de coût énergétique.
@@ -486,7 +488,7 @@ Les sources établissent les invariants suivants :
 | Boucle de simulation hébergée | Présente |
 | Serveur WebSocket, handshake, salons, reconnexion | Présents (`websocket_server.py`, `lobby_manager.py`) |
 | Client réseau côté graphique | Absent (étape 1 de la roadmap) |
-| Découplage du client et du moteur | Non réalisé : le client importe `GestionnaireParties`, `SessionPartie` et `Partie` |
+| Découplage du client et du moteur | Réalisé pour la boucle, les contrôles et le rendu (`PartieClient`) ; seul l'adaptateur local importe `GestionnaireParties` |
 | Ouverture hors réseau local | Hors périmètre (étape 5) |
 
 ## 7. Limites du périmètre et évolutions
@@ -495,9 +497,9 @@ Cette architecture décrit le code actuel. Le serveur LAN est opérationnel
 mais n'est pas encore déployé ni durci : `status.md` et la roadmap
 (étapes 1 à 2) suivent ce qui reste.
 
-Le mode desktop actuel est local : le client Pygame crée son
-gestionnaire de parties dans son propre processus et n'a pas d'adaptateur
-réseau. Le menu Tkinter lance le jeu dans un sous-processus.
+Le mode desktop actuel est local : le client Pygame crée sa
+`PartieLocale`, qui possède son gestionnaire de parties dans son propre
+processus ; il n'a pas encore d'adaptateur réseau. Le menu Tkinter lance le jeu dans un sous-processus.
 
 ## 8. Documents associés
 

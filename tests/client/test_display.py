@@ -1,6 +1,7 @@
-"""Rendu : il ne lit que ``VueJeu`` ; la vue locale suit la partie."""
+"""Rendu : il ne lit que ``VueJeu`` et ne touche ni au moteur ni au gestionnaire."""
 
 import os
+from dataclasses import replace
 
 import pytest
 
@@ -9,11 +10,12 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 pygame = pytest.importorskip("pygame")
 
 from aiematour.client.display import dessiner
-from aiematour.client.game import VueLocale
+from aiematour.client.partie_locale import PartieLocale
 from aiematour.commun.actions import ResultatAction
-from aiematour.commun.camp import Camp
 from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
-from aiematour.server.game_manager import GestionnaireParties
+from aiematour.commun.timing import DT
+from aiematour.server.moteur.parameters import ParametresCamp
+from aiematour.server.moteur.rules import REGLES_NORMAL
 
 
 @pytest.fixture
@@ -30,19 +32,25 @@ def polices():
     return pygame.font.Font(None, 16), pygame.font.Font(None, 36)
 
 
-def session_en_cours():
-    gm = GestionnaireParties()
-    session = gm.creer("normal")
-    session.partie.energie[Camp.A] = 100
-    session.partie.energie[Camp.B] = 100
-    for nom, x in (("Golem", 100), ("Archer", 200)):
-        assert session.partie.poser_avec_resultat(Camp.A, nom, x, 450).acceptee
-    return gm, session
+def vue_en_cours():
+    """Une vraie vue de solo, avec deux soldats posés."""
+    regles = replace(
+        REGLES_NORMAL, camp_a=ParametresCamp(energie_initiale=10, energie_max=10)
+    )
+    client = PartieLocale("normal", regles, seed=1)
+    try:
+        client.poser("Golem", 100, 450)
+        client.poser("Archer", 200, 450)
+        client.mettre_a_jour(DT)
+        client.retirer_resultats()
+        return client.vue()
+    finally:
+        client.fermer()
 
 
 def test_le_rendu_dessine_une_vue_sans_toucher_au_moteur(surface, polices):
-    _, session = session_en_cours()
-    vue = VueLocale(session).vue()
+    vue = vue_en_cours()
+    assert len(vue.soldats) == 2
     surface.fill((0, 0, 0))
 
     # Aucune image : tous les chemins de repli du rendu sont exercés.
@@ -65,35 +73,8 @@ def test_le_rendu_dessine_une_vue_sans_toucher_au_moteur(surface, polices):
     )  # terrain, rivière, tours, soldats : l'écran n'est pas vide
 
 
-def test_le_rendu_affiche_les_trois_issues(surface, polices):
-    gm, session = session_en_cours()
-    for tour in session.partie.tours:
-        if tour.camp is Camp.B:
-            tour.pv = 0
-    gm.avancer(session.partie_id)
-    vue = VueLocale(session).vue()
+@pytest.mark.parametrize("issue", ["en_cours", "victoire", "defaite", "egalite"])
+def test_le_rendu_affiche_chaque_issue(surface, polices, issue):
+    vue = replace(vue_en_cours(), issue=issue)
 
-    assert vue.issue == "victoire"
     dessiner(surface, polices, vue, 0, {})  # ne lève pas
-
-
-def test_la_vue_locale_n_est_recalculee_que_lorsque_la_partie_avance():
-    gm, session = session_en_cours()
-    locale = VueLocale(session)
-
-    premiere = locale.vue()
-    assert locale.vue() is premiere  # même tick : la vue en cache (rendu à 60 fps)
-
-    gm.avancer(session.partie_id)
-    suivante = locale.vue()
-    assert suivante is not premiere
-
-
-def test_la_vue_locale_donne_les_couts_et_la_portee_de_la_partie():
-    _, session = session_en_cours()
-
-    vue = VueLocale(session).vue()
-
-    assert vue.portee_tour == session.partie.regles.portee_tour
-    assert vue.mon_camp is session.camp
-    assert set(vue.couts) == {"Golem", "Ninja", "Archer", "Dragon", "Pirate", "Mage"}

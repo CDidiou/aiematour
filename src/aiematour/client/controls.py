@@ -1,4 +1,4 @@
-"""Traduction des événements Pygame en actions de jeu."""
+"""Traduction des événements Pygame en commandes envoyées à une partie."""
 
 import logging
 from collections.abc import Iterable
@@ -6,52 +6,37 @@ from collections.abc import Iterable
 import pygame
 
 from aiematour.client.display import rectangle_carte
+from aiematour.client.partie_client import PartieClient
 from aiematour.client.resolution import Resolution
-from aiematour.commun.actions import ResultatAction
-from aiematour.commun.camp import Camp
 from aiematour.commun.characters import PERSONNAGES
 from aiematour.resources.manager import GestionnaireRessources
-from aiematour.server.game_manager import GestionnaireParties, SessionPartie
-from aiematour.server.moteur.rules import Partie
 
 logger = logging.getLogger(__name__)
 
 
-def dernier_resultat_de_pose(session: SessionPartie) -> ResultatAction | None:
-    """Rend l'issue de la dernière pose exécutée depuis le dernier appel.
-
-    À appeler après avoir fait avancer la partie : les poses sont jugées au
-    début du tick, pas au clic. ``None`` si aucune pose n'a été exécutée.
-    """
-    poses = session.retirer_poses_executees()
-    return poses[-1].resultat if poses else None
-
-
 def traiter_evenements(
     evenements: Iterable[pygame.event.Event],
-    partie: Partie,
+    client: PartieClient,
     resolution: Resolution,
     choisi: int,
     ecran: pygame.Surface,
     *,
-    gestionnaire: GestionnaireParties | None = None,
-    session: SessionPartie | None = None,
     ressources: GestionnaireRessources | None = None,
-    camp: Camp = Camp.A,
     afficher_portee: bool = True,
-) -> tuple[bool, int, ResultatAction | None, bool]:
-    """Traite les événements et renvoie l'état et le résultat d'action.
+) -> tuple[bool, int, bool]:
+    """Traite les événements et renvoie ``(continuer, sélection, afficher_portee)``.
 
-    Retourne ``(continuer, sélection, résultat_action, afficher_portee)``. Le
-    résultat vaut ``None`` lorsqu'aucune tentative de placement n'a eu lieu. Ce
-    module ne dessine rien et ne fait pas progresser la simulation.
+    Un clic de placement envoie une demande à ``client.poser`` ; le résultat
+    (accepté ou refusé) revient plus tard par ``client.retirer_resultats``, que
+    lit la boucle. La validité de la position et les règles de placement
+    appartiennent au jeu, pas au contrôleur. Ce module ne dessine rien, ne
+    connaît ni le moteur ni le serveur et ne fait pas progresser la simulation.
 
     Les commandes sont la sélection d'un personnage, le placement, l'affichage
     des portées et la sortie. Il n'y a ni pause ni relance : pour rejouer, on
     quitte la partie et on repart du menu.
     """
     en_cours = True
-    resultat_action: ResultatAction | None = None
 
     def jouer_clic() -> None:
         if ressources is not None and "clic" in ressources.theme.sons:
@@ -90,27 +75,10 @@ def traiter_evenements(
                     jouer_clic()
                     break
             else:
-                # La validité de la position et les règles de placement
-                # appartiennent au moteur, pas au contrôleur Pygame.
-                if gestionnaire is not None and session is not None:
-                    # La pose est mise en file et jugée au prochain tick : son
-                    # résultat (acceptation ou refus) revient par
-                    # ``dernier_resultat_de_pose`` après l'avancée de la partie.
-                    gestionnaire.programmer_poser(
-                        session.partie_id,
-                        session.owner_token,
-                        PERSONNAGES[choisi].nom,
-                        x,
-                        y,
-                    )
-                    jouer_clic()
-                else:
-                    resultat_action = partie.poser_avec_resultat(
-                        camp, PERSONNAGES[choisi].nom, x, y
-                    )
-                    jouer_clic()
+                client.poser(PERSONNAGES[choisi].nom, x, y)
+                jouer_clic()
 
         elif evenement.type == pygame.VIDEORESIZE:
             resolution.actualiser(ecran)
 
-    return en_cours, choisi, resultat_action, afficher_portee
+    return en_cours, choisi, afficher_portee

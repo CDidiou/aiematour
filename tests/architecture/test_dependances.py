@@ -18,8 +18,9 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2] / "src" / "aiematour"
 
-# Écarts connus : (fichier du client, module importé). Chaque ligne est un
-# travail restant de l'étape 1 (abstraction ``PartieClient`` et objet d'affichage).
+# Écarts connus : (fichier du client, module importé). Ils sont tous voulus ou
+# suivis : l'adaptateur local du solo, la sélection des règles et l'aiguillage
+# de l'exécutable gelé.
 EXCEPTIONS_CLIENT: frozenset[tuple[str, str]] = frozenset(
     {
         # Choix du niveau de difficulté : à exposer par la configuration/commun.
@@ -27,20 +28,15 @@ EXCEPTIONS_CLIENT: frozenset[tuple[str, str]] = frozenset(
         # Aiguillage de l'exécutable gelé (``--aiematour-serveur``). À supprimer
         # si le packaging livre un exécutable serveur distinct.
         ("client/__main__.py", "aiematour.server.cli"),
-        # Le contrôleur pilote directement le gestionnaire de parties local.
-        ("client/controls.py", "aiematour.server.game_manager"),
-        ("client/controls.py", "aiematour.server.moteur.rules"),
         # Adaptateur local de ``PartieClient`` : seul chemin voulu vers le
-        # gestionnaire de parties (solo). Il remplacera ``VueLocale`` (game.py).
+        # gestionnaire de parties et le sérialiseur (solo). Les contrôles et le
+        # rendu ne parlent qu'à ``PartieClient`` et ``VueJeu``.
         ("client/partie_locale.py", "aiematour.server.game_manager"),
         ("client/partie_locale.py", "aiematour.server.moteur.rules"),
         ("client/partie_locale.py", "aiematour.server.serializer"),
-        # La boucle locale crée le gestionnaire et la session de partie, et
-        # fournit la vue par le sérialiseur (``VueLocale``). Le rendu, lui, ne
-        # lit plus que ``VueJeu`` (client/vue.py).
-        ("client/game.py", "aiematour.server.game_manager"),
+        # Sélection du profil de règles du solo (``selectionner_regles``) : à
+        # exposer par la configuration/commun, comme pour ``__main__``.
         ("client/game.py", "aiematour.server.moteur.rules"),
-        ("client/game.py", "aiematour.server.serializer"),
     }
 )
 

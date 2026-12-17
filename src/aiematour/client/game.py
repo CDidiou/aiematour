@@ -12,20 +12,20 @@ from typing import cast
 
 import pygame
 
-from aiematour.client.controls import dernier_resultat_de_pose, traiter_evenements
+from aiematour.client.controls import traiter_evenements
 from aiematour.client.display import dessiner
+from aiematour.client.partie_client import PartieClient
+from aiematour.client.partie_locale import PartieLocale
 from aiematour.client.resolution import Resolution
-from aiematour.client.vue import VueJeu, parametres_depuis_dict, vue_depuis_snapshot
+from aiematour.client.vue import Issue
+from aiematour.commun.actions import ResultatAction
 from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
-from aiematour.commun.timing import AccumulateurDePas
 from aiematour.config import app_config, logging_setup
 from aiematour.config.config_models import UserConfig, WindowSettings
 from aiematour.resources.adaptateurs.audio_pygame import AdaptateurAudioPygame
 from aiematour.resources.adaptateurs.pygame import AdaptateurPygame
 from aiematour.resources.manager import GestionnaireRessources
-from aiematour.server.game_manager import GestionnaireParties, SessionPartie
 from aiematour.server.moteur.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Regles
-from aiematour.server.serializer import parametres_partie_vers_dict, serialiser_snapshot
 
 log = logging.getLogger(__name__)
 
@@ -74,35 +74,11 @@ def creer_fenetre(preferences: WindowSettings | None = None) -> pygame.Surface:
     return ecran
 
 
-class VueLocale:
-    """Fournit la ``VueJeu`` d'une session locale, par le chemin commun au réseau.
-
-    Le solo passe par le sérialiseur puis par le même convertisseur que le futur
-    client réseau (``vue_depuis_snapshot``) : le rendu est donc identique dans les
-    deux modes. La vue n'est recalculée que lorsque la partie a avancé (20 Hz),
-    pas à chaque image affichée (60 fps). La partie d'une session n'est jamais
-    remplacée : le tick suffit à savoir si la vue est à jour.
-
-    Dernier module du client à connaître le gestionnaire local : il disparaît
-    avec l'adaptateur local de l'étape 1 de la roadmap.
-    """
-
-    def __init__(self, session: SessionPartie) -> None:
-        self._session = session
-        self._parametres = parametres_depuis_dict(
-            session.camp, parametres_partie_vers_dict(session.partie, session.camp)
-        )
-        self._tick: int | None = None
-        self._vue: VueJeu | None = None
-
-    def vue(self) -> VueJeu:
-        session = self._session
-        with session.verrou:
-            if self._vue is None or session.tick != self._tick:
-                snapshot = serialiser_snapshot(session, seq=1, pour_camp=session.camp)
-                self._vue = vue_depuis_snapshot(self._parametres, snapshot)
-                self._tick = session.tick
-            return self._vue
+def son_de_fin(issue_precedente: Issue | None, issue: Issue) -> str | None:
+    """Nom du son à jouer quand l'issue vient de devenir victoire ou défaite."""
+    if issue == issue_precedente:
+        return None
+    return {"victoire": "victoire", "defaite": "defaite"}.get(issue)
 
 
 def executer_boucle(
@@ -110,79 +86,62 @@ def executer_boucle(
     surface_jeu: pygame.Surface,
     polices: tuple[pygame.font.Font, pygame.font.Font],
     images: Mapping[str, pygame.Surface],
-    session: SessionPartie,
-    gestionnaire: GestionnaireParties,
+    client: PartieClient,
     ressources: GestionnaireRessources,
 ) -> None:
-    """Exécute la boucle interactive jusqu'à la fermeture de la fenêtre."""
+    """Exécute la boucle interactive jusqu'à la fermeture de la fenêtre.
+
+    La boucle ne connaît qu'un ``PartieClient`` : à chaque image elle traite les
+    événements, fait vivre la partie, lit les résultats et la vue, puis dessine.
+    Elle n'attend jamais la partie : sans vue disponible, elle ne redessine pas
+    mais continue de traiter les événements. La fermeture du client revient à
+    l'appelant.
+    """
     affichage_resolution = Resolution(LARGEUR_TERRAIN, HAUTEUR_FENETRE_BASE)
     choisi = 0
     afficher_portee = True
     horloge = pygame.time.Clock()
-    accumulateur = AccumulateurDePas()  # le moteur avance par pas fixes de 20 Hz
-
     affichage_resolution.actualiser(ecran)
-    resultat_action = None
-    vue_locale = VueLocale(session)
-    dessiner(
-        surface_jeu,
-        polices,
-        vue_locale.vue(),
-        choisi,
-        images,
-        resultat_action,
-        ressources.theme,
-        afficher_portee=afficher_portee,
-    )
-    affichage_resolution.afficher(ecran, surface_jeu)
-    pygame.display.flip()
+    resultat_action: ResultatAction | None = None
+    issue_precedente: Issue | None = None
     log.info("Début de la partie")
 
     en_cours = True
-    issue_precedente = (
-        None  # et non pas: issue_precedente = partie.issue_pour(session.camp)
-    )
     while en_cours:
-        pas_a_faire = accumulateur.pas_dus(horloge.tick(60) / 1000)
-        en_cours, choisi, nouveau_resultat, afficher_portee = traiter_evenements(
+        ecoule = horloge.tick(60) / 1000
+        en_cours, choisi, afficher_portee = traiter_evenements(
             pygame.event.get(),
-            session.partie,
+            client,
             affichage_resolution,
             choisi,
             ecran,
-            gestionnaire=gestionnaire,
-            session=session,
             ressources=ressources,
             afficher_portee=afficher_portee,
         )
-        if nouveau_resultat is not None:
-            resultat_action = nouveau_resultat
-
-        for _ in range(pas_a_faire):
-            gestionnaire.avancer(session.partie_id)
+        client.mettre_a_jour(ecoule)
         # Les poses sont jugées au tick : on affiche l'issue de la dernière.
-        resultat_pose = dernier_resultat_de_pose(session)
-        if resultat_pose is not None:
-            resultat_action = resultat_pose
-        issue = session.partie.issue_pour(session.camp)
-        if issue in ("victoire", "defaite") and issue_precedente is None:
-            nom_son = "victoire" if issue == "victoire" else "defaite"
-            if nom_son in ressources.theme.sons:
+        resultats = client.retirer_resultats()
+        if resultats:
+            resultat_action = resultats[-1]
+        vue = client.vue()
+        if vue is not None:
+            nom_son = son_de_fin(issue_precedente, vue.issue)
+            if nom_son is not None and nom_son in ressources.theme.sons:
                 try:
                     ressources.son(nom_son).play()
                 except Exception:
                     log.debug("Effet sonore %s indisponible", nom_son, exc_info=True)
-        issue_precedente = issue
-        dessiner(
-            surface_jeu,
-            polices,
-            vue_locale.vue(),
-            choisi,
-            images,
-            resultat_action,
-            ressources.theme,
-            afficher_portee=afficher_portee,
-        )
+            issue_precedente = vue.issue
+            dessiner(
+                surface_jeu,
+                polices,
+                vue,
+                choisi,
+                images,
+                resultat_action,
+                ressources.theme,
+                afficher_portee=afficher_portee,
+            )
         affichage_resolution.actualiser(ecran)
         affichage_resolution.afficher(ecran, surface_jeu)
         pygame.display.flip()
@@ -198,8 +157,7 @@ def main(difficulte: str = "normal") -> None:
     logging_setup.configure_logging(config.logging)
     regles = selectionner_regles(difficulte, preferences)
 
-    gestionnaire = None
-    session = None
+    client = None
     ressources = None
     try:
         pygame.init()
@@ -250,28 +208,19 @@ def main(difficulte: str = "normal") -> None:
             except Exception:
                 log.warning("Musique du jeu indisponible", exc_info=True)
 
-        gestionnaire = GestionnaireParties()
         # Le mode triche se déduit du profil de règles : `selectionner_regles`
-        # renvoie REGLES_CHEAT si l'interrupteur est actif, et le gestionnaire
+        # renvoie REGLES_CHEAT si l'interrupteur est actif, et la partie locale
         # en fait alors une session de triche.
-        session = gestionnaire.creer(difficulte, regles=regles)
-        executer_boucle(
-            ecran,
-            surface_jeu,
-            polices,
-            images,
-            session,
-            gestionnaire,
-            ressources,
-        )
+        client = PartieLocale(difficulte, regles)
+        executer_boucle(ecran, surface_jeu, polices, images, client, ressources)
 
     except Exception:
         log.exception("Erreur pendant l'exécution du jeu")
         raise
 
     finally:
-        if gestionnaire is not None and session is not None:
-            gestionnaire.detruire(session.partie_id)
+        if client is not None:
+            client.fermer()
         if ressources is not None:
             ressources.fermer()
         log.info("Fermeture de Pygame")

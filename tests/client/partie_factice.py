@@ -16,6 +16,7 @@ from aiematour.client.partie_client import (
 from aiematour.client.vue import VueJeu
 from aiematour.commun.actions import ResultatAction
 from aiematour.commun.camp import Camp
+from aiematour.commun.characters import PERSONNAGES
 
 
 def vue_minimale(energie: float = 100.0) -> VueJeu:
@@ -25,7 +26,7 @@ def vue_minimale(energie: float = 100.0) -> VueJeu:
         energie=energie,
         energie_max=100.0,
         portee_tour=150.0,
-        couts={"Golem": 5.0, "Archer": 3.0},
+        couts={p.nom: 3.0 for p in PERSONNAGES},  # tout le catalogue : le rendu le lit
         tours=(),
         soldats=(),
         tirs=(),

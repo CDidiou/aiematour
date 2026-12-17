@@ -15,19 +15,22 @@ Les principaux modules sont :
 
 | Module | Responsabilité |
 |---|---|
-| `client/game.py` | Point d'entrée de la partie Pygame : initialisation, fenêtre, boucle principale, cadence de rendu et progression de la simulation |
+| `client/game.py` | Point d'entrée de la partie Pygame : initialisation, fenêtre et boucle principale (événements, mise à jour du client, rendu) |
+| `client/partie_client.py` | Contrat `PartieClient` : ce que la boucle et les contrôles demandent à une partie, locale ou réseau |
+| `client/partie_locale.py` | Adaptateur local du contrat pour le solo : gestionnaire de parties, pas fixes de 20 Hz, vue par le chemin du protocole |
 | `client/vue.py` | Vue d'affichage immuable (`VueJeu`) et convertisseur unique depuis un snapshot absolu (`construire_vue`) ; n'importe que `commun` |
 | `client/display.py` | Dessin du terrain, des tours, des soldats, des portées, des tirs, du panneau inférieur et des écrans de fin, à partir d'une `VueJeu` |
-| `client/controls.py` | Traduction des événements Pygame en sélection ou demande de placement |
+| `client/controls.py` | Traduction des événements Pygame en sélection ou envoi d'une pose au `PartieClient` |
 | `client/resolution.py` | Adaptation de la surface logique à la fenêtre et conversion des coordonnées de souris |
 | `client/menu.py` | Menu d'accueil Tkinter : présentation des personnages, choix de difficulté et lancement du jeu |
 
 Le rendu (`display.py`) est découplé du moteur : il ne lit qu'une `VueJeu`
-(voir §5.1). Le client n'est en revanche pas encore découplé du serveur :
-`game.py` et `controls.py` importent encore `GestionnaireParties`,
-`SessionPartie` et des règles du moteur. Ces imports sont listés dans
-`EXCEPTIONS_CLIENT` (`tests/architecture/test_dependances.py`) et
-disparaîtront avec `PartieClient` (étape 1 de la feuille de route).
+(voir §5.1), et la boucle et les contrôles ne parlent qu'à un
+`PartieClient` : ils ne connaissent ni le moteur ni le gestionnaire de
+parties. Seul l'adaptateur local (`partie_locale.py`) les importe, avec la
+sélection des règles du solo (`game.py`) et l'aiguillage du lancement
+(`__main__.py`) ; ces écarts sont listés dans `EXCEPTIONS_CLIENT`
+(`tests/architecture/test_dependances.py`).
 
 ## 2. Repère logique et dimensions
 
@@ -216,47 +219,44 @@ Le solo n'a ni pause ni relance par touche : pour rejouer, on revient au
 menu, qui lance une nouvelle partie dans un nouveau processus.
 
 Le contrôleur ne dessine aucun élément et ne fait pas progresser la
-simulation. Il renvoie l'état de continuation, l'index sélectionné,
-l'éventuel résultat de la dernière demande d'action et l'état de
-l'affichage des portées.
+simulation. Il renvoie l'état de continuation, l'index sélectionné et l'état
+de l'affichage des portées.
 
-Le contrôleur programme le placement avec
-`GestionnaireParties.programmer_poser(partie_id, owner_token, nom, x, y,
-client_action_id=...)`. Cette méthode ajoute une `ActionPose` à la file et
-retourne le numéro du prochain tick de traitement (`session.tick + 1`) ; ce
-retour indique uniquement le tick prévu et **ne confirme pas l’acceptation**.
-Au début du tick suivant, `GestionnaireParties.appliquer_actions()` transmet
-l’action au moteur, qui effectue la validation métier et produit le
-`ResultatAction` définitif. Si un `client_action_id` est fourni, le gestionnaire
-mémorise ce résultat pour permettre sa consultation ultérieure via
-`action_connue()`. Dans le contrôleur Pygame actuel, aucun identifiant n’est
-fourni ; le résultat est publié par la session après l'application de
-l'action (`session.poses_executees`) et récupéré par
-`dernier_resultat_de_pose(session)`, que la boucle appelle après
-`gestionnaire.avancer()`. Le contrôleur ne force donc plus
-`resultat_action` à `None`. Le chemin direct vers `Partie` (sans
-gestionnaire) subsiste temporairement comme repli et disparaîtra à l'étape 1.
+Un clic de placement appelle `PartieClient.poser(nom, x, y)`, sans attendre
+de verdict. Le jeu juge la pose plus tard : en solo, `PartieLocale` la met en
+file dans le gestionnaire, qui l'applique au début du tick suivant ; en
+réseau, le serveur répond par `action_result`. Dans les deux cas, le
+`ResultatAction` (accepté ou refusé, avec un code stable) revient par
+`PartieClient.retirer_resultats()`, que la boucle lit à chaque image et dont
+elle affiche le dernier résultat. La validité de la position et les règles de
+placement restent celles du jeu, jamais celles du contrôleur : il n'y a plus
+de chemin direct vers `Partie`.
 
 ## 9. Boucle principale et cadence
 
 `jeu.main()` charge la configuration, configure les journaux, initialise
 Pygame, crée la fenêtre et la surface logique, prépare les polices et
-charge les images. Il crée ensuite un `GestionnaireParties` et une
-session de partie.
+charge les images. Il crée ensuite une `PartieLocale` (solo), qu'il ferme à
+la fin quoi qu'il arrive.
 
 `executer_boucle()` orchestre ensuite le déroulement :
 
 1.  `pygame.time.Clock.tick(60)` limite la boucle de rendu à environ 60
     itérations par seconde et fournit le temps réel écoulé ;
-2.  `AccumulateurDePas.pas_dus()` convertit ce temps écoulé en un nombre
-    entier de pas de simulation ;
-3.  les événements Pygame sont traités ;
-4.  chaque pas dû est exécuté par
-    `gestionnaire.avancer(session.partie_id)` ;
-5.  `dessiner()` met à jour la surface logique ;
-6.  `Resolution.actualiser()` et `Resolution.afficher()` adaptent cette
+2.  les événements Pygame sont traités ; les commandes partent vers
+    `PartieClient.poser()` ;
+3.  `PartieClient.mettre_a_jour(ecoule)` fait vivre la partie sans bloquer :
+    `PartieLocale` y convertit le temps en pas fixes
+    (`AccumulateurDePas.pas_dus()`) et les exécute ;
+4.  `PartieClient.retirer_resultats()` livre les résultats des poses jugées ;
+5.  `PartieClient.vue()` donne la vue à afficher. Sans vue, la boucle ne
+    redessine pas mais continue de traiter les événements : elle n'attend
+    jamais la partie ;
+6.  `dessiner()` met à jour la surface logique, et le son de fin est joué
+    une seule fois, au changement d'issue (`son_de_fin()`) ;
+7.  `Resolution.actualiser()` et `Resolution.afficher()` adaptent cette
     surface à la fenêtre ;
-7.  `pygame.display.flip()` présente l'image.
+8.  `pygame.display.flip()` présente l'image.
 
 La simulation utilise un pas fixe défini dans `commun/timing.py` :
 
@@ -294,7 +294,7 @@ menu`.
 
 Une fois la partie terminée, la session reste en l'état jusqu'à la sortie.
 Il n'existe pas de relance directe : la partie d'une session n'est jamais
-remplacée, et `VueLocale` se contente du tick pour savoir si sa vue est à
+remplacée, et `PartieLocale` se contente du tick pour savoir si sa vue est à
 jour. Pour rejouer, le joueur revient au menu et lance une nouvelle partie.
 
 ## 11. Menu d'accueil
@@ -336,23 +336,22 @@ encore un client réseau autonome.
 
 À ce stade :
 
--   `game.py` crée et pilote directement un `GestionnaireParties` local ;
--   `controls.py` appelle directement le gestionnaire pour demander un
-    placement ;
--   `display.py` ne lit plus le moteur : il reçoit une `VueJeu` immuable ;
--   en solo, `VueLocale` (dans `game.py`) produit cette vue en passant par
-    `serialiser_snapshot` puis `vue_depuis_snapshot`, c'est-à-dire par le
-    même convertisseur que celui du futur client réseau ;
--   `PartieLocale` (`client/partie_locale.py`) implémente déjà le contrat
-    `PartieClient` pour le solo et remplacera `VueLocale` ; elle n'est pas
-    encore branchée sur la boucle ni sur les contrôles ;
--   le client importe encore des modules de `server` (exceptions suivies par
+-   `game.py` et `controls.py` ne parlent qu'à un `PartieClient` ;
+-   le solo passe par `PartieLocale`, qui garde le gestionnaire de parties
+    local (le solo n'est pas converti en client-serveur) ;
+-   `display.py` ne lit plus le moteur : il reçoit une `VueJeu` immuable,
+    que `PartieLocale` produit en passant par `serialiser_snapshot` puis
+    `vue_depuis_snapshot`, c'est-à-dire par le même convertisseur que celui
+    du futur client réseau ;
+-   il n'existe pas encore d'adaptateur réseau : le duel ne peut pas être
+    joué depuis ce client (points 3 et 5 de l'étape 1) ;
+-   le client importe encore des modules de `server` : l'adaptateur local, la
+    sélection des règles et l'aiguillage du lancement (exceptions suivies par
     le test d'architecture).
 
-Dans l'architecture cible, le client devra recevoir des états sérialisés
-et envoyer des intentions au serveur. Il ne devra plus importer
-`Partie`, `GestionnaireParties` ni accéder directement aux objets
-internes du moteur.
+Le client réseau devra recevoir des états sérialisés et envoyer des
+intentions au serveur, derrière le même contrat `PartieClient`, sans que
+la boucle ni les contrôles aient à changer.
 
 Le rendu est déjà alimenté par un modèle d'état propre au client
 (`VueJeu`), construit à partir de `debut_partie` (coûts, portées) et d'un

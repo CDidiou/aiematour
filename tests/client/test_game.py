@@ -1,4 +1,4 @@
-"""Tests des responsabilités d'orchestration et de contrôle Pygame."""
+"""Contrôles Pygame et boucle du jeu : ils ne parlent qu'à un ``PartieClient``."""
 
 from types import SimpleNamespace
 
@@ -6,11 +6,14 @@ import pytest
 
 pygame = pytest.importorskip("pygame")
 
+from partie_factice import PartieClientFactice, vue_minimale
+
 from aiematour.client.controls import traiter_evenements
-from aiematour.client.game import selectionner_regles
-from aiematour.commun.camp import Camp
-from aiematour.server.game_manager import GestionnaireParties
-from aiematour.server.moteur.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Partie
+from aiematour.client.display import rectangle_carte
+from aiematour.client.game import executer_boucle, selectionner_regles, son_de_fin
+from aiematour.commun.characters import PERSONNAGES
+from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.server.moteur.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL
 
 
 @pytest.mark.parametrize("difficulte", list(NIVEAUX))
@@ -32,77 +35,83 @@ def test_selectionner_regles_active_le_mode_triche():
     assert selectionner_regles("facile", config) is REGLES_CHEAT
 
 
-def test_touche_numerique_change_le_personnage_selectionne():
-    partie = Partie(regles=REGLES_NORMAL)
-    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2)
+def clic(x, y):
+    return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(x, y))
 
-    en_cours, choisi, resultat_action, _ = traiter_evenements(
-        [evenement], partie, None, 0, None
+
+def touche(cle, mod=0):
+    return pygame.event.Event(pygame.KEYDOWN, key=cle, mod=mod)
+
+
+# Un contrôleur sans fenêtre : l'écran réel ne sert qu'au redimensionnement.
+RESOLUTION = SimpleNamespace(
+    souris=lambda position: position, actualiser=lambda ecran: None
+)
+
+
+def client_connecte():
+    client = PartieClientFactice()
+    client.mettre_a_jour(0.05)  # connexion établie : les poses partent
+    return client
+
+
+def traiter(evenements, client=None, choisi=0, **options):
+    client = client or client_connecte()
+    return client, traiter_evenements(
+        evenements, client, RESOLUTION, choisi, None, **options
     )
+
+
+def test_touche_numerique_change_le_personnage_selectionne():
+    client, (en_cours, choisi, _) = traiter([touche(pygame.K_2)])
 
     assert en_cours is True
     assert choisi == 1
-    assert resultat_action is None
+    assert client.poses_envoyees == []
 
 
-def test_echap_demande_la_fermeture():
-    partie = Partie(regles=REGLES_NORMAL)
-    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)
+def test_echap_et_fermeture_de_la_fenetre_demandent_la_sortie():
+    for evenement in (touche(pygame.K_ESCAPE), pygame.event.Event(pygame.QUIT)):
+        _, (en_cours, choisi, _) = traiter([evenement])
 
-    en_cours, choisi, resultat_action, _ = traiter_evenements(
-        [evenement], partie, None, 0, None
-    )
-
-    assert en_cours is False
-    assert choisi == 0
-    assert resultat_action is None
+        assert en_cours is False
+        assert choisi == 0
 
 
-def test_quitter_est_transmis_par_le_controleur():
-    partie = Partie(regles=REGLES_NORMAL)
-    evenement = pygame.event.Event(pygame.QUIT)
-
-    en_cours, _, _, _ = traiter_evenements([evenement], partie, None, 0, None)
-
-    assert en_cours is False
-
-
-def test_clic_de_placement_remonte_le_resultat_du_moteur():
-    partie = Partie(regles=REGLES_NORMAL)
-    resolution = SimpleNamespace(souris=lambda position: (100, 450))
-    evenement = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(100, 450))
-
-    en_cours, _, resultat, _ = traiter_evenements(
-        [evenement], partie, resolution, 0, None
-    )
+def test_un_clic_sur_le_terrain_envoie_la_pose_du_personnage_choisi():
+    client, (en_cours, choisi, _) = traiter([touche(pygame.K_3), clic(100, 450)])
 
     assert en_cours is True
-    assert resultat is not None
-    assert resultat.acceptee is True
-    assert resultat.code == "ok"
-    assert len(partie.soldats) == 1
+    assert client.poses_envoyees == [(PERSONNAGES[2].nom, 100, 450)]
+    assert choisi == 2
 
 
-def test_clic_de_placement_remonte_aussi_les_refus():
-    partie = Partie(regles=REGLES_NORMAL)
-    resolution = SimpleNamespace(souris=lambda position: (100, 300))
-    evenement = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(100, 300))
+def test_un_clic_sur_une_carte_selectionne_sans_poser():
+    centre = rectangle_carte(4).center
+    client, (_, choisi, _) = traiter([clic(*centre)])
 
-    _, _, resultat, _ = traiter_evenements([evenement], partie, resolution, 0, None)
+    assert choisi == 4
+    assert client.poses_envoyees == []
 
-    assert resultat is not None
-    assert resultat.acceptee is False
-    assert resultat.code == "position_invalide"
-    assert resultat.message
+
+def test_un_clic_hors_de_la_zone_de_jeu_ne_pose_rien():
+    client = client_connecte()
+    hors_zone = SimpleNamespace(souris=lambda position: None)
+
+    traiter_evenements([clic(5, 5)], client, hors_zone, 0, None)
+
+    assert client.poses_envoyees == []
+
+
+def test_la_validite_du_placement_n_est_pas_jugee_par_le_controleur():
+    # Position absurde : c'est au jeu de la refuser, le contrôleur la transmet.
+    client, _ = traiter([clic(100, 300)])
+
+    assert client.poses_envoyees == [(PERSONNAGES[0].nom, 100, 300)]
 
 
 def test_la_touche_p_bascule_l_affichage_des_portees():
-    partie = Partie(regles=REGLES_NORMAL)
-    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p, mod=0)
-
-    *_, afficher = traiter_evenements(
-        [evenement], partie, None, 0, None, afficher_portee=True
-    )
+    _, (_, _, afficher) = traiter([touche(pygame.K_p)], afficher_portee=True)
 
     assert afficher is False
 
@@ -110,81 +119,121 @@ def test_la_touche_p_bascule_l_affichage_des_portees():
 # Pas de pause ni de relance dans le solo : ces touches ne font rien.
 
 
-@pytest.mark.parametrize("vainqueur", [Camp.A, Camp.B, None])
-def test_espace_ne_relance_pas_une_partie_terminee(vainqueur):
-    gestionnaire = GestionnaireParties()
-    session = gestionnaire.creer("normal")
-    session.partie.etat = "terminee"
-    session.partie.vainqueur = vainqueur
-    partie = session.partie
-    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
+@pytest.mark.parametrize(
+    "evenement",
+    [touche(pygame.K_SPACE), touche(pygame.K_p, pygame.KMOD_CTRL)],
+    ids=["espace", "ctrl+p"],
+)
+def test_espace_ne_relance_rien_et_ctrl_p_ne_met_pas_en_pause(evenement):
+    client, (en_cours, choisi, _) = traiter([evenement], afficher_portee=False)
 
-    en_cours, choisi, resultat_action, _ = traiter_evenements(
-        [evenement], partie, None, 0, None, gestionnaire=gestionnaire, session=session
-    )
-
-    assert (en_cours, choisi, resultat_action) == (True, 0, None)
-    assert session.partie is partie
-    assert partie.etat == "terminee"
-
-
-@pytest.mark.parametrize("regles", [REGLES_NORMAL, REGLES_CHEAT])
-def test_ctrl_p_ne_met_pas_la_partie_en_pause(regles):
-    gestionnaire = GestionnaireParties()
-    session = gestionnaire.creer("normal", regles=regles)
-    evenement = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p, mod=pygame.KMOD_CTRL)
-
-    traiter_evenements(
-        [evenement],
-        session.partie,
-        None,
-        0,
-        None,
-        gestionnaire=gestionnaire,
-        session=session,
-    )
-
-    assert session.en_pause is False
+    assert (en_cours, choisi) == (True, 0)
+    assert client.poses_envoyees == []
 
 
 # ----------------------------------------------------------------------
-# Pose : le résultat arrive après le tick (decisions.md §7)
+# Son de fin de partie : une seule fois, au changement d'issue
 # ----------------------------------------------------------------------
 
 
-def _session_solo(energie):
-    from aiematour.server.game_manager import GestionnaireParties
-
-    gm = GestionnaireParties()
-    session = gm.creer("normal")
-    session.partie.energie[session.camp] = energie
-    return gm, session
-
-
-def test_un_refus_de_pose_est_remonte_au_client_apres_le_tick():
-    from aiematour.client.controls import dernier_resultat_de_pose
-
-    gm, session = _session_solo(energie=0)
-    gm.programmer_poser(session.partie_id, session.owner_token, "Golem", 100, 450)
-
-    assert dernier_resultat_de_pose(session) is None  # pas encore jugée
-    gm.avancer(session.partie_id)
-    resultat = dernier_resultat_de_pose(session)
-
-    assert resultat is not None
-    assert resultat.acceptee is False
-    assert resultat.code == "energie_insuffisante"
-    assert dernier_resultat_de_pose(session) is None  # livré une seule fois
+@pytest.mark.parametrize(
+    ("avant", "apres", "attendu"),
+    [
+        (None, "en_cours", None),
+        ("en_cours", "victoire", "victoire"),
+        ("en_cours", "defaite", "defaite"),
+        ("en_cours", "egalite", None),
+        ("victoire", "victoire", None),  # déjà joué : pas de répétition à 60 fps
+        (None, "victoire", "victoire"),
+    ],
+)
+def test_son_de_fin(avant, apres, attendu):
+    assert son_de_fin(avant, apres) == attendu
 
 
-def test_une_pose_acceptee_est_remontee_au_client_apres_le_tick():
-    from aiematour.client.controls import dernier_resultat_de_pose
+# ----------------------------------------------------------------------
+# Boucle : événements, mise à jour du client, rendu, sans moteur ni serveur
+# ----------------------------------------------------------------------
 
-    gm, session = _session_solo(energie=100)
-    gm.programmer_poser(session.partie_id, session.owner_token, "Golem", 100, 450)
-    gm.avancer(session.partie_id)
 
-    resultat = dernier_resultat_de_pose(session)
+class ClientQuiQuitte(PartieClientFactice):
+    """Faux client qui demande la fermeture de la fenêtre à la n-ième image."""
 
-    assert resultat is not None and resultat.acceptee is True
-    assert len(session.partie.soldats) == 1
+    def __init__(self, images_avant_de_quitter, **kw):
+        super().__init__(**kw)
+        self.mises_a_jour = 0
+        self._limite = images_avant_de_quitter
+        super().mettre_a_jour(
+            0.05
+        )  # déjà connecté : les poses sont acceptées dès la 1re image
+
+    def mettre_a_jour(self, ecoule):
+        self.mises_a_jour += 1
+        assert ecoule >= 0
+        super().mettre_a_jour(ecoule)
+        if self.mises_a_jour == self._limite:
+            pygame.event.post(pygame.event.Event(pygame.QUIT))
+
+
+@pytest.fixture
+def fenetre():
+    pygame.init()
+    pygame.font.init()
+    hauteur = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
+    ecran = pygame.display.set_mode((LARGEUR_TERRAIN, hauteur))
+    yield (
+        ecran,
+        pygame.Surface((LARGEUR_TERRAIN, hauteur)),
+        (pygame.font.Font(None, 16), pygame.font.Font(None, 36)),
+    )
+    pygame.quit()
+
+
+RESSOURCES = SimpleNamespace(theme=SimpleNamespace(sons={}))
+
+
+def lancer(fenetre, client):
+    ecran, surface, polices = fenetre
+    # Garde-fou : une boucle qui ne rend plus la main fait échouer le test au lieu de le bloquer.
+    pygame.time.set_timer(pygame.QUIT, 2000, loops=1)
+    executer_boucle(ecran, surface, polices, {}, client, RESSOURCES)
+
+
+def test_la_boucle_fait_vivre_le_client_a_chaque_image_puis_s_arrete(fenetre):
+    client = ClientQuiQuitte(4)
+
+    lancer(fenetre, client)
+
+    assert client.mises_a_jour == 5  # la fermeture demandée à la 4e est vue à la 5e
+
+
+def test_la_boucle_transmet_les_clics_au_client(fenetre):
+    pygame.event.clear()
+    pygame.event.post(clic(100, 450))
+    client = ClientQuiQuitte(3)
+
+    lancer(fenetre, client)
+
+    assert client.poses_envoyees == [("Golem", 100, 450)]
+
+
+def test_la_boucle_ne_bloque_pas_tant_que_la_partie_n_a_pas_de_vue(fenetre):
+    class SansVue(ClientQuiQuitte):
+        def vue(self):
+            return None
+
+    client = SansVue(3)
+
+    lancer(fenetre, client)  # ne s'attend pas à une vue et ne plante pas
+
+    assert client.mises_a_jour == 4  # même cadence qu'avec une vue
+
+
+def test_la_boucle_sait_afficher_un_refus_du_jeu(fenetre):
+    pygame.event.clear()
+    client = ClientQuiQuitte(4, vue=vue_minimale(energie=0.0))
+    pygame.event.post(clic(100, 450))
+
+    lancer(fenetre, client)  # le refus « energie_insuffisante » est dessiné sans erreur
+
+    assert client.poses_envoyees == [("Golem", 100, 450)]

@@ -311,7 +311,7 @@ L'architecture cible prévoit :
 
 - Un serveur autoritatif qui valide les actions et fait évoluer les parties.
 - Un client graphique qui envoie des intentions et affiche les états reçus.
-- Un mode Solo autonome, sans serveur : le client appelle directement le gestionnaire de parties local.
+- Un mode Solo autonome, sans serveur : le client passe par l'adaptateur local `PartieLocale`, qui pilote le gestionnaire de parties local.
 - Un premier mode multijoueur : un duel sur le réseau local, hébergé par le PC d'un joueur. Un serveur dédié (par exemple sur Raspberry Pi) viendra ensuite, avec le même programme serveur.
 
 Les choix architecturaux sont détaillés dans [`docs/architecture/client_server.md`](docs/architecture/client_server.md) et les étapes dans [`docs/development/roadmap.md`](docs/development/roadmap.md). L'état réel du serveur est résumé dans [`docs/server/architecture.md`](docs/server/architecture.md).

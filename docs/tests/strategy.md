@@ -339,23 +339,48 @@ vérifient directement le comportement métier du moteur de placement.
 
 **Fichier :** `test_game.py`
 
-Les tests portent sur :
+Les contrôles et la boucle ne parlent qu'à un `PartieClient`. Les tests
+utilisent un faux client (`partie_factice.py`), sans moteur ni réseau.
+Ils portent sur :
 
--   la sélection d'un profil de règles ;
--   le comportement de repli sur Normal pour un niveau inconnu ;
--   l'activation du mode triche ;
--   la sélection d'un personnage avec les touches numériques ;
--   la demande de fermeture avec Échap ;
--   la transmission des demandes de quitter ;
--   la transmission des placements et de leurs résultats ;
--   l'absence de relance (Espace) et de pause (Ctrl+P) dans le solo, y
-    compris en mode triche ;
--   l'affichage des portées avec la touche `P`.
+-   la sélection d'un profil de règles, le repli sur Normal pour un
+    niveau inconnu et l'activation du mode triche ;
+-   la sélection d'un personnage (touches numériques, clic sur une carte) ;
+-   la demande de fermeture (Échap, fermeture de la fenêtre) ;
+-   l'envoi d'une pose au client avec le personnage choisi, sans que le
+    contrôleur en juge la validité ;
+-   l'absence de relance (Espace) et de pause (Ctrl+P) dans le solo ;
+-   l'affichage des portées avec la touche `P` ;
+-   le son de fin, joué une seule fois au changement d'issue (`son_de_fin`) ;
+-   la boucle `executer_boucle` en mode sans fenêtre (`SDL_VIDEODRIVER=dummy`) :
+    elle fait vivre le client à chaque image, lui transmet les clics, ne
+    bloque pas sans vue et dessine un refus du jeu. Un minuteur interrompt une
+    boucle qui ne rendrait pas la main.
 
-Le périmètre est celui de la logique de contrôle et
-d'orchestration. Il n'existe pas de suite dédiée à la validation
-visuelle du rendu Pygame ni à des tests automatisés du parcours complet
-dans le menu Tkinter.
+### 5.3. Contrat `PartieClient` et adaptateur local
+
+**Fichiers :** `contrat_partie_client.py`, `partie_factice.py`,
+`test_partie_client.py` et `test_partie_locale.py`
+
+`contrat_partie_client.py` est une suite de tests de contrat que chaque
+adaptateur hérite : une pose donne un seul résultat livré une fois, tout
+intervalle de temps est accepté, la fermeture est idempotente et une pose
+après fermeture est refusée sans exception. Elle est exécutée sur le faux
+client et sur `PartieLocale` ; l'adaptateur réseau la reprendra.
+`test_partie_locale.py` vérifie en plus, avec le vrai moteur, les pas
+fixes, le plafond de rattrapage, les codes de refus, la fin de partie, la
+fermeture et la reproductibilité par graine.
+
+### 5.4. Rendu
+
+**Fichier :** `test_display.py`
+
+Le rendu ne lit que `VueJeu` : les tests dessinent une vue réelle de
+solo et chaque issue possible.
+
+Le périmètre est celui de la logique de contrôle et d'orchestration. Il
+n'existe pas de suite dédiée à la validation visuelle du rendu Pygame ni
+à des tests automatisés du parcours complet dans le menu Tkinter.
 
 ## 6. Tests des composants communs et du temps
 

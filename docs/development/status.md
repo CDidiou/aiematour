@@ -85,7 +85,7 @@ La détection des trous de séquence par le client reste un travail distinct de 
 
 Le client programme une commande ; l'accusé de mise en file ne vaut pas acceptation du placement. Le résultat métier est communiqué après l'exécution effective de la commande, qu'elle soit acceptée ou refusée (contrat : `development/decisions.md` §7).
 
-**État (2026-12-15) :** réalisé et testé côté serveur (`test_game_manager_actions.py`, `test_game_exchanges.py`, `test_acceptance_lan.py`) et dans le client local (`dernier_resultat_de_pose`, `tests/client/test_game.py`). Reste : le chemin de repli de `client/controls.py` sans gestionnaire (`gestionnaire is None`) pose encore directement sur `Partie` ; il disparaît avec l'abstraction `PartieClient` (étape 1).
+**État (2026-12-15) :** réalisé et testé côté serveur (`test_game_manager_actions.py`, `test_game_exchanges.py`, `test_acceptance_lan.py`) et dans le client local (`PartieLocale.retirer_resultats`, `tests/client/test_partie_locale.py`). Le chemin de repli de `client/controls.py` qui posait directement sur `Partie` a disparu avec `PartieClient` (2026-12-17) : les contrôles envoient `PartieClient.poser()` et la boucle lit `retirer_resultats()`.
 
 ### 4.4. Codes de refus du serveur
 
@@ -191,8 +191,8 @@ Le solo V1 sert de référence propre avant l'étape 1 (voir `development/vision
 | Élément | État |
 |---|---|
 | Touche `Espace` (relance) et `Ctrl+P` (pause) | Retirées du client (`client/controls.py`) |
-| `traiter_evenements` | Ne reçoit plus `regles` et ne renvoie plus la partie : `(continuer, sélection, résultat, portées)` |
-| `executer_boucle`, `VueLocale` | La partie d'une session n'est jamais remplacée ; la vue locale se met à jour sur le tick |
+| `traiter_evenements` | Ne reçoit plus `regles` et ne renvoie plus la partie |
+| `executer_boucle`, vue locale | La partie d'une session n'est jamais remplacée ; la vue se met à jour sur le tick |
 | Texte de l'écran de fin | « Échap : retour au menu » |
 | README, `client/display.md`, `engine/rules.md`, `architecture/cheat_mode.md`, `tests/strategy.md` | Alignés |
 | Tests | `test_game.py` : `Espace` et `Ctrl+P` sans effet, y compris en mode triche ; `test_display.py` : suivi d'un redémarrage retiré |
@@ -203,8 +203,11 @@ Le solo V1 sert de référence propre avant l'étape 1 (voir `development/vision
 
 | Élément | État |
 |---|---|
-| Contrat `PartieClient`, `EtatConnexion`, `StatutConnexion`, refus `connexion_indisponible` | Décidé, implémenté (`client/partie_client.py`), non branché : aucun code existant ne l'utilise encore |
+| Contrat `PartieClient`, `EtatConnexion`, `StatutConnexion`, refus `connexion_indisponible` | Décidé, implémenté (`client/partie_client.py`), utilisé par la boucle et les contrôles |
 | Suite de tests de contrat réutilisable | Implémentée (`tests/client/contrat_partie_client.py`), exécutée sur un faux client (`tests/client/partie_factice.py`) |
-| Adaptateur local `PartieLocale` | Implémenté (`client/partie_locale.py`), testé avec la suite de contrat et le vrai moteur (`tests/client/test_partie_locale.py`) ; non branché : `game.py` et `controls.py` utilisent toujours `VueLocale` et le gestionnaire (point 4) |
+| Adaptateur local `PartieLocale` | Implémenté (`client/partie_locale.py`), testé avec la suite de contrat et le vrai moteur (`tests/client/test_partie_locale.py`) ; branché sur `game.py` (point 4) |
+| Contrôles et boucle sur `PartieClient` | Implémenté (point 4) : `controls.traiter_evenements(evenements, client, ...)` ne renvoie plus de résultat ; `executer_boucle` appelle `mettre_a_jour`, `retirer_resultats` et `vue`. `VueLocale` et `dernier_resultat_de_pose` supprimés. Testé avec un faux client (`test_game.py`), y compris la boucle sans fenêtre réelle ni moteur |
+| Test d'architecture | Exceptions de `controls.py` retirées ; il reste `partie_locale.py` (3), `game.py` (règles du solo) et `__main__.py` (2) |
+| Son de fin de partie | Corrigé au passage : l'ancienne condition `issue_precedente is None` ne jouait jamais le son (voir `son_de_fin`) ; il se joue maintenant une fois au changement d'issue, testé. Non vérifié à l'oreille |
+| Affichage sans vue disponible | La boucle ne redessine pas ; l'écran « connexion en cours / reconnexion / erreur » reste à faire (étapes 1-3 réseau, puis étape 2 des parcours) |
 | Adaptateur réseau, tampon temporel | À faire (points 3 et 5) |
-| Contrôles et boucle sur `PartieClient` | À faire (point 4) : supprime les exceptions d'architecture de `controls.py` et `game.py` |
