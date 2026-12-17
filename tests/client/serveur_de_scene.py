@@ -56,7 +56,11 @@ def catalogue() -> list[dict[str, Any]]:
 
 
 def etat_public(
-    tick: int, *, camp: str = "A", etat: str = "en_cours"
+    tick: int,
+    *,
+    camp: str = "A",
+    etat: str = "en_cours",
+    soldats: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Payload de snapshot minimal. ``energie`` vaut le tick : lisible dans la vue."""
     return {
@@ -65,8 +69,21 @@ def etat_public(
         "energie": float(tick),
         "energie_max": 1000.0,
         "tours": [],
-        "soldats": [],
+        "soldats": soldats or [],
         "tirs": [],
+    }
+
+
+def soldat(x: float, *, id: int = 1, camp: str = "A") -> dict[str, Any]:
+    return {
+        "id": id,
+        "camp": camp,
+        "nom": PERSONNAGES[0].nom,
+        "x": x,
+        "y": 100.0,
+        "pv": 10.0,
+        "pv_max": 10.0,
+        "rayon": 5.0,
     }
 
 

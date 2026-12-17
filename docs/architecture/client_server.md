@@ -327,7 +327,7 @@ Points repris de l'ancienne cible (`archive/client_server_v1.md` §7.4, §8.4 et
 
 ### 7.1 Client réseau : interpolation
 
-Le client conserve les **deux derniers snapshots** et affiche l'état à un instant légèrement passé (par exemple un snapshot de retard), interpolé linéairement. Le rendu tourne à 60 fps indépendamment des 20 Hz du serveur. Un tir ou un événement ponctuel n'est affiché qu'une fois, grâce au numéro de pas (`tick`). Les entités ont des identifiants stables (déjà en place pour les tours et les soldats), nécessaires à l'interpolation.
+Le client conserve les **derniers snapshots** (`client/tampon.py`) et affiche l'état à un instant légèrement passé (retard par défaut : 2 ticks, soit 50 à 100 ms), interpolé linéairement. Le rendu tourne à 60 fps indépendamment des 20 Hz du serveur. Un tir ou un événement ponctuel n'est affiché qu'une fois, grâce au numéro de pas (`tick`). Les entités ont des identifiants stables (déjà en place pour les tours et les soldats), nécessaires à l'interpolation.
 
 ### 7.2 Client réseau : ne jamais bloquer l'affichage
 

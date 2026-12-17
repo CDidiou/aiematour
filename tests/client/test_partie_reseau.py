@@ -11,7 +11,14 @@ import time
 
 import pytest
 from contrat_partie_client import ContratPartieClient
-from serveur_de_scene import PARTIE_ID, ServeurDeScene, attendre, catalogue, etat_public
+from serveur_de_scene import (
+    PARTIE_ID,
+    ServeurDeScene,
+    attendre,
+    catalogue,
+    etat_public,
+    soldat,
+)
 
 from aiematour.client.liaison import LiaisonServeur, ParametresLiaison
 from aiematour.client.partie_client import (
@@ -22,7 +29,9 @@ from aiematour.client.partie_reseau import PartieReseau
 from aiematour.commun.timing import DT
 
 
-def creer(serveur: ServeurDeScene, *, intervalle_resync=1.0, **kw) -> PartieReseau:
+def creer(
+    serveur: ServeurDeScene, *, intervalle_resync=1.0, retard_ticks=2.0, **kw
+) -> PartieReseau:
     base = {
         "hote": "127.0.0.1",
         "port": serveur.port,
@@ -32,7 +41,9 @@ def creer(serveur: ServeurDeScene, *, intervalle_resync=1.0, **kw) -> PartieRese
         "delai_ouverture": 2.0,
     }
     liaison = LiaisonServeur(ParametresLiaison(**{**base, **kw}))
-    return PartieReseau(liaison, intervalle_resync=intervalle_resync)
+    return PartieReseau(
+        liaison, intervalle_resync=intervalle_resync, retard_ticks=retard_ticks
+    )
 
 
 def jusqu_a(client, condition, delai=5.0) -> bool:
@@ -491,3 +502,102 @@ def test_le_partie_id_est_celui_du_debut_de_partie(pret, serveur):
             )
         )
     )
+
+
+# -- Tampon temporel ----------------------------------------------------------------------
+
+
+def recevoir_sans_avancer(client, condition, delai=5.0) -> bool:
+    """Absorbe les messages sans faire avancer l'horloge de présentation."""
+
+    def tour() -> bool:
+        client.mettre_a_jour(0.0)
+        return condition()
+
+    return attendre(tour, delai)
+
+
+@pytest.fixture
+def client_exact(serveur):
+    """Retard d'un tick : l'horloge avance à vitesse 1 entre deux snapshots voisins."""
+    c = creer(serveur, retard_ticks=1.0)
+    assert recevoir_sans_avancer(c, lambda: c.vue() is not None)
+    yield c
+    c.fermer()
+
+
+def x_du_soldat(client) -> float:
+    return client.vue().soldats[0].x
+
+
+def test_la_vue_est_interpolee_entre_deux_snapshots(client_exact, serveur):
+    serveur.snapshot(10, soldats=[soldat(0.0)])
+    serveur.snapshot(11, soldats=[soldat(100.0)])
+    assert recevoir_sans_avancer(client_exact, lambda: client_exact.dernier_tick == 11)
+
+    client_exact.mettre_a_jour(DT / 2)
+
+    assert x_du_soldat(client_exact) == pytest.approx(50.0)
+
+
+def test_l_affichage_est_en_retard_sur_le_dernier_snapshot(client_exact, serveur):
+    serveur.snapshot(10, soldats=[soldat(0.0)])
+    serveur.snapshot(11, soldats=[soldat(100.0)])
+    assert recevoir_sans_avancer(client_exact, lambda: client_exact.dernier_tick == 11)
+
+    assert (
+        x_du_soldat(client_exact) == 0.0
+    )  # le snapshot 11 est reçu, pas encore montré
+
+
+def test_l_image_se_fige_sur_le_dernier_snapshot_sans_extrapoler(client_exact, serveur):
+    serveur.snapshot(10, soldats=[soldat(0.0)])
+    serveur.snapshot(11, soldats=[soldat(100.0)])
+    assert recevoir_sans_avancer(client_exact, lambda: client_exact.dernier_tick == 11)
+
+    for _ in range(100):  # le serveur se tait pendant 5 secondes de temps simulé
+        client_exact.mettre_a_jour(DT)
+    client_exact.mettre_a_jour(600.0)  # veille de la machine
+
+    assert x_du_soldat(client_exact) == 100.0
+
+
+def test_un_trou_de_snapshots_saute_sans_faire_glisser_les_entites(
+    client_exact, serveur
+):
+    serveur.snapshot(10, soldats=[soldat(0.0)])
+    assert recevoir_sans_avancer(client_exact, lambda: client_exact.dernier_tick == 10)
+    serveur.snapshot(50, soldats=[soldat(900.0)])
+    assert recevoir_sans_avancer(client_exact, lambda: client_exact.dernier_tick == 50)
+
+    assert x_du_soldat(client_exact) == 900.0
+
+
+def test_un_nouveau_debut_de_partie_vide_aussi_le_tampon(client_exact, serveur):
+    serveur.snapshot(10, soldats=[soldat(0.0)])
+    assert recevoir_sans_avancer(client_exact, lambda: client_exact.dernier_tick == 10)
+    serveur.emettre(
+        "debut_partie",
+        {
+            "salon_id": "salon-2",
+            "camp": "A",
+            "catalogue": catalogue(),
+            "portee_tour": 150.0,
+            "graine": 2,
+        },
+    )
+    assert recevoir_sans_avancer(client_exact, lambda: client_exact.vue() is None)
+
+    serveur.snapshot(2, soldats=[soldat(7.0)])  # le tick repart de zéro
+
+    assert recevoir_sans_avancer(client_exact, lambda: client_exact.vue() is not None)
+    assert x_du_soldat(client_exact) == 7.0
+
+
+def test_la_vue_reste_une_lecture_pure_entre_deux_mises_a_jour(client_exact, serveur):
+    serveur.snapshot(10, soldats=[soldat(0.0)])
+    serveur.snapshot(11, soldats=[soldat(100.0)])
+    assert recevoir_sans_avancer(client_exact, lambda: client_exact.dernier_tick == 11)
+    client_exact.mettre_a_jour(DT / 4)
+
+    assert client_exact.vue() == client_exact.vue()

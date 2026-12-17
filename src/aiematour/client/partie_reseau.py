@@ -8,9 +8,10 @@ résultats de pose et un statut de connexion. Le client n'y voit ni socket, ni
 Rôles :
 
 - **Vue** : ``debut_partie`` fixe les paramètres statiques de la partie ; chaque
-  ``snapshot`` devient une ``VueJeu`` absolue. Pendant une coupure, la dernière
-  vue reste affichée (le rendu ne se vide pas). Le tampon temporel et
-  ``interpoler`` viendront ici, sans changer le contrat.
+  ``snapshot`` devient une ``VueJeu`` absolue, rangée dans un tampon temporel
+  (``client/tampon.py``) qui affiche l'état avec un léger retard, interpolé entre
+  les deux snapshots voisins. Pendant une coupure, la dernière vue reste
+  affichée (le rendu ne se vide pas).
 - **Poses** : ``poser`` envoie une ``action`` avec un ``action_id`` neuf et
   garde la demande en attente jusqu'à son ``action_result``. Le serveur étant
   idempotent par ``action_id``, une pose sans réponse est renvoyée telle quelle
@@ -51,6 +52,7 @@ from aiematour.client.partie_client import (
     StatutConnexion,
     refus_connexion_indisponible,
 )
+from aiematour.client.tampon import RETARD_DEFAUT, TamponTemporel
 from aiematour.client.vue import (
     ParametresVue,
     VueJeu,
@@ -60,6 +62,7 @@ from aiematour.client.vue import (
 from aiematour.commun.actions import ResultatAction
 from aiematour.commun.messages import DebutPartiePayload, EtatPublic
 from aiematour.commun.protocol import ErreurProtocole
+from aiematour.commun.timing import DT, MAX_RATTRAPAGE
 
 log = logging.getLogger(__name__)
 
@@ -85,9 +88,14 @@ def _refus(code: str) -> ResultatAction:
 
 class PartieReseau:
     def __init__(
-        self, liaison: LiaisonServeur, *, intervalle_resync: float = 1.0
+        self,
+        liaison: LiaisonServeur,
+        *,
+        intervalle_resync: float = 1.0,
+        retard_ticks: float = RETARD_DEFAUT,
     ) -> None:
         self._liaison = liaison
+        self._tampon = TamponTemporel(retard_ticks)
         self._intervalle_resync = intervalle_resync  # entre deux demandes, en secondes
         self._dernier_resync = float("-inf")
         self._ferme = False
@@ -112,6 +120,9 @@ class PartieReseau:
                 self._resynchroniser(evenement)
             elif isinstance(evenement, LiaisonReprise):
                 self._renvoyer_en_attente()
+        if ecoule > 0:  # un temps négatif ou nul est ignoré ; une veille est plafonnée
+            self._tampon.avancer(min(ecoule, MAX_RATTRAPAGE) / DT)
+        self._vue = self._tampon.vue()
         if (
             self._liaison.statut.etat is EtatConnexion.FERMEE
             and not self._liaison_morte_traitee
@@ -196,6 +207,7 @@ class PartieReseau:
         self._refuser_en_attente("partie_terminee")  # poses de la partie précédente
         self._parametres = parametres
         self._partie_id = message.get("partie_id")
+        self._tampon.vider()
         self._vue = None
         self._dernier_tick = None
 
@@ -208,8 +220,12 @@ class PartieReseau:
         except (ValidationError, ValueError):
             log.warning("Snapshot inexploitable ignoré", exc_info=True)
             return
-        self._vue = vue
-        self._dernier_tick = message.get("tick")
+        tick = message.get("tick")
+        if not isinstance(tick, int):
+            log.warning("Snapshot sans tick ignoré")
+            return
+        self._tampon.ajouter(tick, vue)
+        self._dernier_tick = tick
 
     def _action_result(self, payload: dict[str, Any]) -> None:
         demande = self._en_attente.pop(payload["action_id"], None)
