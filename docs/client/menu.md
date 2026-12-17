@@ -1,0 +1,123 @@
+# Le menu
+
+Le menu exprime une intention :
+- jouer en solo ;
+- héberger une partie ;
+- rejoindre une partie ;
+- afficher les personnages ;
+- modifier les paramètres.
+Un orchestrateur décide ensuite quel client créer et quel écran afficher.
+
+Il possède déjà plusieurs responsabilités :
+
+| Fonction	                    | Implémentation actuelle       |
+| ---                           | ---                           |
+| Accueil	                    | Tkinter                       |
+| Choix de difficulté	        | Tkinter                       |
+| Paramètres	                | Fenêtre secondaire Tkinter    |
+| Choix du thème	            | Tkinter                       |
+| Présentation des personnages	| Fenêtre secondaire Tkinter    |
+| Lancement de la partie	    | Sous-processus Pygame         |
+| Chargement des ressources	    | GestionnaireRessources        |
+| Audio	                        | AdaptateurAudioTkinter        |
+
+## Architecture par écrans
+Objectif:
+La navigation graphique est organisée autour d'écrans interchangeables. Chaque écran possède son propre cycle de vie, mais ne possède pas la responsabilité de la simulation ni du transport réseau.
+L'application conserve les services transversaux et orchestre les transitions entre écrans.
+
+
+Avec pygame-ce unifié, on peut passer à une seule application et une seule boucle principale, au lieu d'un subprocess.run().
+
+Les écrans deviennent des états de l'application, pas des processus distincts:
+- menu
+- paramètres
+- partie
+
+On donne à chaque écran un cycle de vie simple :
+- entrer() : initialisation ;
+- traiter_evenements() : gestion des interactions ;
+- mettre_a_jour() : actualisation ;
+- dessiner() : rendu ;
+- quitter() : nettoyage.
+La boucle principale se contente alors de déléguer au bon écran.
+Le menu, les paramètres, les cartes des personnages et le jeu partagent le même environnement graphique.
+
+while application.en_cours:
+    ecoule = horloge.tick(60) / 1000
+
+    evenements = pygame.event.get()
+
+    ecran = navigation.ecran_courant
+
+    ecran.traiter_evenements(evenements)
+    ecran.mettre_a_jour(ecoule)
+    ecran.dessiner(surface)
+
+    pygame.display.flip()
+
+
+Organisation:
+
+client/
+├── application.py
+├── boucle.py
+├── navigation.py
+│
+├── ecrans/
+│   ├── base.py
+│   ├── accueil.py
+│   ├── parametres.py
+│   ├── personnages.py
+│   ├── connexion.py
+│   ├── salon.py
+│   └── jeu.py
+│
+├── menu/
+│   └── ...
+│
+├── controls.py
+├── display.py
+├── partie_client.py
+├── partie_locale.py
+├── partie_reseau.py
+└── vue.py
+
+## Evolution vers Godot
+
+Godot repose sur une organisation en scènes composées de nœuds. Une scène peut représenter un menu, un niveau complet ou un composant d'interface réutilisable.
+
+| Architecture pygame-ce	| Équivalent Godot |
+| --- | --- |
+| Application	| Scène principale |
+| Navigation	| SceneTree / gestionnaire de navigation |
+| Écran d'accueil	| Accueil.tscn |
+| Écran paramètres	| Parametres.tscn |
+| Écran personnages	| Personnages.tscn |
+| Écran de jeu	| Jeu.tscn |
+| Écran de jeu	| Jeu.tscn |
+| Composants graphiques	| Nodes 
+| Communication entre écrans	| Signals 
+| Écran de jeu	| Jeu.tscn |
+| Cycle de vie des écrans	| _ready(), _process(), _exit_tree() 
+
+On conserve une scène principale persistante : Application.tscn
+
+Elle contiendra notamment :
+- le gestionnaire de navigation ;
+- le gestionnaire des ressources ;
+- le gestionnaire audio ;
+- l'orchestrateur de connexion ;
+- éventuellement le gestionnaire des paramètres.
+Seul le contenu central changera selon l'écran actif.
+
+Ainsi, lorsque le joueur quitte une partie pour revenir au menu, on ne détruit pas toute l'application.
+On détruit uniquement la scène de jeu et on libère son PartieClient.
+
+C'est une utilisation naturelle du SceneTree, qui permet de charger, remplacer et retirer des scènes.
+
+Les écrans sont des scènes graphiques.
+La partie est un service métier utilisé par ces scènes.
+
+Par exemple, Jeu.tscn ne devrait pas contenir les règles de jeu, le protocole réseau ou la gestion des sessions.
+Il devrait consommer le contrat PartieClient, exactement comme le futur écran de jeu Pygame.

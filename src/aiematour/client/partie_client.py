@@ -100,7 +100,7 @@ class PartieClient(Protocol):
         ...
 
     def retirer_resultats(self) -> list[ResultatAction]:
-        """Résultats des poses jugées depuis le dernier appel, dans l'ordre des poses.
+        """Résultats des poses jugées depuis le dernier appel, dans l'ordre où le jeu les a jugées.
 
         Chaque résultat n'est livré qu'une seule fois. Liste vide s'il n'y en a pas.
         """

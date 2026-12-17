@@ -336,6 +336,8 @@ Le client conserve les **deux derniers snapshots** et affiche l'état à un inst
 - Une pose peut être refusée par le serveur : le client affiche le motif reçu. Un aperçu visuel de la pose reste possible sans prédiction d'état.
 - Aucune règle n'est dupliquée dans le client. Le coût d'un personnage est affiché d'après le catalogue reçu du serveur.
 
+**Réalisation (2026-12-17).** `client/liaison.py` (`LiaisonServeur`) possède la socket et son fil ; `client/partie_reseau.py` (`PartieReseau`) implémente `PartieClient` par-dessus. Une pose non acquittée est conservée avec son `action_id` et renvoyée telle quelle après une reprise ou un trou de séquence : le serveur étant idempotent par `action_id`, elle ne peut pas être exécutée deux fois. Pendant une coupure, la dernière vue reste affichée et les nouvelles poses sont refusées (`connexion_indisponible`).
+
 ### 7.3 Sécurité de base du serveur
 
 - Taille maximale d'un message et limite de débit par connexion (par exemple 20 messages par seconde, déconnexion en cas d'abus répété).

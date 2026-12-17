@@ -7,6 +7,8 @@ donc pour le faux client, l'adaptateur local et l'adaptateur réseau.
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from aiematour.client.partie_client import (
@@ -15,9 +17,14 @@ from aiematour.client.partie_client import (
     PartieClient,
 )
 from aiematour.client.vue import VueJeu
+from aiematour.commun.actions import ResultatAction
 from aiematour.commun.timing import DT
 
-MAX_IMAGES = 400  # 20 s de temps simulé : bien plus que n'en demande un démarrage
+MAX_IMAGES = 400  # bien plus que n'en demande un démarrage
+PAUSE_IMAGE = (
+    0.005  # laisse respirer un adaptateur à fil (réseau) ; sans effet sur le solo
+)
+DELAI_MAX = 5.0  # borne de toute attente : un test ne se bloque jamais
 
 
 class ContratPartieClient:
@@ -29,11 +36,10 @@ class ContratPartieClient:
         client = self.creer_client()
         yield client
         client.fermer()
+        self.apres_test()
 
-    @staticmethod
-    def avancer(client: PartieClient, images: int = 5) -> None:
-        for _ in range(images):
-            client.mettre_a_jour(DT)
+    def apres_test(self) -> None:
+        """Libère ce que ``creer_client`` a démarré en plus du client (serveur de test)."""
 
     @classmethod
     def pret(cls, client: PartieClient) -> VueJeu:
@@ -43,7 +49,25 @@ class ContratPartieClient:
             vue = client.vue()
             if client.connexion.etat is EtatConnexion.CONNECTEE and vue is not None:
                 return vue
+            time.sleep(PAUSE_IMAGE)
         pytest.fail(f"jamais prêt : {client.connexion}")
+
+    @staticmethod
+    def avancer(client: PartieClient, images: int = 5) -> None:
+        for _ in range(images):
+            client.mettre_a_jour(DT)
+            time.sleep(PAUSE_IMAGE)
+
+    @staticmethod
+    def resultats(client: PartieClient, attendus: int) -> list[ResultatAction]:
+        """Image après image, jusqu'à avoir ``attendus`` résultats (ou le délai maximal)."""
+        obtenus: list[ResultatAction] = []
+        fin = time.monotonic() + DELAI_MAX
+        while len(obtenus) < attendus and time.monotonic() < fin:
+            client.mettre_a_jour(DT)
+            obtenus += client.retirer_resultats()
+            time.sleep(PAUSE_IMAGE)
+        return obtenus
 
     # -- Forme --------------------------------------------------------------
 
@@ -73,8 +97,7 @@ class ContratPartieClient:
         nom = next(iter(vue.couts))
 
         client.poser(nom, 100.0, 450.0)
-        self.avancer(client)
-        premiers = client.retirer_resultats()
+        premiers = self.resultats(client, 1)
 
         assert len(premiers) == 1
         assert client.retirer_resultats() == []
@@ -87,9 +110,11 @@ class ContratPartieClient:
 
         for i in range(3):
             client.poser(nom, 100.0 + i, 450.0)
-        self.avancer(client, 10)
+        resultats = self.resultats(client, 3)
+        self.avancer(client)
 
-        assert len(client.retirer_resultats()) == 3
+        assert len(resultats) == 3
+        assert client.retirer_resultats() == []
 
     # -- Temps ---------------------------------------------------------------
 

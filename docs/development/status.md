@@ -29,7 +29,7 @@ Toute modification ultérieure d’une décision actée doit être arbitrée dan
 | 4 | Handshake `hello`, `welcome`, `connexion`, `connecte` | Actée : version vérifiée au handshake ; refus et fermeture si incompatible ; connexion par création ou reprise ; nouveau jeton remis après reprise | `development/decisions.md` §4 | Fait |
 | 5 | Jetons | Jetons opaques générés par `secrets.token_urlsafe(32)` ; un jeton de session par joueur ; jeton propriétaire distinct ; durée explicite ; révocation à la fermeture de session ; rotation après reconnexion réussie ; aucun jeton révoqué réutilisé ; reprise valable 60 s | `development/decisions.md` §5 et §11.2 | Fait côté serveur (rotation, expiration à 60 s, remplacement de connexion code 4001) ; jeton propriétaire distinct sans message réseau |
 | 6 | Typage des payloads | Compléter les modèles Pydantic pour `game_event.data`, `statistiques`, `mode`, `difficulte` et `reason` ; modèles spécifiques par type d'événement ; codes `reason` stables | `development/decisions.md` §11.3 | Compléter les modèles et les tests |
-| 7 | Séquencement et doublons | Actée | `development/decisions.md` §6 et §7 | Doublons testés ; trous de `seq` : côté client à venir |
+| 7 | Séquencement et doublons | Actée | `development/decisions.md` §6 et §7 | Doublons et trous de `seq` testés côté serveur et côté client (`LiaisonServeur` jette les doublons et signale les trous ; `PartieReseau` envoie un `resync_request`) |
 | 8 | Tick et application des actions | Actée : simulation et séquencement des messages restent distincts ; application des commandes au tick défini | `development/decisions.md` §6 et §7 ; `server/simulation_loop.md` | Fait (2026-12-15) : voie de pose unique (`programmer_poser`), appliquée au début du tick, `action_result` livré après l'exécution |
 | 9 | Snapshots et resynchronisation | Actée : snapshot complet ; `resync_request` côté client, réponse par `snapshot`, sans message serveur `Resync` dédié | `development/decisions.md` §8 | Fait côté serveur ; critère 11 : moitié serveur seulement, la détection de trou de `seq` revient au client |
 | 10 | Catalogue des erreurs | Trois catégories : erreur de protocole, refus métier, erreur serveur ; un refus métier ne ferme pas automatiquement la connexion ; une violation grave peut entraîner sa fermeture | `development/decisions.md` §11.4 | Catalogue des refus au §4.5 ; conséquences testées |
@@ -44,8 +44,8 @@ Toute modification ultérieure d’une décision actée doit être arbitrée dan
 Le choix d'architecture est acté :
 
 - **Serveur :** Python `asyncio` avec `websockets`.
-- **Client :** bibliothèque indépendante du serveur ; un client synchrone, notamment `websocket-client`, reste acceptable si ses opérations sont isolées afin de ne jamais bloquer la boucle graphique Pygame. Un client asynchrone compatible peut également être retenu.
-- `websocket-client` n'est pas une dépendance obligatoire du moteur ni du mode solo.
+- **Client :** `websockets.sync` (déjà dépendance du projet, version ≥ 17.4), dans un fil dédié de `client/liaison.py` ; la boucle Pygame ne touche jamais la socket (voir §8). `websocket-client` n'est pas retenu.
+- Le moteur et le mode solo n'importent pas `websockets` : seul `client/liaison.py` le fait.
 - `BoucleServeur` conserve son thread à 20 Hz ; les échanges avec la boucle `asyncio` passent par des snapshots indépendants et un transfert thread-safe, notamment `loop.call_soon_threadsafe`.
 
 Référence : `development/decisions.md` §11.8 et `protocol/websocket_asyncio.md`.
@@ -210,4 +210,7 @@ Le solo V1 sert de référence propre avant l'étape 1 (voir `development/vision
 | Test d'architecture | Exceptions de `controls.py` retirées ; il reste `partie_locale.py` (3), `game.py` (règles du solo) et `__main__.py` (2) |
 | Son de fin de partie | Corrigé au passage : l'ancienne condition `issue_precedente is None` ne jouait jamais le son (voir `son_de_fin`) ; il se joue maintenant une fois au changement d'issue, testé. Non vérifié à l'oreille |
 | Affichage sans vue disponible | La boucle ne redessine pas ; l'écran « connexion en cours / reconnexion / erreur » reste à faire (étapes 1-3 réseau, puis étape 2 des parcours) |
-| Adaptateur réseau, tampon temporel | À faire (points 3 et 5) |
+| Adaptateur réseau `PartieReseau` + `LiaisonServeur` | Implémenté (point 3) : `client/liaison.py` (fil unique, `hello`/`connexion`, suivi des `seq`, reprise avec jeton jusqu'à 60 s, fins définitives avec message) et `client/partie_reseau.py` (vue depuis `debut_partie` + `snapshot`, poses en attente renvoyées après reprise ou trou avec le même `action_id`, textes français des codes de refus). Testé avec la suite de contrat sur un serveur de scène (`tests/client/serveur_de_scene.py`), des scénarios de coupure, trou, silence, refus, et contre le vrai serveur (`tests/server/network/test_partie_reseau_reel.py`) |
+| Tampon temporel et `interpoler` dans `PartieReseau` | À faire (point 5) : la vue est pour l'instant le dernier snapshot |
+| Parcours salon côté client | Hors point 3 : `PartieReseau` ignore les messages de salon ; créer, rejoindre et « prêt » relèvent de l'étape 2 (les tests passent par `LiaisonServeur.envoyer`) |
+| Limites connues | Un `refus` de type `action` ne porte pas d'`action_id` : il est attribué à la plus ancienne pose en attente. Une première connexion échouée n'est pas retentée (adresse probablement fausse). Pas de `ping` applicatif : le ping WebSocket de la bibliothèque suffit à détecter une liaison morte |
