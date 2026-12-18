@@ -1,6 +1,6 @@
 """Gestion des connexions réseau et attribution du compteur ``seq`` par connexion.
 
-Conformément au protocole VP1.0 (docs/protocol/implementation.md §2.1 et §4.1) :
+Conformément au protocole VP1.0 (docs/network/protocol.md (identités et séquences)) :
 
 - chaque connexion possède son propre compteur ``seq_sortant`` ;
 - le premier message serveur porte ``seq = 1`` ;

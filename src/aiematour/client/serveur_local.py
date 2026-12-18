@@ -1,7 +1,7 @@
 """Serveur de parties lancé par le client dans un sous-processus.
 
-Le client parle toujours au serveur par le protocole, à une adresse
-(``decisions.md`` §11.13). Cette classe fournit l'adresse d'un serveur local :
+Le client parle toujours au serveur par le protocole, à une adresse.
+Cette classe fournit l'adresse d'un serveur local :
 
 - solo (V3) : ``ServeurLocal()``, écoute sur la boucle locale seulement, port libre ;
 - hébergement d'un duel : ``ServeurLocal(ouvert_au_lan=True, port=8765)``.

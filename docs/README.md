@@ -1,84 +1,63 @@
 # Documentation AieMaTour
 
-- **Statut :** Référence (index)
-- **Domaine :** Documentation
-- **Dernière vérification :** 2026-12-13
-- **Documents associés :** [`development/docs_organization.md`](development/docs_organization.md) (conventions, document de référence par sujet)
-
-Un seul document de référence par sujet. Pour savoir lequel fait foi et quel document le complète, voir le tableau de [`development/docs_organization.md`](development/docs_organization.md). Les noms de dossiers et de fichiers sont en anglais ; le contenu est rédigé en français en attendant sa traduction.
+Documentation du projet AieMaTour (La Bataille des Tours).
 
 ## Par où commencer
 
-| Je veux… | Lire |
+| Besoin | Document |
 |---|---|
-| Comprendre la cible du projet | [`architecture/client_server.md`](architecture/client_server.md) |
-| Savoir ce qui est prévu et dans quel ordre | [`development/roadmap.md`](development/roadmap.md) |
-| Voir ce qui reste ouvert | [`development/status.md`](development/status.md) |
-| Connaître l'organisation du code | [`architecture/overview.md`](architecture/overview.md) |
-| Comprendre le protocole réseau | [`protocol/specification.md`](protocol/specification.md), puis [`protocol/decisions.md`](protocol/decisions.md) |
+| Comprendre le projet | [`project/vision.md`](project/vision.md) |
+| Comprendre l'architecture actuelle | [`architecture/current.md`](architecture/current.md) |
+| Comprendre l'architecture visée | [`architecture/target.md`](architecture/target.md) |
+| Connaître les travaux prévus | [`development/roadmap.md`](development/roadmap.md) |
+| Connaître l'état réel du projet | [`development/status.md`](development/status.md) |
+| Consulter les règles et l'équilibrage | [`game/rules.md`](game/rules.md), [`game/balance.md`](game/balance.md) |
+| Comprendre le réseau et son protocole | [`network/architecture.md`](network/architecture.md), [`network/protocol.md`](network/protocol.md) |
+| Comprendre les interactions du client | [`client/interaction.md`](client/interaction.md) |
+| Comprendre les thèmes et ressources | [`resources/themes.md`](resources/themes.md) |
+| Comprendre la stratégie de validation | [`testing/testing.md`](testing/testing.md) |
+| Construire et déployer l’application | [`deployment/deployment.md`](deployment/deployment.md) |
 
-## Architecture
+## Organisation documentaire cible
 
-| Document | Contenu |
+La documentation est organisée par domaines conceptuels, et non par modules ou classes Python.
+
+| Domaine | Responsabilité |
 |---|---|
-| [`architecture/client_server.md`](architecture/client_server.md) | Architecture cible et décisions validées |
-| [`architecture/overview.md`](architecture/overview.md) | Organisation actuelle du code |
-| [`architecture/engine.md`](architecture/engine.md) | Conception du moteur de simulation |
-| [`architecture/cheat_mode.md`](architecture/cheat_mode.md) | Mode triche (référence unique) |
+| `project/` | Vision et périmètre du produit |
+| `architecture/` | Architecture existante et architecture cible, clairement séparées |
+| `game/` | Règles du jeu, équilibrage et intelligence artificielle |
+| `network/` | Architecture des échanges et contrat du protocole |
+| `client/` | Interaction et comportement visible du client |
+| `resources/` | Organisation et utilisation des thèmes et ressources |
+| `deployment/` | Construction, installation et déploiement |
+| `development/` | Roadmap, état d'avancement et décisions |
+| `testing/` | Stratégie et procédures de validation |
 
-## Moteur et règles du jeu
+Cette organisation constitue la structure documentaire de référence. Les documents décrivent les responsabilités et contrats, pas les détails des modules Python.
 
-| Document | Contenu |
-|---|---|
-| [`engine/rules.md`](engine/rules.md) | Règles du jeu |
-| [`engine/characters.md`](engine/characters.md) | Caractéristiques et équilibrage des personnages |
-| [`engine/levels.md`](engine/levels.md) | Niveaux de difficulté |
-| [`engine/ai.md`](engine/ai.md) | Intelligence artificielle |
+## Règles documentaires
 
-## Serveur
+1. **Une information, une référence.** Chaque règle, contrat ou description possède un seul emplacement de référence.
+2. **Existant et cible sont séparés.** Une intention ne doit jamais être présentée comme une fonctionnalité disponible.
+3. **Pas de documentation d'implémentation.** Les classes, attributs, méthodes et détails internes sont documentés dans le code, pas dans les pages du projet.
+4. **L'état est centralisé.** Seul `development/status.md` décrit l'état réel d'avancement.
+5. **La roadmap planifie.** `development/roadmap.md` décrit les objectifs, dépendances et critères de sortie, sans recopier les spécifications.
+6. **Les décisions sont uniques et concises.** `development/decisions.md` conserve les arbitrages et leurs conséquences, pas les spécifications complètes.
+7. **Les références croisées restent rares.** Un document doit être compréhensible de manière autonome ; un lien sert uniquement à accéder à un approfondissement ou à un contrat distinct.
 
-| Document | Contenu |
-|---|---|
-| [`server/architecture.md`](server/architecture.md) | Composants du serveur, transport, état d'implémentation |
-| [`server/game_manager.md`](server/game_manager.md) | Gestionnaire de parties |
-| [`server/lobby_manager.md`](server/lobby_manager.md) | Gestionnaire de salons (conception) |
-| [`server/simulation_loop.md`](server/simulation_loop.md) | Boucle de simulation à pas fixe |
+## Principes de rédaction
 
-## Protocole
+- Décrire les responsabilités, règles métier, contrats, invariants et choix structurants.
+- Ne pas recopier le code, les tests, les valeurs déjà définies dans une source de référence ou l'état d'avancement.
+- Supprimer les historiques, propositions abandonnées et descriptions devenues obsolètes.
+- Ne créer un document que si son sujet constitue un besoin de lecture autonome.
+- Garder les documents aussi courts que possible sans perdre les informations nécessaires à la compréhension, à l'utilisation ou à l'évolution du système.
 
-| Document | Contenu |
-|---|---|
-| [`protocol/specification.md`](protocol/specification.md) | Enveloppe, messages et sémantique |
-| [`protocol/implementation.md`](protocol/implementation.md) | Modèles, codec et état du code |
-| [`protocol/websocket_asyncio.md`](protocol/websocket_asyncio.md) | Thread de simulation et boucle `asyncio` |
+## Construction
 
-## Client et ressources
+```bash
+mkdocs build --strict
+```
 
-| Document | Contenu |
-|---|---|
-| [`client/display.md`](client/display.md) | Affichage et interface graphique |
-| [`resources/architecture.md`](resources/architecture.md) | Ressources et thèmes |
-
-## Développement et tests
-
-| Document | Contenu |
-|---|---|
-| [`development/vision.md`](development/vision.md) | Évolution moyen terme |
-| [`development/roadmap.md`](development/roadmap.md) | Étapes et tags git |
-| [`development/status.md`](development/status.md) | Sujets de protocole et chantier ressources encore ouverts |
-| [`development/docs_organization.md`](development/docs_organization.md) | Conventions de la documentation |
-| [`development/decisions.md`](development/decisions.md) | Règles de cycle de vie : handshake, jetons, reconnexion, synchronisation |
-| [`tests/strategy.md`](tests/strategy.md) | Stratégie et inventaire des tests |
-| [`tests/engine_tests.md`](tests/engine_tests.md) | Commandes, état de référence, tests de l'IA |
-
-## Évolutions
-
-| Document | Contenu |
-|---|---|
-| [`evolution/server_evolution.md`](evolution/server_evolution.md) | Serveurs de parties et de comptes, scénarios |
-| [`evolution/deployment.md`](evolution/deployment.md) | Serveur dédié, empaquetage Windows |
-| [`evolution/android_deployment.md`](evolution/android_deployment.md) | Prototype Android |
-
-## Archives
-
-Documents historiques, à ne pas utiliser comme référence : [`archive/client_server_v1.md`](archive/client_server_v1.md), [`archive/protocol_decisions_v1.0.md`](archive/protocol_decisions_v1.0.md), [`archive/resources_step2.md`](archive/resources_step2.md), [`archive/tkinter.md`](archive/tkinter.md), [`archive/ui_notes.md`](archive/ui_notes.md).
+Le site généré dans `site/` n'est pas une source documentaire et ne doit pas être versionné.

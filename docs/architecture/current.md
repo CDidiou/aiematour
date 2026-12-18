@@ -1,0 +1,54 @@
+# Architecture actuelle
+
+Ce document décrit l'organisation réellement présente dans le dépôt. Il ne décrit ni les étapes restantes du développement ni l'architecture souhaitée à terme.
+
+## Vue d'ensemble
+
+L'application est organisée en cinq ensembles :
+
+- **Client** : menu et interface de jeu, collecte des entrées et présentation de l'état.
+- **Moteur** : règles, état d'une partie, validation des actions et simulation.
+- **Serveur de parties** : gestion des salons et des sessions, connexions réseau et diffusion des états.
+- **Éléments partagés** : modèles du jeu, terrain, temps de simulation et contrat des messages.
+- **Ressources et configuration** : paramètres de l'application, thèmes et accès aux ressources graphiques et audio.
+
+Le moteur ne dépend pas des interfaces graphiques ni du transport réseau. Il peut être utilisé par un gestionnaire de partie local ou par le serveur.
+
+## Client
+
+Le client desktop possède deux contextes graphiques : un menu réalisé avec Tkinter et une partie réalisée avec Pygame. Le menu lance le jeu dans un processus distinct.
+
+La boucle Pygame traite les événements, fait progresser l'adaptateur de partie, récupère les résultats et la vue, puis demande le rendu. Le rendu et les contrôles ne portent pas les règles métier : ils présentent l'état et transmettent les demandes d'action.
+
+Une interface commune de partie est définie pour isoler la boucle graphique du mode d'exécution. Deux adaptateurs existent :
+
+- **Partie locale** : crée et possède une session locale ; elle fait avancer la simulation depuis la boucle du client.
+- **Partie réseau** : traduit les messages reçus en vue de jeu et transmet les actions au serveur. La liaison réseau est asynchrone du point de vue de la boucle graphique ; les états reçus sont tamponnés et interpolés.
+
+Cette séparation existe dans le code, mais le point d'entrée graphique courant instancie encore l'adaptateur local. Le parcours de jeu graphique n'est donc pas encore raccordé au mode réseau.
+
+## Moteur et gestion des parties
+
+Le moteur porte les règles communes aux deux camps, les paramètres de partie, les entités et leur évolution. Il avance par pas fixes lorsqu'un appelant le lui demande ; il ne possède pas sa propre horloge et ne connaît ni les widgets ni les sockets.
+
+L'intelligence artificielle propose des actions. Ces actions passent par la même validation métier que les actions humaines : l'IA ne contourne pas les règles.
+
+Le gestionnaire de parties héberge des sessions indépendantes autour du moteur. Il prend en charge leur création, leur autorisation, les actions en attente, l'avancement, les états publics et leur destruction. En mode local, il est détenu par l'adaptateur local du client.
+
+## Serveur et réseau
+
+Un serveur WebSocket exécutable indépendamment est présent. Il coordonne les connexions, les salons, les sessions de duel et les échanges applicatifs. Le gestionnaire de salons porte le cycle de vie des salons ; le gestionnaire de parties porte celui des sessions de jeu.
+
+Le serveur fait autorité sur les parties réseau : les commandes sont vérifiées côté serveur et les états de jeu sont diffusés aux clients. Les connexions et les sessions de jeu ont des cycles de vie distincts ; une reprise de connexion est prévue par un jeton de reprise.
+
+Le protocole applicatif repose sur des messages JSON versionnés et validés. Il distingue notamment les commandes, les résultats d'action, les états périodiques et les demandes de resynchronisation.
+
+## Éléments partagés
+
+Les éléments partagés définissent les camps, les personnages, le terrain, les actions, les modèles de messages et les règles de temps. Ils constituent les contrats communs entre le moteur, le client et le serveur.
+
+Le terrain et les camps sont indépendants du rôle humain ou IA : l'association d'un contrôleur à un camp relève de la configuration de la partie.
+
+## Ressources et configuration
+
+La configuration applicative et la configuration du serveur sont fondées sur YAML. Le système de ressources fournit une interface commune de chargement et de mise en cache des images, polices et sons, avec des adaptateurs pour Tkinter et Pygame.

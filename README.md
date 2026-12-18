@@ -122,7 +122,7 @@ Pour choisir une difficulté :
 python -m aiematour.client.game --difficulty normal
 ```
 
-Les niveaux proposés par le menu sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. La ligne de commande accepte en plus des profils de développement (`cheat`, `duel`). Leurs paramètres sont décrits dans [`docs/engine/levels.md`](docs/engine/levels.md).
+Les niveaux proposés par le menu sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. La ligne de commande accepte en plus des profils de développement (`cheat`, `duel`). Leurs paramètres sont décrits dans [`docs/game/balance.md`](docs/game/balance.md).
 
 ### Serveur (duel sur réseau local)
 
@@ -166,7 +166,7 @@ Les six personnages disponibles sont :
 | Pirate | 4 |
 | Mage | 4 |
 
-Chaque personnage possède ses propres points de vie, dégâts, vitesse, portée et relations d'avantage ou de faiblesse. Le détail figure dans [`docs/engine/characters.md`](docs/engine/characters.md).
+Chaque personnage possède ses propres points de vie, dégâts, vitesse, portée et relations d'avantage ou de faiblesse. Le détail figure dans [`docs/game/balance.md`](docs/game/balance.md).
 
 ### Commandes
 
@@ -180,7 +180,7 @@ Chaque personnage possède ses propres points de vie, dégâts, vitesse, portée
 
 Une partie ne se met pas en pause et ne se relance pas à la touche : pour rejouer, on revient au menu et on lance une nouvelle partie.
 
-Pour les règles détaillées, consulter [`docs/engine/rules.md`](docs/engine/rules.md).
+Pour les règles détaillées, consulter [`docs/game/rules.md`](docs/game/rules.md).
 
 ## Configuration
 
@@ -289,34 +289,7 @@ Le moteur est indépendant de l'affichage graphique et fait évoluer une partie 
 
 ## État du développement
 
-Le projet est en cours de migration vers une architecture client/serveur.
-
-| Fonctionnalité | État |
-|---|---|
-| Jeu Solo contre l'IA | Disponible |
-| Deux camps symétriques | Implémenté |
-| Simulation à pas fixe de 20 Hz | Implémentée |
-| Gestion de plusieurs parties côté moteur | Implémentée |
-| Modèles de messages du protocole V1.0 | Implémentés |
-| Sérialisation et désérialisation | Implémentées |
-| Gestion des connexions et numéros de séquence | Implémentée |
-| Point d'entrée `aiematour-serveur` | Opérationnel |
-| Transport WebSocket | Implémenté (serveur) |
-| Gestionnaire de salons | Implémenté |
-| Client multijoueur | À développer |
-| Parties à deux joueurs sur réseau local | Serveur implémenté et testé ; client à développer |
-| Duel hébergé par un joueur (bouton « Héberger ») | À développer |
-
-L'architecture cible prévoit :
-
-- Un serveur autoritatif qui valide les actions et fait évoluer les parties.
-- Un client graphique qui envoie des intentions et affiche les états reçus.
-- Un mode Solo autonome, sans serveur : le client passe par l'adaptateur local `PartieLocale`, qui pilote le gestionnaire de parties local.
-- Un premier mode multijoueur : un duel sur le réseau local, hébergé par le PC d'un joueur. Un serveur dédié (par exemple sur Raspberry Pi) viendra ensuite, avec le même programme serveur.
-
-Les choix architecturaux sont détaillés dans [`docs/architecture/client_server.md`](docs/architecture/client_server.md) et les étapes dans [`docs/development/roadmap.md`](docs/development/roadmap.md). L'état réel du serveur est résumé dans [`docs/server/architecture.md`](docs/server/architecture.md).
-
-**Important :** le serveur réseau est opérationnel, mais aucun client graphique ne s'y connecte encore.
+L’état constaté, les validations réalisées et les points restant à traiter sont centralisés dans [la page d’état du projet](docs/development/status.md). La [feuille de route](docs/development/roadmap.md) décrit les objectifs et critères de sortie ; l’[architecture cible](docs/architecture/target.md) présente les responsabilités visées.
 
 ## Tests
 
@@ -367,16 +340,18 @@ Les tests couvrent notamment :
 
 Certains tests de ressources s'appuient sur Tkinter : ils nécessitent un Python qui l'inclut.
 
-Consulter [`docs/tests/engine_tests.md`](docs/tests/engine_tests.md) et [`docs/tests/strategy.md`](docs/tests/strategy.md) pour davantage de détails.
+Consulter [`docs/testing/testing.md`](docs/testing/testing.md) et [`docs/testing/testing.md`](docs/testing/testing.md) pour davantage de détails.
 
 ## Documentation
 
-Tous les documents se trouvent dans `docs/`. L'index [`docs/README.md`](docs/README.md) les classe par thème. Points d'entrée :
+La documentation de référence se trouve dans `docs/`. Commencer par [l’index documentaire](docs/README.md). Les principaux points d’entrée sont :
 
-- [`docs/architecture/client_server.md`](docs/architecture/client_server.md) : architecture cible et décisions validées ;
-- [`docs/development/roadmap.md`](docs/development/roadmap.md) : étapes et tags git ;
-- [`docs/architecture/overview.md`](docs/architecture/overview.md) : organisation du code ;
-- [`docs/tests/engine_tests.md`](docs/tests/engine_tests.md) : commandes de test et état de référence.
+- [Vision du produit](docs/project/vision.md) ;
+- [Architecture actuelle](docs/architecture/current.md) et [architecture cible](docs/architecture/target.md) ;
+- [Règles du jeu](docs/game/rules.md), [équilibrage](docs/game/balance.md) et [IA](docs/game/ai.md) ;
+- [Architecture réseau](docs/network/architecture.md) et [protocole](docs/network/protocol.md) ;
+- [Stratégie de test](docs/testing/testing.md) ;
+- [Construction et déploiement](docs/deployment/deployment.md).
 
 ## Technologies
 

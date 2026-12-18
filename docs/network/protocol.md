@@ -1,0 +1,45 @@
+# Protocole de communication
+
+## Contrat général
+
+Le protocole réseau AieMaTour est VP1.0. Il utilise WebSocket comme transport et des messages JSON UTF-8 versionnés. Le serveur est l'autorité de l'état des salons, des parties et des résultats. Le client envoie des commandes et présente les états reçus ; il ne valide pas officiellement une action.
+
+Chaque message comporte une version de protocole, un type et un payload. Des champs contextuels identifient la partie, le tick de simulation et l'ordre des messages serveur lorsque le type le prévoit. Les champs inconnus et les valeurs invalides sont refusés.
+
+## Identités et séquences
+
+Le protocole distingue la connexion, le joueur, le participant, le salon et la partie. Le pseudo est une donnée de présentation, pas un identifiant. Un joueur invité peut participer sans compte.
+
+Chaque message serveur porte un numéro de séquence `seq`, ordonné pour une connexion donnée. Le tick identifie le temps logique de la simulation et ne dépend ni de la connexion ni de `seq`. Une action porte un identifiant `action_id` afin que sa répétition ne provoque pas une seconde exécution.
+
+## Connexion et reprise
+
+Le handshake suit un ordre fixe : le client annonce sa version avec `hello`, le serveur répond `welcome`, puis le client s'identifie avec `connexion` et reçoit `connecte`. Le serveur refuse une version incompatible.
+
+L'identité du joueur survit à la connexion. Un jeton opaque permet de reprendre cette identité après une coupure temporaire. Le jeton est renouvelé lors d'une reprise réussie et n'est jamais inclus dans un snapshot. La simulation est suspendue à la déconnexion ; une reconnexion dans la fenêtre prévue reprend la même partie.
+
+## Salons
+
+Les opérations prévues couvrent la création, la liste, l'entrée et la sortie d'un salon, ainsi que l'indication qu'un joueur est prêt. Un salon accueille au plus deux joueurs et aucun spectateur. Le serveur décide du démarrage et communique les informations initiales de la partie.
+
+Un salon et sa partie associée restent deux objets distincts. Les identifiants `salon_id` et `partie_id` ne sont pas interchangeables.
+
+## Actions et résultats
+
+La VP1.0 prend en charge l'action `poser_personnage`. Le serveur valide le message, l'identité, l'appartenance à la partie et les autorisations, puis déduplique la commande. La validation métier et l'application ont lieu au tick prévu ; l'acceptation de mise en file ne garantit pas l'acceptation de l'action.
+
+Le serveur renvoie `action_result` avec l'identifiant de l'action, son statut et, selon le cas, le tick d'application ou le motif du refus. Le client peut effectuer des contrôles préalables, mais le serveur ne fait confiance ni à ses calculs ni à ses déclarations.
+
+## État et synchronisation
+
+`snapshot` est le format officiel d'état complet. Il décrit l'état public nécessaire au destinataire, sans objets internes ni données privées. Un snapshot est envoyé au démarrage, à la reconnexion et à la demande de resynchronisation.
+
+Les événements ponctuels servent à la présentation ; ils ne remplacent pas un snapshot et ne permettent pas de reconstruire seuls un état manquant. La fréquence d'envoi des snapshots est indépendante de la fréquence de simulation de 20 Hz.
+
+## Erreurs et sécurité
+
+Le protocole distingue les erreurs de structure, les refus métier et les erreurs internes du serveur. Un refus métier ne ferme pas automatiquement la connexion. Les messages destinés au client ne révèlent ni traces internes ni secrets.
+
+La validation s'effectue à plusieurs niveaux : décodage et taille, structure du message, contexte de connexion et autorisations, puis règles métier. Les nombres doivent être finis ; les champs inconnus sont refusés. La limite de taille d'un message VP1.0 est de 4 096 octets.
+
+Le serveur vérifie les autorisations et reste seul responsable du résultat officiel. Les détails d'implémentation du codec, des modèles et du transport ne font pas partie de ce contrat.

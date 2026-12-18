@@ -1,20 +1,5 @@
 # AieMaTour --- Spécification technique de l'étape 2
 
-## Gestionnaire central des ressources
-
-**Document de spécification d'implémentation**
-
--   Projet : AieMaTour
--   Domaine : Architecture client / Gestion des ressources
--   Étape : 2 --- Gestionnaire central
--   Document de conception associé :
-    [`../resources/architecture.md`](../resources/architecture.md)
--   Suivi : `development/status.md` §4 (l'ancien `resource_suivi.md` a été supprimé en D6)
--   Statut : Spécification de référence pour l'implémentation de l'étape
-    2
-
-------------------------------------------------------------------------
-
 ## 1. Objectif et périmètre
 
 L'étape 2 consiste à implémenter un gestionnaire central qui fournit aux
