@@ -5,7 +5,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from aiematour.resources.adaptateurs.pygame import AdaptateurPygame
+from aiematour.resources.adapters.pygame import AdaptateurPygame
 
 
 class FausseSurface:

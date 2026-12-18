@@ -17,8 +17,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from aiematour.commun.camp import Camp
-from aiematour.server.moteur.rules import (
+from aiematour.common.camp import Camp
+from aiematour.server.engine.rules import (
     NIVEAUX,
     REGLES_CHEAT,
     REGLES_DUEL,

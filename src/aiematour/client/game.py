@@ -14,18 +14,18 @@ import pygame
 
 from aiematour.client.controls import traiter_evenements
 from aiematour.client.display import dessiner
-from aiematour.client.partie_client import PartieClient
-from aiematour.client.partie_locale import PartieLocale
+from aiematour.client.game_client import PartieClient
+from aiematour.client.local_game import PartieLocale
 from aiematour.client.resolution import Resolution
-from aiematour.client.vue import Issue
-from aiematour.commun.actions import ResultatAction
-from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.client.view import Issue
+from aiematour.common.actions import ResultatAction
+from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.config import app_config, logging_setup
 from aiematour.config.config_models import UserConfig, WindowSettings
-from aiematour.resources.adaptateurs.audio_pygame import AdaptateurAudioPygame
-from aiematour.resources.adaptateurs.pygame import AdaptateurPygame
+from aiematour.resources.adapters.audio_pygame import AdaptateurAudioPygame
+from aiematour.resources.adapters.pygame import AdaptateurPygame
 from aiematour.resources.manager import GestionnaireRessources
-from aiematour.server.moteur.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Regles
+from aiematour.server.engine.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL, Regles
 
 log = logging.getLogger(__name__)
 

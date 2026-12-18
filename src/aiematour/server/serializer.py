@@ -11,16 +11,16 @@ import json
 import math
 from typing import TYPE_CHECKING
 
-from aiematour.commun.camp import Camp
-from aiematour.commun.characters import PERSONNAGES
-from aiematour.commun.json_types import JSONObject, JSONValue
-from aiematour.commun.messages import (
+from aiematour.common.camp import Camp
+from aiematour.common.characters import PERSONNAGES
+from aiematour.common.json_types import JSONObject, JSONValue
+from aiematour.common.messages import (
     VERSION_PROTOCOLE,
     EtatPublic,
     Snapshot,
 )
-from aiematour.commun.protocol import encoder_message
-from aiematour.server.moteur.rules import Partie
+from aiematour.common.protocol import encoder_message
+from aiematour.server.engine.rules import Partie
 
 if TYPE_CHECKING:
     from aiematour.server.game_manager import SessionPartie

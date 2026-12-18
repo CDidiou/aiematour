@@ -7,11 +7,11 @@ from typing import cast
 
 import pygame
 
-from aiematour.client.vue import SoldatVue, TourVue, VueJeu
-from aiematour.commun.actions import ResultatAction
-from aiematour.commun.camp import Camp
-from aiematour.commun.characters import PAR_NOM, PERSONNAGES
-from aiematour.commun.terrain import (
+from aiematour.client.view import SoldatVue, TourVue, VueJeu
+from aiematour.common.actions import ResultatAction
+from aiematour.common.camp import Camp
+from aiematour.common.characters import PAR_NOM, PERSONNAGES
+from aiematour.common.terrain import (
     CENTRE_X,
     HAUTEUR_PANNEAU,
     HAUTEUR_TERRAIN,

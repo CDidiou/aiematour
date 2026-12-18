@@ -6,9 +6,9 @@ from collections.abc import Iterable
 import pygame
 
 from aiematour.client.display import rectangle_carte
-from aiematour.client.partie_client import PartieClient
+from aiematour.client.game_client import PartieClient
 from aiematour.client.resolution import Resolution
-from aiematour.commun.characters import PERSONNAGES
+from aiematour.common.characters import PERSONNAGES
 from aiematour.resources.manager import GestionnaireRessources
 
 logger = logging.getLogger(__name__)

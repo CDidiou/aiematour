@@ -12,10 +12,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol, TypeVar
 
-from aiematour.commun.camp import Camp
-from aiematour.commun.characters import PERSONNAGES, Personnage
-from aiematour.commun.terrain import y_depuis_le_fond
-from aiematour.server.moteur.parameters import ParametresIA
+from aiematour.common.camp import Camp
+from aiematour.common.characters import PERSONNAGES, Personnage
+from aiematour.common.terrain import y_depuis_le_fond
+from aiematour.server.engine.parameters import ParametresIA
 
 _T = TypeVar("_T")
 

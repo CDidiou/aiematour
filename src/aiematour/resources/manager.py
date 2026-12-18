@@ -11,7 +11,7 @@ import logging
 from collections.abc import Iterable
 from pathlib import Path
 
-from aiematour.resources.adaptateurs.protocol import (
+from aiematour.resources.adapters.protocol import (
     AdaptateurAudio,
     AdaptateurGraphique,
     SonRessource,

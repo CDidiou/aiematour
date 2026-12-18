@@ -4,9 +4,9 @@ import random
 
 import pytest
 
-from aiematour.commun.camp import Camp
+from aiematour.common.camp import Camp
+from aiematour.server.engine.rules import REGLES_NORMAL, Partie
 from aiematour.server.game_manager import GestionnaireParties
-from aiematour.server.moteur.rules import REGLES_NORMAL, Partie
 from aiematour.server.serializer import partie_vers_json, session_vers_json
 
 

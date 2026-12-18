@@ -20,7 +20,7 @@ from ws_bench import (
     vider,
 )
 
-from aiematour.commun.camp import Camp
+from aiematour.common.camp import Camp
 
 # ----------------------------------------------------------------------
 # Snapshots à chaque pas

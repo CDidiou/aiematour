@@ -8,7 +8,7 @@ ne vaut pas acceptation. Aucun réseau ici.
 
 import pytest
 
-from aiematour.commun.camp import Camp
+from aiematour.common.camp import Camp
 from aiematour.server.game_manager import (
     AccesRefuse,
     GestionnaireParties,
@@ -262,7 +262,7 @@ def test_programmer_poser_refuse_un_jeton_inconnu(gm, duel):
 
 
 def test_la_memoire_des_empreintes_suit_l_oubli_des_resultats(gm, duel):
-    from aiematour.server.moteur.rules import ResultatAction
+    from aiematour.server.engine.rules import ResultatAction
 
     ok = ResultatAction(True, "ok", "")
     for i in range(5):

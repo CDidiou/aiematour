@@ -8,10 +8,10 @@ import json
 
 import pytest
 
-from aiematour.commun.camp import Camp
-from aiematour.commun.protocol import VERSION_PROTOCOLE
+from aiematour.common.camp import Camp
+from aiematour.common.protocol import VERSION_PROTOCOLE
+from aiematour.server.engine.rules import REGLES_NORMAL, Partie
 from aiematour.server.game_manager import GestionnaireParties
-from aiematour.server.moteur.rules import REGLES_NORMAL, Partie
 from aiematour.server.serializer import (
     partie_vers_json,
     serialiser_partie,
@@ -236,11 +236,11 @@ def test_seq_obligatoire_sur_serialiser_snapshot(session):
 def test_les_parametres_de_partie_portent_les_couts_reels_du_camp_sans_arrondi():
     from dataclasses import replace
 
-    from aiematour.commun.camp import Camp
-    from aiematour.commun.characters import PERSONNAGES
-    from aiematour.commun.messages import EntreeCatalogue
-    from aiematour.server.moteur.parameters import ParametresCamp
-    from aiematour.server.moteur.rules import Partie, Regles
+    from aiematour.common.camp import Camp
+    from aiematour.common.characters import PERSONNAGES
+    from aiematour.common.messages import EntreeCatalogue
+    from aiematour.server.engine.parameters import ParametresCamp
+    from aiematour.server.engine.rules import Partie, Regles
     from aiematour.server.serializer import parametres_partie_vers_dict
 
     regles = replace(

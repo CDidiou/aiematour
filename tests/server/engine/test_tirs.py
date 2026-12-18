@@ -1,6 +1,6 @@
-from aiematour.commun.camp import Camp
-from aiematour.commun.timing import DT
-from aiematour.server.moteur.rules import REGLES_NORMAL, Partie
+from aiematour.common.camp import Camp
+from aiematour.common.timing import DT
+from aiematour.server.engine.rules import REGLES_NORMAL, Partie
 
 
 def test_identifiants_des_tirs_sont_uniques_et_croissants():

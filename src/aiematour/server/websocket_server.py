@@ -15,8 +15,8 @@ from typing import Any
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-from aiematour.commun.messages import VERSION_PROTOCOLE
-from aiematour.commun.protocol import (
+from aiematour.common.messages import VERSION_PROTOCOLE
+from aiematour.common.protocol import (
     ErreurProtocole,
     decoder_json,
     decoder_message,
@@ -27,6 +27,7 @@ from aiematour.server.connection_manager import (
     GestionnaireConnexions,
     preparer_enveloppe_serveur,
 )
+from aiematour.server.engine.rules import ResultatAction
 from aiematour.server.game_loop import BoucleServeur
 from aiematour.server.game_manager import (
     AccesRefuse,
@@ -39,7 +40,6 @@ from aiematour.server.lobby_manager import (
     SalonErreur,
     SalonInterne,
 )
-from aiematour.server.moteur.rules import ResultatAction
 from aiematour.server.serializer import parametres_partie_vers_dict
 
 logger = logging.getLogger(__name__)

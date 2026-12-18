@@ -4,7 +4,7 @@ import pytest
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
-from aiematour.commun.protocol import encoder_message
+from aiematour.common.protocol import encoder_message
 from aiematour.server.websocket_server import ServeurWebSocket
 
 

@@ -23,31 +23,31 @@ RACINE = Path(__file__).resolve().parents[2] / "src" / "aiematour"
 # de l'exécutable gelé.
 EXCEPTIONS_CLIENT: frozenset[tuple[str, str]] = frozenset(
     {
-        # Choix du niveau de difficulté : à exposer par la configuration/commun.
-        ("client/__main__.py", "aiematour.server.moteur.rules"),
+        # Choix du niveau de difficulté : à exposer par la configuration/common.
+        ("client/__main__.py", "aiematour.server.engine.rules"),
         # Aiguillage de l'exécutable gelé (``--aiematour-serveur``). À supprimer
         # si le packaging livre un exécutable serveur distinct.
         ("client/__main__.py", "aiematour.server.cli"),
         # Adaptateur local de ``PartieClient`` : seul chemin voulu vers le
         # gestionnaire de parties et le sérialiseur (solo). Les contrôles et le
         # rendu ne parlent qu'à ``PartieClient`` et ``VueJeu``.
-        ("client/partie_locale.py", "aiematour.server.game_manager"),
-        ("client/partie_locale.py", "aiematour.server.moteur.rules"),
-        ("client/partie_locale.py", "aiematour.server.serializer"),
+        ("client/local_game.py", "aiematour.server.game_manager"),
+        ("client/local_game.py", "aiematour.server.engine.rules"),
+        ("client/local_game.py", "aiematour.server.serializer"),
         # Sélection du profil de règles du solo (``selectionner_regles``) : à
-        # exposer par la configuration/commun, comme pour ``__main__``.
-        ("client/game.py", "aiematour.server.moteur.rules"),
+        # exposer par la configuration/common, comme pour ``__main__``.
+        ("client/game.py", "aiematour.server.engine.rules"),
     }
 )
 
 # Paquets neutres : ils ne dépendent ni du serveur ni du client.
-PAQUETS_NEUTRES = ("commun", "config", "resources")
+PAQUETS_NEUTRES = ("common", "config", "resources")
 
 # Le moteur n'importe, côté serveur, que lui-même et l'IA (qui décide des
 # poses sans toucher au transport).
-PARTIES_DU_MOTEUR = ("server.moteur", "server.ai")
+PARTIES_DU_MOTEUR = ("server.engine", "server.ai")
 
-# Bibliothèques que le moteur (``server/moteur``) ne doit jamais importer.
+# Bibliothèques que le moteur (``server/engine``) ne doit jamais importer.
 BIBLIOTHEQUES_INTERDITES_AU_MOTEUR = ("pygame", "tkinter", "websockets")
 
 
@@ -134,7 +134,7 @@ def test_les_paquets_neutres_ne_dependent_ni_du_serveur_ni_du_client() -> None:
 def test_le_moteur_est_independant_du_transport_et_de_l_interface() -> None:
     interdits = {
         (fichier, module)
-        for fichier, imports in _imports_par_fichier("server/moteur").items()
+        for fichier, imports in _imports_par_fichier("server/engine").items()
         for _, module in imports
         if module.split(".")[0] in BIBLIOTHEQUES_INTERDITES_AU_MOTEUR
         or (
@@ -165,8 +165,8 @@ CHEMIN_RESEAU = (
     "client/controls.py",
     "client/display.py",
     "client/liaison.py",
-    "client/partie_client.py",
-    "client/partie_reseau.py",
+    "client/game_client.py",
+    "client/network_game.py",
     "client/tampon.py",
     "client/vue.py",
 )
@@ -186,7 +186,7 @@ def test_le_chemin_reseau_n_importe_rien_du_serveur() -> None:
 
 def test_la_partie_reseau_ne_depend_pas_de_pygame() -> None:
     """Liaison, adaptateur et tampon se testent sans fenêtre ni pilote vidéo."""
-    sans_pygame = {"client/liaison.py", "client/partie_reseau.py", "client/tampon.py"}
+    sans_pygame = {"client/liaison.py", "client/network_game.py", "client/tampon.py"}
     fautifs = {
         (fichier, module)
         for fichier, imports in _imports_par_fichier("client").items()

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from aiematour.resources.adaptateurs.audio_tkinter import (
+from aiematour.resources.adapters.audio_tkinter import (
     AdaptateurAudioTkinter,
 )
 

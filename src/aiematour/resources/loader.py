@@ -16,7 +16,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from aiematour.resources.adaptateurs.protocol import (
+from aiematour.resources.adapters.protocol import (
     AdaptateurAudio,
     AdaptateurGraphique,
     SonRessource,

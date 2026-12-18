@@ -10,12 +10,12 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 pygame = pytest.importorskip("pygame")
 
 from aiematour.client.display import dessiner
-from aiematour.client.partie_locale import PartieLocale
-from aiematour.commun.actions import ResultatAction
-from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
-from aiematour.commun.timing import DT
-from aiematour.server.moteur.parameters import ParametresCamp
-from aiematour.server.moteur.rules import REGLES_NORMAL
+from aiematour.client.local_game import PartieLocale
+from aiematour.common.actions import ResultatAction
+from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.common.timing import DT
+from aiematour.server.engine.parameters import ParametresCamp
+from aiematour.server.engine.rules import REGLES_NORMAL
 
 
 @pytest.fixture

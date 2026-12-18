@@ -6,15 +6,15 @@ import pytest
 
 pygame = pytest.importorskip("pygame")
 
-from partie_factice import PartieClientFactice, vue_minimale
+from fake_game import PartieClientFactice, vue_minimale
 
 from aiematour.client.controls import traiter_evenements
 from aiematour.client.display import rectangle_carte
 from aiematour.client.game import executer_boucle, selectionner_regles, son_de_fin
-from aiematour.client.partie_locale import PartieLocale
-from aiematour.commun.characters import PERSONNAGES
-from aiematour.commun.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
-from aiematour.server.moteur.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL
+from aiematour.client.local_game import PartieLocale
+from aiematour.common.characters import PERSONNAGES
+from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.server.engine.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL
 
 
 @pytest.mark.parametrize("difficulte", list(NIVEAUX))

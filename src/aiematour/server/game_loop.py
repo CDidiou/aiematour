@@ -16,7 +16,7 @@ import threading
 import time
 from collections.abc import Callable
 
-from aiematour.commun.timing import DT, MAX_RATTRAPAGE, AccumulateurDePas
+from aiematour.common.timing import DT, MAX_RATTRAPAGE, AccumulateurDePas
 from aiematour.server.game_manager import GestionnaireParties
 
 # Callback(gestionnaire) appelé après chaque pas réussi.

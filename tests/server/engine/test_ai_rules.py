@@ -2,12 +2,12 @@
 
 import pytest
 
-from aiematour.commun.camp import Camp
-from aiematour.commun.characters import PAR_NOM
-from aiematour.commun.terrain import en_zone_de_pose
-from aiematour.commun.timing import DT
+from aiematour.common.camp import Camp
+from aiematour.common.characters import PAR_NOM
+from aiematour.common.terrain import en_zone_de_pose
+from aiematour.common.timing import DT
 from aiematour.server.ai import ActionPose
-from aiematour.server.moteur.rules import NIVEAUX, Partie, Regles, Soldat
+from aiematour.server.engine.rules import NIVEAUX, Partie, Regles, Soldat
 
 
 class IAControlee:

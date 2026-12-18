@@ -5,7 +5,7 @@ Dans l'exécutable PyInstaller, le menu relance ce même exécutable avec
 aiguillage, le programme rouvrirait un menu à la place du jeu.
 
 De même, ``--aiematour-serveur`` lance le serveur de parties (voir
-``client/serveur_local.py``) : les autres arguments sont ceux de
+``client/local_server.py``) : les autres arguments sont ceux de
 ``aiematour-serveur``.
 """
 
@@ -16,7 +16,7 @@ import sys
 from collections.abc import Sequence
 
 MARQUEUR_JEU = "--aiematour-jeu"
-MARQUEUR_SERVEUR = "--aiematour-serveur"  # identique à client/serveur_local.py
+MARQUEUR_SERVEUR = "--aiematour-serveur"  # identique à client/local_server.py
 
 
 def _lancer_serveur(arguments: Sequence[str]) -> int:
@@ -27,7 +27,7 @@ def _lancer_serveur(arguments: Sequence[str]) -> int:
 
 def _lancer_jeu(arguments: Sequence[str]) -> None:
     from aiematour.client.game import main as lancer_partie
-    from aiematour.server.moteur.rules import NIVEAUX
+    from aiematour.server.engine.rules import NIVEAUX
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--difficulty", choices=NIVEAUX.keys(), default="normal")

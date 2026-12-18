@@ -14,8 +14,8 @@ from ws_bench import (
     serveur_banc,  # noqa: F401  (fixture « banc »)
 )
 
-from aiematour.commun.camp import Camp
-from aiematour.commun.characters import PERSONNAGES
+from aiematour.common.camp import Camp
+from aiematour.common.characters import PERSONNAGES
 
 
 def types(messages):

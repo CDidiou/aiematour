@@ -12,14 +12,14 @@ from typing import cast
 
 from pydantic import BaseModel, ValidationError
 
-from aiematour.commun.json_types import JSONObject
-from aiematour.commun.messages import Action as MessageAction
-from aiematour.commun.messages import (
+from aiematour.common.json_types import JSONObject
+from aiematour.common.messages import Action as MessageAction
+from aiematour.common.messages import (
     EnveloppeClient,
     valider_message,
 )
-from aiematour.commun.messages import MessageInvalide as MessageCommunInvalide
-from aiematour.commun.protocol import (
+from aiematour.common.messages import MessageInvalide as MessageCommunInvalide
+from aiematour.common.protocol import (
     TAILLE_MAX_MESSAGE,
     ErreurProtocole,
     decoder_json,

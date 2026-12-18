@@ -9,8 +9,8 @@ Couvre notamment :
 
 import pytest
 
-from aiematour.commun.camp import Camp
-from aiematour.server.moteur.rules import Partie, Tour
+from aiematour.common.camp import Camp
+from aiematour.server.engine.rules import Partie, Tour
 
 
 class IAControlee:

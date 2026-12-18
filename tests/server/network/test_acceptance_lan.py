@@ -23,7 +23,7 @@ from ws_bench import (
     vider,
 )
 
-from aiematour.commun.camp import Camp
+from aiematour.common.camp import Camp
 
 
 async def reprendre(banc, client):
