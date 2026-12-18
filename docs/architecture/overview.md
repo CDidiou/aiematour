@@ -292,7 +292,7 @@ Il prend en charge :
 -   la réception et l'application des placements ;
 -   la mémorisation limitée des identifiants d'actions pour éviter de
     traiter deux fois une même action ;
--   la mise en pause et la décision de faire avancer une session ;
+-   la décision de faire avancer une session (partie en cours, joueurs connectés) ;
 -   le compteur de ticks de chaque session ;
 -   la production d'un snapshot ;
 -   la purge des parties abandonnées.

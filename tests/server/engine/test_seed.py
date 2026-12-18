@@ -100,24 +100,6 @@ def test_gestionnaire_sans_graine_tire_une_graine_par_partie():
     assert len(graines) > 1
 
 
-def test_recommencer_tire_une_nouvelle_graine_par_defaut():
-    gm = GestionnaireParties()
-    session = gm.creer("normal", seed=5)
-
-    gm.recommencer(session.partie_id, session.owner_token)
-
-    assert session.partie.seed != 5
-
-
-def test_recommencer_accepte_une_graine_explicite():
-    gm = GestionnaireParties()
-    session = gm.creer("normal", seed=5)
-
-    gm.recommencer(session.partie_id, session.owner_token, seed=123)
-
-    assert session.partie.seed == 123
-
-
 def test_la_graine_n_est_jamais_envoyee_au_client():
     """Connaître la graine permettrait de prévoir les ennemis du bot."""
     gm = GestionnaireParties()

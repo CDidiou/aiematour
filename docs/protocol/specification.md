@@ -1,572 +1,360 @@
 # Protocole de communication — AieMaTour
 
-- **Statut :** Référence (spécification des messages ; points ouverts au §15)
-- **Domaine :** Protocole
-- **Dernière vérification :** 2026-12-13
-- **Version du protocole décrite :** 1.0 (transport prévu : WebSocket ; autorité de l'état de jeu : serveur)
-- **Documents associés :** `development/decisions.md`, `protocol/implementation.md`, `development/status.md`
+- **Version du protocole :** VP1.0
+- **Statut :** contrat de référence client/serveur.
+- **Transport :** WebSocket.
+- **Format :** JSON UTF-8.
+- **Autorité :** le serveur décide de l'état des salons, des parties et des résultats.
+- **Documents associés :** [implementation.md](implementation.md), `docs/development/decisions.md`, `docs/development/status.md`.
 
-Ce document définit le contrat applicatif JSON entre le client AieMaTour et le serveur. Il décrit l'enveloppe des messages, les identifiants, les grandes familles d'échanges et les règles de synchronisation.
+Ce document définit ce que les messages signifient et les règles que les deux extrémités doivent respecter. Il ne décrit pas les classes Python, le codec ni l'organisation des threads. Ces aspects sont documentés dans [implementation.md](implementation.md) et dans les explorations technologiques séparées.
 
-Répartition des documents du protocole :
+En cas de divergence, ce document définit le contrat attendu. L'écart entre le contrat et le code doit être consigné dans `implementation.md` et suivi dans `development/status.md`.
 
-- **ce document** : enveloppe, messages et sémantique des échanges ;
-- `development/decisions.md` : règles de cycle de vie (handshake, jetons, reconnexion, séquences, déduplication, synchronisation) ;
-- `protocol/implementation.md` : modèles Pydantic, codec, désérialiseur, sérialiseur et état du code.
+## 1. Principes
 
-Les exemples de ce document suivent les modèles de `commun/messages.py`. Les points non encore tranchés sont signalés comme tels (§15).
+1. Le serveur est l'autorité de toute partie réseau. Le client transmet des commandes et présente les états reçus ; il ne valide pas officiellement une action et ne calcule pas le résultat final.
+2. Le moteur de simulation reste indépendant du transport réseau et de l'interface graphique.
+3. Le solo et le réseau utilisent les mêmes règles métier. Le contrat réseau ne transforme pas le solo en dépendance à un serveur distant.
+4. Une connexion, un joueur, un participant, un salon et une partie sont des notions distinctes.
+5. Les messages sont validés strictement selon leur sens de communication.
+6. La simulation, les séquences de messages et le rendu ont des horloges distinctes.
+7. Les snapshots complets sont la référence pour reconstruire l'état d'une partie.
+8. Une action identifiée ne doit jamais être exécutée deux fois.
 
----
+La VP1.0 est un protocole JSON versionné. Les anciens formats sans `version_protocole` et sans enveloppe commune ne sont pas compatibles.
 
-## 1. Principes généraux
+## 2. Enveloppe commune
 
-1. Les échanges applicatifs utilisent des messages JSON encodés en UTF-8.
-2. Chaque message est un objet JSON utilisant l'enveloppe commune définie à la section 2.
-3. Le champ `type` identifie le message. Il n'est pas répété dans `payload`.
-4. `payload` contient les données propres au type de message.
-5. Le champ `partie_id` est présent lorsque le message concerne une partie.
-6. Le serveur est autoritaire : il valide les demandes, applique les règles du jeu, fait avancer la simulation et détermine l'état officiel.
-7. Une action envoyée par le client est une demande. Elle n'est considérée comme acceptée qu'après validation par le serveur.
-8. Le serveur attribue un `seq` à chaque message qu'il envoie sur une connexion donnée.
-9. `tick`, `seq`, `action_id` et `partie_id` ont des portées différentes et ne sont pas interchangeables.
-10. Le protocole est versionné. La version V1.0 est annoncée avec `version_protocole: "1.0"`.
-
-Le moteur de simulation reste indépendant du transport WebSocket. La couche réseau transmet les demandes au moteur et diffuse les réponses et états, sans faire du transport une responsabilité du moteur.
-
----
-
-## 2. Enveloppe JSON commune
-
-### 2.1. Structure
-
-Tous les messages applicatifs utilisent la même enveloppe (ici un message client : il ne porte jamais `seq`) :
+Chaque message est un objet JSON de la forme suivante :
 
 ```json
 {
   "version_protocole": "1.0",
-  "type": "action",
-  "partie_id": "partie-123",
-  "payload": {
-    "action_id": "action-000042",
-    "action_type": "poser_personnage",
-    "personnage": "Golem",
-    "x": 240,
-    "y": 470
-  }
-}
-```
-
-Les champs qui ne s'appliquent pas à un message donné sont omis. En particulier, un message échangé avant l'entrée dans une partie n'a pas nécessairement de `partie_id` ou de `tick`.
-
-### 2.2. Définition des champs
-
-| Champ | Description | Présence |
-|---|---|---|
-| `version_protocole` | Version du protocole, sous forme de chaîne. | Tous les messages |
-| `type` | Type stable du message. | Tous les messages |
-| `payload` | Objet contenant les données propres au message. | Tous les messages |
-| `partie_id` | Identifiant de la partie concernée. | Messages liés à une partie |
-| `tick` | Position dans la simulation de la partie concernée. | Messages décrivant ou concernant un état/tick de jeu |
-| `seq` | Numéro de séquence attribué par le serveur sur la connexion destinataire. | Tous les messages serveur vers client |
-
-`payload` est toujours un objet JSON, y compris lorsqu'un message ne transporte aucune donnée métier particulière : dans ce cas, utiliser `{}`.
-
-Le champ `action_id` n'est pas un champ de l'enveloppe. Il figure dans le `payload` des messages d'action et des réponses qui s'y rapportent.
-
-### 2.3. Sens des échanges
-
-**Client vers serveur :**
-
-- le client fournit `version_protocole`, `type` et `payload` ;
-- il fournit `partie_id` et `tick` lorsque le message le nécessite ;
-- il ne fournit pas le `seq` serveur ;
-- pour une action de jeu, il fournit un `action_id` dans `payload`.
-
-**Serveur vers client :**
-
-- le serveur fournit `version_protocole`, `type`, `payload` et un `seq` ;
-- il fournit `partie_id` et `tick` lorsque le message le nécessite ;
-- le client ne choisit jamais le tick officiel auquel une action est appliquée.
-
-### 2.4. Exemple minimal
-
-Demande de liste des salons :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "lister_salons",
-  "payload": {}
-}
-```
-
-Réponse du serveur :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "salons",
-  "seq": 12,
-  "payload": {
-    "salons": []
-  }
-}
-```
-
----
-
-## 3. Modèle conceptuel : connexion, joueur, salon et partie
-
-Quatre objets indépendants, définis dans `development/decisions.md` §2 :
-
-- la **connexion** : un WebSocket ouvert, détruit à sa fermeture, avec son propre compteur `seq` ;
-- le **joueur** : l'identité logique (`joueur_id`), qui survit à la connexion pendant le délai de reprise ;
-- le **salon** (`salon_id`) : l'espace où les joueurs se retrouvent avant la partie ; un joueur n'appartient qu'à un seul salon à la fois ;
-- la **partie** (`partie_id`) : la simulation et son état officiel, avec son propre `tick`, créée à partir d'un salon.
-
-```text
-Connexion WebSocket  --transporte-->  Joueur  --participe à-->  Salon  --crée-->  Partie
-```
-
-La fermeture d'une connexion n'entraîne pas la suppression du joueur, de son salon ou de sa partie. Quitter un salon et terminer une partie sont deux opérations distinctes.
-
----
-
-## 4. Identifiants et séquencement
-
-### 4.1. `seq` : compteur par connexion, serveur vers client
-
-`seq` numérote les messages envoyés par le serveur à un client donné sur une connexion donnée.
-
-Décisions V1.0 :
-
-- `seq` est propre à chaque connexion ;
-- il est attribué par le serveur ;
-- il augmente pour chaque message serveur envoyé sur cette connexion ;
-- il repart à `1` à l'établissement d'une nouvelle connexion WebSocket ;
-- une reconnexion ouvre donc un nouveau flux de séquence, même si elle reprend un joueur ou une partie ;
-- `seq` ne représente pas l'ordre global des événements d'une partie.
-
-Chaque client possède ainsi son propre flux `seq`. Deux clients peuvent recevoir des valeurs différentes pour un même événement.
-
-Il n'est pas prévu de numéroter les messages client vers serveur dans la V1.0 initiale. Si un besoin apparaît, un champ distinct `client_seq` pourra être ajouté ultérieurement sans modifier le sens de `seq`.
-
-Exemple :
-
-| Message envoyé à un client | `tick` | `seq` |
-|---|---:|---:|
-| `snapshot` | 40 | 101 |
-| `snapshot` | 41 | 102 |
-| `action_result` | 41 | 103 |
-| `game_event` | 41 | 104 |
-| `snapshot` | 42 | 105 |
-
-Plusieurs messages peuvent partager le même `tick`, mais leurs `seq` sont distincts.
-
-### 4.2. `tick` : position dans la simulation
-
-Un `tick` représente un pas de simulation du jeu. Il est associé à une partie, et non à une connexion.
-
-Avec une simulation à 20 Hz :
-
-- un tick dure 50 ms ;
-- 20 ticks correspondent à une seconde de simulation ;
-- le tick augmente lorsque la simulation de la partie avance.
-
-Convention retenue : un snapshot étiqueté `tick: 42` représente l'état obtenu **après l'application du tick 42**.
-
-Deux parties différentes peuvent être à des ticks différents. Le `tick` ne repart pas à zéro lors d'une simple reconnexion à une partie existante.
-
-### 4.3. `action_id` : identification d'une action
-
-Chaque action client qui doit être suivie reçoit un identifiant unique `action_id`, placé dans le `payload` du message `action`.
-
-Il permet au serveur :
-
-- de relier une réponse à la demande correspondante ;
-- de reconnaître une retransmission ;
-- d'éviter d'exécuter deux fois une même action en cas de répétition de la demande.
-
-Règles de déduplication (clé `(joueur_id, action_id)`, résultat initial renvoyé, erreur `action_id_reutilise`) : `development/decisions.md` §7.
-
-### 4.4. `partie_id` et `salon_id`
-
-- `partie_id` identifie une partie créée par le serveur.
-- `salon_id` identifie un salon créé ou géré par le serveur.
-
-Ils ne sont pas interchangeables. Les messages de gestion des salons utilisent `salon_id` dans leur `payload`. Les messages liés à la simulation utilisent `partie_id` dans l'enveloppe.
-
-### 4.5. Récapitulatif
-
-| Identifiant | Portée | Attribution / fonction |
-|---|---|---|
-| `seq` | Connexion | Serveur ; ordre des messages serveur sur cette connexion |
-| `tick` | Partie | Serveur ; position de simulation |
-| `action_id` | Action | Client ; suivi et déduplication d'une demande |
-| `partie_id` | Partie | Serveur ; identifie la simulation |
-| `salon_id` | Salon | Serveur ; identifie l'espace de préparation |
-
----
-
-## 5. Connexion et identification du joueur
-
-L'établissement du transport et l'identification du joueur sont deux étapes logiques distinctes.
-
-### 5.1. Négociation du protocole : `hello` / `welcome`
-
-| Type | Sens | Rôle |
-|---|---|---|
-| `hello` | Client → serveur | Annonce la version du protocole et la version du client |
-| `welcome` | Serveur → client | Confirme l'établissement de la communication et le résultat de la négociation |
-
-Exemple client :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "hello",
-  "payload": {
-    "version_client": "0.1.0"
-  }
-}
-```
-
-Exemple serveur :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "welcome",
-  "seq": 1,
-  "payload": {
-    "version_serveur": "0.1.0",
-    "version_acceptee": true
-  }
-}
-```
-
-`welcome` signifie seulement que les deux extrémités parlent le même protocole, pas que le joueur est identifié. En cas de version refusée (`version_acceptee: false`), le serveur ferme la connexion. Aucun autre message client n'est traité avant `hello` (`development/decisions.md` §3 et §4).
-
-### 5.2. Identification : `connexion` / `connecte`
-
-| Type | Sens | Rôle |
-|---|---|---|
-| `connexion` | Client → serveur | Demande la création d'un joueur ou la reprise d'un joueur existant |
-| `connecte` | Serveur → client | Confirme l'identification et communique le profil et le jeton de reprise |
-
-Exemple client :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "connexion",
-  "payload": {
-    "pseudo": "Joueur",
-    "jeton_reprise": null
-  }
-}
-```
-
-Exemple serveur :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "connecte",
-  "seq": 2,
-  "payload": {
-    "profil": {
-      "pseudo": "Joueur",
-      "joueur_id": "joueur-1"
-    },
-    "jeton_reprise": "jeton-fourni-par-le-serveur"
-  }
-}
-```
-
-Le `jeton_reprise` identifie un joueur, pas une connexion ni une partie. Il est renouvelé à chaque `connecte`, et un jeton invalide ou expiré provoque un `refus` suivi de la fermeture (`development/decisions.md` §4 et §5).
-
-### 5.3. Contrôle de connexion : `ping` / `pong`
-
-| Type | Sens | Rôle |
-|---|---|---|
-| `ping` | Client → serveur | Vérifie que la connexion répond |
-| `pong` | Serveur → client | Répond au ping |
-
-Le payload `ping` porte `horodatage_client` (nombre fini), renvoyé tel quel dans `pong` pour mesurer le temps aller-retour.
-
----
-
-## 6. Gestion des salons
-
-La gestion des salons intervient après l'établissement de la connexion et l'identification du joueur.
-
-### 6.1. Messages
-
-| Type | Sens | Rôle |
-|---|---|---|
-| `lister_salons` | Client → serveur | Demande la liste des salons accessibles |
-| `salons` | Serveur → client | Retourne la liste des salons |
-| `creer_salon` | Client → serveur | Demande la création d'un salon |
-| `rejoindre_salon` | Client → serveur | Demande à rejoindre un salon identifié par `salon_id` |
-| `quitter_salon` | Client → serveur | Demande à quitter le salon courant |
-| `salon` | Serveur → client | Communique l'état ou les informations d'un salon |
-| `pret` | Client → serveur | Indique que le joueur est prêt (payload vide) |
-
-### 6.2. Exemple de liste
-
-Requête :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "lister_salons",
-  "payload": {}
-}
-```
-
-Réponse :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "salons",
-  "seq": 3,
-  "payload": {
-    "salons": []
-  }
-}
-```
-
-### 6.3. Exemple de création
-
-Requête :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "creer_salon",
-  "payload": {
-    "mode": "duel",
-    "capacite_max": 2
-  }
-}
-```
-
-Le serveur répondra par un message `salon` décrivant le salon créé ou par une erreur/refus. Le payload de `salon` contient un `SalonPublic` : `salon_id`, `mode`, `statut` (`attente`, `en_cours` ou `ferme`), `participants` (`pseudo`, `pret`, `camp`), `capacite_max` et `difficulte` facultative. Les valeurs autorisées de `mode` et de `difficulte` restent à définir.
-
-### 6.4. Exemple pour rejoindre un salon
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "rejoindre_salon",
-  "payload": {
-    "salon_id": "salon-123"
-  }
-}
-```
-
-La réponse est un message `salon` (état actualisé) ou un `refus`.
-
-### 6.5. Salon et lancement de partie
-
-Un salon accueille ses participants et collecte leur état `pret` avant la création de la partie.
-
-Le lancement d'une partie est signalé par `debut_partie`, envoyé par le serveur. Ce message fournit les informations nécessaires au client pour initialiser l'affichage et la synchronisation de la simulation.
-
-Exemple de forme indicative :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "debut_partie",
-  "partie_id": "partie-123",
-  "seq": 10,
-  "payload": {
-    "salon_id": "salon-123",
-    "camp": "A",
-    "catalogue": [],
-    "portee_tour": 145,
-    "graine": 12345,
-    "difficulte": null
-  }
-}
-```
-
-Le client connaît déjà le terrain (`commun/terrain.py`, partagé avec le serveur) : il n'est pas transmis. `catalogue` est une liste d'entrées `nom`, `cout`, `pv`, `attaque`, `vitesse`, `portee`, `fort_contre`, `faible_contre`. `cout` est le coût réel (entier ou décimal positif ou nul, jamais arrondi). `portee_tour` (obligatoire, nombre positif ou nul) est la portée des tours. Ces données statiques sont transmises une fois ici ; les snapshots ne les répètent pas. `graine` initialise le hasard déterministe.
-
-Les conditions exactes de lancement et l'attribution des camps restent à définir (§15). Le message `debut_partie` marque le passage du salon à une partie créée ; il ne signifie pas que salon et partie sont un même objet.
-
----
-
-## 7. Actions du joueur
-
-### 7.1. Message générique `action`
-
-Les actions de jeu utilisent un message générique `action`. Le type précis d'action est indiqué par `payload.action_type`.
-
-Les anciens messages réseau spécifiques tels que `poser` ou `poser_personnage` ne sont pas des types de premier niveau dans la convention cible V1.0. Une pose de personnage est représentée par `type: "action"` et `payload.action_type: "poser_personnage"`.
-
-Exemple :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "action",
-  "partie_id": "partie-123",
-  "payload": {
-    "action_id": "action-000042",
-    "action_type": "poser_personnage",
-    "personnage": "Golem",
-    "x": 240,
-    "y": 470
-  }
-}
-```
-
-Seule l'action `poser_personnage` est déclarée aujourd'hui (champs : `implementation.md` §3.1). Il ne faut déclarer que les actions effectivement prises en charge par les règles du jeu.
-
-### 7.2. Résultat : `action_result`
-
-| Type | Sens | Rôle |
-|---|---|---|
-| `action_result` | Serveur → client | Confirme l'acceptation ou le refus d'une action |
-
-Réponse positive :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "action_result",
-  "partie_id": "partie-123",
-  "tick": 42,
-  "seq": 11,
-  "payload": {
-    "action_id": "action-000042",
-    "status": "accepted",
-    "applied_tick": 42
-  }
-}
-```
-
-Réponse négative :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "action_result",
-  "partie_id": "partie-123",
-  "seq": 12,
-  "payload": {
-    "action_id": "action-000043",
-    "status": "rejected",
-    "reason": "ressources_insuffisantes"
-  }
-}
-```
-
-`applied_tick` indique le tick auquel l'action a effectivement été appliquée. Il est absent lorsque l'action est rejetée.
-
-L'`action_result` est envoyé après l'exécution de l'action au tick, et avant le `snapshot` de ce tick : il n'y a pas de réponse immédiate à la réception, sauf pour le rejeu d'une action déjà exécutée et pour le refus `partie_suspendue`. Le client doit donc s'attendre à recevoir le résultat environ un tick (50 ms) après l'envoi.
-
-`status` vaut `accepted` ou `rejected`. Le catalogue des motifs `reason` reste à définir.
-
-### 7.3. Cycle de vie d'une action
-
-1. Le joueur effectue une commande dans le client.
-2. Le client construit un message `action` avec un `action_id` unique.
-3. Le serveur valide la structure du message.
-4. Le serveur vérifie l'identité du joueur, l'appartenance à la partie et les autorisations du joueur.
-5. Le serveur vérifie les paramètres et les règles du jeu.
-6. L'action est mise en file, puis appliquée au début du tick suivant : c'est là que les règles du jeu (énergie, position) la valident ou la rejettent.
-7. Le serveur renvoie un `action_result` avec l'issue réelle, accompagnée de l'`applied_tick` si elle est acceptée.
-8. Le serveur diffuse l'état officiel au moyen d'un `snapshot`.
-
-Une réponse `accepted` confirme l'acceptation par le serveur. `applied_tick` indique quand l'action a effectivement pris effet dans la simulation.
-
-### 7.4. Validation serveur
-
-Le client peut effectuer des contrôles préalables pour améliorer l'expérience utilisateur, mais ils ne constituent pas une garantie de sécurité.
-
-Le serveur doit notamment vérifier :
-
-- que le joueur est autorisé à agir dans la partie ;
-- que le joueur appartient au camp concerné ;
-- que l'action est connue et autorisée à ce stade de la partie ;
-- que les paramètres respectent les types et limites attendus ;
-- que les ressources et conditions de jeu sont suffisantes ;
-- que les entités référencées existent ;
-- que l'action n'a pas déjà été exécutée.
-
-Le serveur ne fait jamais confiance à une position, un coût, un résultat ou un état calculé par le client.
-
----
-
-## 8. État de partie, snapshots et synchronisation
-
-### 8.1. `snapshot` : format officiel d'état complet
-
-`snapshot` est le format officiel de transmission d'un état complet de partie.
-
-Il utilise :
-
-- `partie_id` dans l'enveloppe ;
-- `tick` dans l'enveloppe ;
-- `seq` attribué par le serveur dans l'enveloppe ;
-- `payload` pour l'état public de la partie.
-
-Exemple indicatif :
-
-```json
-{
-  "version_protocole": "1.0",
-  "type": "snapshot",
+  "type": "nom_du_message",
   "partie_id": "partie-123",
   "tick": 42,
   "seq": 13,
+  "payload": {}
+}
+```
+
+Les champs contextuels `partie_id`, `tick` et `seq` ne sont présents que lorsque le type de message les prévoit.
+
+| Champ | Sens | Règle |
+|---|---|---|
+| `version_protocole` | Version du contrat | Obligatoire, valeur `"1.0"` en VP1.0. |
+| `type` | Nature du message | Obligatoire ; nom déclaré dans le registre du sens concerné. |
+| `payload` | Données propres au message | Obligatoire, objet validé par le schéma du type. |
+| `partie_id` | Partie concernée | Présent pour les messages relatifs à une partie. |
+| `tick` | Position dans la simulation | Présent pour les états et événements liés à un tick. |
+| `seq` | Ordre des messages serveur | Obligatoire sur tous les messages serveur ; interdit sur les messages client. |
+
+`type` est porté uniquement par l'enveloppe. Il ne doit pas être dupliqué dans `payload`. Les champs inconnus sont refusés. Un champ optionnel peut être omis ; `null` n'est accepté que lorsque le schéma le permet explicitement.
+
+### Sens des échanges
+
+- Un message client ne porte jamais `seq`, même avec la valeur `null`.
+- Tout message serveur porte un `seq` strictement positif.
+- Un message de partie porte `partie_id`.
+- `tick` est un entier supérieur ou égal à zéro.
+- `hello` est le premier message applicatif du client après ouverture du WebSocket.
+
+## 3. Identités et objets du système
+
+| Objet | Rôle | Durée de vie |
+|---|---|---|
+| Connexion | Canal WebSocket éphémère, état du handshake et compteur `seq` sortant | Durée de la socket |
+| Joueur | Identité logique d'un participant, indépendante de la connexion | Session de jeu et fenêtre de reprise |
+| Participant | Présence d'un joueur dans un salon, avec rôle, disponibilité et autorisations | Durée de son appartenance au salon |
+| Salon | Organise les participants et référence une partie associée | De sa création à sa fermeture |
+| Partie | Porte l'état du moteur, les camps, les ticks et les résultats | Jusqu'à sa fin et son nettoyage |
+| Compte | Identité persistante d'un utilisateur | Hors périmètre de la VP1/V2 |
+
+En VP1/V2, seuls les participants ayant le rôle de joueur sont admis. Les spectateurs ne sont pas pris en charge. Un joueur invité ne nécessite pas de compte. Le pseudo est une donnée de présentation, jamais un identifiant.
+
+Un salon accueille au maximum deux joueurs, sans spectateur. Un joueur ne peut appartenir qu'à un seul salon actif à la fois. Un salon référence une seule partie et une partie n'est associée qu'à un seul salon. Les deux objets gardent des cycles de vie distincts : le salon organise les participants ; la partie exécute la simulation.
+
+## 4. Identifiants, séquences et ticks
+
+### 4.1. `seq` : ordre des messages serveur
+
+- Chaque connexion possède son propre compteur.
+- Le premier message serveur porte `seq = 1`.
+- Chaque message serveur suivant incrémente le compteur de 1, sans trou volontaire.
+- Le compteur repart à 1 à chaque nouvelle connexion.
+- Les messages client ne portent jamais `seq`.
+
+Exemple :
+
+```text
+Connexion initiale : welcome seq=1, connecte seq=2, salon seq=3
+Déconnexion
+Nouvelle connexion : welcome seq=1, connecte seq=2, snapshot seq=3
+```
+
+Le compteur est propre à la connexion, pas au joueur ni à la partie. Le numéro est attribué dans l'ordre effectif d'émission vers le destinataire.
+
+Le client conserve le dernier `seq` traité. Un numéro inférieur ou égal au dernier traité est ancien ou dupliqué et ne doit pas faire régresser l'état. Un saut supérieur à un indique une rupture du flux applicatif ; le client demande alors un snapshot complet.
+
+### 4.2. `tick` : temps logique de simulation
+
+- Le tick appartient à la partie et augmente avec la simulation.
+- Il est indépendant des connexions et de `seq`.
+- Il n'est pas réinitialisé lors d'une reconnexion.
+- Un snapshot au tick N représente l'état après l'exécution du tick N.
+- Les messages sans lien avec l'état de simulation, comme `ping` et `pong`, n'ont pas besoin de `tick`.
+
+La simulation serveur est cadencée à 20 Hz (un tick de 0,05 seconde). La fréquence de rendu client et la fréquence d'envoi réseau sont indépendantes.
+
+### 4.3. `action_id` : identité d'une commande
+
+Chaque action possède un identifiant non vide, unique dans le contexte du joueur et de la partie. La clé de déduplication logique est `(joueur_id, action_id)`.
+
+- Le rejeu d'une action déjà reçue ne provoque pas une seconde exécution.
+- Si l'action a déjà un résultat, le serveur renvoie ce résultat.
+- Si elle est encore en file, le serveur ne la met pas une seconde fois en file.
+- Si le même identifiant est réutilisé avec un contenu différent, le serveur refuse la nouvelle commande avec `action_id_reutilise`.
+- Le registre reste en mémoire pendant la vie de la partie et est supprimé au nettoyage de celle-ci.
+
+### 4.4. `partie_id` et `salon_id`
+
+`salon_id` identifie le salon ; `partie_id` identifie l'exécution de la simulation. Ils ne sont pas interchangeables. Les messages de partie doivent toujours préciser `partie_id`, même si le client connaît aussi le salon associé.
+
+## 5. Connexion et identification
+
+### 5.1. Handshake
+
+L'ordre est obligatoire :
+
+```text
+Client                         Serveur
+  |                                |
+  | -------- hello --------------> |
+  | <------- welcome ------------- |
+  |                                |
+  | ------ connexion ------------> |
+  | <------- connecte -------------|
+```
+
+Aucun message applicatif autre que `hello` n'est accepté avant la négociation du protocole.
+
+**`hello` — client vers serveur**
+
+Payload :
+- `version_client` : chaîne non vide, 32 caractères maximum.
+
+La version du protocole est portée par `version_protocole` dans l'enveloppe. `hello` ne transmet pas de capacités négociées en VP1.0.
+
+**`welcome` — serveur vers client**
+
+Payload :
+- `version_serveur` : version du serveur ;
+- `version_acceptee` : booléen ;
+- `triche_autorisee` : booléen indiquant si la configuration serveur autorise le mode triche.
+
+Si la version du protocole n'est pas acceptée, le serveur envoie `welcome` avec `version_acceptee: false`, puis ferme la connexion. `welcome` confirme uniquement la compatibilité du protocole ; il ne signifie pas que le joueur est identifié.
+
+### 5.2. Identification : `connexion` et `connecte`
+
+**`connexion` — client vers serveur**
+
+Payload :
+- `pseudo` : chaîne non vide, 32 caractères maximum ;
+- `jeton_reprise` : facultatif ; jeton opaque reçu lors d'une identification antérieure.
+
+Sans jeton, le serveur crée un nouveau joueur invité. Avec un jeton valide, il retrouve le joueur existant. Un jeton invalide ou expiré entraîne un `refus` et la fermeture de la connexion : le serveur ne crée pas silencieusement un nouveau joueur.
+
+**`connecte` — serveur vers client**
+
+Payload :
+- `profil` : `pseudo` et `joueur_id` ;
+- `jeton_reprise` : nouveau jeton opaque.
+
+Le jeton de reprise précédent est invalidé après une reprise réussie et remplacé par un nouveau jeton. L'identité du joueur ne dépend ni du pseudo ni du WebSocket.
+
+### 5.3. Jetons, reconnexion et suspension
+
+Les jetons sont générés côté serveur de manière cryptographiquement sûre. Chaque joueur possède un jeton de session opaque ; le propriétaire d'un salon dispose en plus d'un jeton propriétaire distinct, qui n'est pas exposé comme champ de message client. Un jeton de reprise n'est jamais inclus dans un snapshot.
+
+La fenêtre de reprise est de 60 secondes. Le jeton est renouvelé après une reprise réussie et l'ancien jeton ne peut pas être réutilisé. Si deux connexions présentent simultanément le même jeton, une seule peut réussir ; une nouvelle connexion authentifiée remplace l'ancienne.
+
+À la déconnexion :
+1. la connexion est détruite ;
+2. le joueur et son participant sont conservés pendant la fenêtre de reprise ;
+3. la simulation de la partie est suspendue immédiatement ;
+4. les commandes reçues pendant la suspension sont refusées ;
+5. les commandes déjà mises en file restent en attente jusqu'à la reprise.
+
+En cas de reconnexion dans les 60 secondes, le serveur réassocie le joueur à la nouvelle connexion, envoie `connecte`, puis un snapshot complet avant la reprise de la simulation. La reprise ne crée ni nouveau joueur, ni nouveau salon, ni nouvelle partie.
+
+À expiration :
+- dans un salon en attente, le joueur est retiré ;
+- dans une partie solo, la partie est abandonnée ;
+- dans un duel, le joueur déconnecté perd par abandon ;
+- une partie déjà terminée suit son nettoyage normal.
+
+La simulation est suspendue dès la déconnexion, sans temporisation préalable. Le heartbeat ne prolonge pas à lui seul la fenêtre de reprise. Le délai de conservation d'une partie déjà abandonnée avant nettoyage est distinct de la fenêtre de reconnexion.
+
+### 5.4. Heartbeat : `ping` et `pong`
+
+Le client envoie `ping` avec `horodatage_client`, nombre fini. Le serveur répond `pong` avec le même champ. Ces messages servent à mesurer la latence et à détecter une connexion morte. Ils ne font pas progresser la simulation et ne prolongent pas la fenêtre de reprise.
+
+## 6. Salons
+
+### 6.1. Messages
+
+| Type | Sens | Payload |
+|---|---|---|
+| `lister_salons` | Client → serveur | Objet vide |
+| `salons` | Serveur → client | `salons`, liste de `SalonPublic` |
+| `creer_salon` | Client → serveur | `mode`, `capacite_max`, `difficulte` facultative ; demande de mode triche selon le contrat cible |
+| `rejoindre_salon` | Client → serveur | `salon_id` |
+| `quitter_salon` | Client → serveur | Objet vide |
+| `pret` | Client → serveur | Objet vide |
+| `salon` | Serveur → client | `salon`, état public actualisé |
+| `debut_partie` | Serveur → client | Informations initiales de la partie |
+
+`SalonPublic` contient :
+- `salon_id` ;
+- `mode` ;
+- `statut` : `attente`, `en_cours` ou `ferme` ;
+- `participants` : pseudo, disponibilité `pret`, camp facultatif (`A` ou `B`) ;
+- `capacite_max` ;
+- `difficulte` facultative.
+
+La VP1/V2 autorise deux joueurs maximum, aucun spectateur et un seul salon actif par joueur. Même si le modèle de transport accepte une plage numérique plus large pour `capacite_max`, la politique du serveur limite la capacité effective à deux ; les capacités supérieures sont refusées.
+
+Les valeurs de `mode` et `difficulte` sont des chaînes contraintes en longueur dans les modèles actuels. Leur catalogue fermé reste un travail de typage.
+
+### 6.2. Cycle de vie
+
+Un salon organise les participants et référence une partie associée. La création du salon crée ou réserve immédiatement sa partie ; celle-ci peut rester non démarrée pendant l'attente du second joueur.
+
+- Un joueur n'appartient qu'à un seul salon à la fois.
+- Le booléen `pret` appartient au participant.
+- Un joueur prêt qui se déconnecte perd son état prêt.
+- Si le propriétaire quitte un salon en attente et qu'un joueur reste, la propriété est transférée.
+- Si les deux participants quittent le salon, celui-ci est fermé.
+- Les salons publics, les invitations avancées et les spectateurs ne font pas partie de la cible V2.
+
+Les opérations et transitions détaillées sont régies par `docs/development/decisions.md`. La spécification ne doit pas laisser entendre qu'un salon et une partie sont le même objet.
+
+### 6.3. Création et lancement
+
+Le créateur demande `creer_salon`. Le serveur vérifie la capacité, le mode, la difficulté et les autorisations. Le second joueur rejoint le salon. Le lancement est décidé par le serveur lorsque les conditions prévues sont réunies ; le client ne peut pas déclarer lui-même la partie démarrée.
+
+Le mode triche, lorsqu'il est autorisé par la configuration serveur, est demandé à la création du salon et figé pour toute la partie. Le serveur le refuse pour un salon accueillant deux joueurs humains. Une partie triche est irréversiblement non classée.
+
+### 6.4. `debut_partie`
+
+Le serveur envoie `debut_partie` à chaque joueur lorsque la partie démarre. L'enveloppe porte `partie_id`. Le payload contient :
+- `salon_id` ;
+- `camp` du destinataire (`A` ou `B`) ;
+- `catalogue` des personnages disponibles ;
+- `portee_tour` ;
+- `graine` de la simulation ;
+- `difficulte` facultative.
+
+Chaque entrée de catalogue contient `nom`, `cout`, `pv`, `attaque`, `vitesse`, `portee`, `fort_contre` et `faible_contre`. `cout` est un nombre fini positif ou nul et peut être décimal : il ne doit pas être arrondi. `portee_tour` est un nombre fini positif ou nul.
+
+Le terrain est connu des deux extrémités via le module commun ; il n'est pas transmis dans `debut_partie`. Les données statiques sont envoyées une fois et ne sont pas répétées dans les snapshots.
+
+## 7. Actions du joueur
+
+### 7.1. Message `action`
+
+Les actions utilisent un seul type de premier niveau : `action`. Le type précis est porté par `payload.action_type`.
+
+La VP1.0 prend en charge `poser_personnage` :
+
+```json
+{
+  "version_protocole": "1.0",
+  "type": "action",
+  "partie_id": "partie-123",
   "payload": {
-    "etat": "en_cours",
-    "mon_camp": "A",
-    "energie": 75,
-    "energie_max": 100,
-    "tours": [],
-    "soldats": [],
-    "tirs": [
-      {
-        "id": 0,
-        "depart": [120, 240],
-        "arrivee": [180, 260],
-        "duree": 0.1,
-        "camp": "A"
-      }
-    ]
+    "action_id": "action-000042",
+    "action_type": "poser_personnage",
+    "personnage": "Golem",
+    "x": 240,
+    "y": 470
   }
 }
 ```
 
-Le contenu exact de `payload` doit correspondre au modèle de données public du jeu. Il contient les informations nécessaires au rendu et aux décisions du client, sans exposer les objets Python internes ni les données privées du serveur (jetons, camp adverse).
+Le payload contient :
+- `action_id` : identifiant non vide, 64 caractères maximum ;
+- `action_type` : littéral `poser_personnage` ;
+- `personnage` : nom non vide, 32 caractères maximum ;
+- `x`, `y` : nombres finis, entiers ou flottants stricts.
 
-Chaque élément de `tirs` contient un `id` entier, unique et croissant à l'échelle d'une partie, ainsi que `depart`, `arrivee`, `duree` et `camp`. Le même tir conserve son identifiant dans tous les snapshots où il est présent. Les identifiants ne sont pas réutilisés après expiration d'un tir.
+Les anciens types réseau spécifiques tels que `poser` ou `poser_personnage` au niveau de l'enveloppe ne font pas partie de la VP1.0. Ne déclarer de nouveaux `action_type` que lorsqu'ils sont réellement pris en charge.
 
-Le format historique `etat_partie` ne doit pas subsister comme message réseau concurrent dans la convention V1.0. Les données qu'il contient peuvent être reprises dans le payload du snapshot après définition du schéma canonique.
+### 7.2. Validation et application
 
-### 8.2. Fréquence des snapshots
+Le serveur procède dans cet ordre :
+1. validation de l'enveloppe et du payload ;
+2. contrôle de l'état de connexion et de l'identité ;
+3. contrôle de l'appartenance à la partie, du camp et des autorisations ;
+4. contrôle de la déduplication `(joueur_id, action_id)` ;
+5. mise en file de la commande ;
+6. validation métier et application au début du tick suivant ;
+7. mémorisation du résultat et émission de `action_result`.
 
-Pour une première version, privilégier les snapshots complets. Ils sont plus simples à développer, à tester et à déboguer que des mises à jour différentielles.
+L'acceptation de la mise en file ne vaut pas acceptation métier. L'énergie, la position, le personnage et les autres règles sont vérifiés au moment d'exécuter la commande, car l'état peut changer entre la réception et le tick d'application.
 
-La fréquence d'envoi réseau est distincte de la fréquence de simulation. Une première implémentation peut envoyer un snapshot après chaque tick, mais cette politique doit être confirmée et pourra évoluer.
+Les commandes d'un même tick sont appliquées dans leur ordre d'arrivée. Une commande déjà en file au moment d'une déconnexion reste en file et attend la reprise. Une commande reçue pendant la suspension est refusée.
 
-Les messages `state_delta` ne font pas partie du contrat initial obligatoire V1.0. Ils pourront être étudiés ultérieurement si le volume de données le justifie.
+Le client peut effectuer des contrôles préalables pour améliorer l'expérience, mais le serveur ne fait confiance à aucune position, aucun coût et aucun résultat calculé par le client.
 
-### 8.3. Resynchronisation : `resync_request`
+### 7.3. `action_result`
 
-| Type | Sens | Rôle |
-|---|---|---|
-| `resync_request` | Client → serveur | Demande un état complet de référence |
-| `snapshot` | Serveur → client | Réponse : fournit l'état complet demandé |
+Le serveur répond par `action_result` :
 
-Exemple de demande :
+| Champ | Sens |
+|---|---|
+| `action_id` | Identifiant de la commande |
+| `status` | `accepted` ou `rejected` |
+| `applied_tick` | Tick d'application, présent si accepté |
+| `reason` | Code de refus, présent si rejeté |
+
+Pour une commande nouvelle, le résultat métier est envoyé après son exécution au tick, avant le snapshot de ce même tick. Le serveur peut répondre immédiatement lorsqu'il rejoue un résultat déjà connu, détecte un conflit d'identifiant ou refuse une commande parce que la partie est suspendue.
+
+Le catalogue exhaustif des codes `reason` est maintenu avec les décisions et les modèles ; les codes doivent être stables. Le texte explicatif destiné à l'utilisateur ne remplace pas le code.
+
+## 8. État de partie et synchronisation
+
+### 8.1. `snapshot` : état complet
+
+`snapshot` est l'unique format officiel d'état complet. L'enveloppe porte `partie_id`, `tick` et `seq`. Son `payload` est directement l'état public, sans sous-champ `etat` englobant un second objet.
+
+Le payload contient :
+- `etat` : `en_cours`, `victoire`, `defaite` ou `egalite` ;
+- `mon_camp` : `A` ou `B` ;
+- `energie` et `energie_max` ;
+- `tours` : identifiant, camp, coordonnées, points de vie, état vivant et rayon ;
+- `soldats` : identifiant, camp, nom, coordonnées, points de vie et rayon ;
+- `tirs` : identifiant, départ, arrivée, durée et camp ;
+- `difficulte` et `raison_fin`, facultatifs.
+
+Les identifiants de tirs sont entiers, uniques et croissants à l'échelle d'une partie ; un tir conserve son identifiant dans les snapshots où il est présent. Les identifiants ne sont pas réutilisés après expiration.
+
+Le snapshot contient uniquement les informations publiques nécessaires au destinataire. Il n'expose ni objets Python internes, ni jetons, ni données privées de l'autre joueur.
+
+### 8.2. Envoi des snapshots
+
+Un snapshot complet est envoyé :
+1. au démarrage de la partie ;
+2. à la reconnexion d'un joueur ;
+3. en réponse à `resync_request` ;
+4. après détection d'une rupture de séquence par le client.
+
+La stratégie VP1 repose sur les snapshots complets. Il n'y a pas de journal d'événements à rejouer ni de synchronisation différentielle obligatoire. L'envoi d'un snapshot après chaque tick peut être utilisé initialement, mais la fréquence réseau reste distincte des 20 ticks par seconde de la simulation.
+
+### 8.3. `resync_request`
+
+Le client demande un état complet :
 
 ```json
 {
@@ -580,251 +368,87 @@ Exemple de demande :
 }
 ```
 
-La réponse est un `snapshot` ordinaire (il n'existe pas de message `resync` dédié). Il contient un état complet de référence, associé à la partie et au tick correspondants. Son payload suit le schéma d'état public habituel.
+Les deux champs sont facultatifs et informatifs. Le serveur ne reconstruit pas l'état à partir d'eux ; il capture l'état courant et répond par un `snapshot` ordinaire avec un nouveau `seq`. Il n'existe pas de message serveur `resync` dédié.
 
-Les deux champs du payload sont facultatifs et purement informatifs. Le client remplace son état local par cet état de référence, puis reprend la réception normale (`development/decisions.md` §8).
-
-### 8.4. Détection des trous de séquence
-
-Le client conserve le dernier `seq` reçu sur la connexion courante.
-
-- Si le nouveau `seq` vaut le précédent + 1, le flux est continu.
-- Si le nouveau `seq` est supérieur de plus de 1, le client détecte un trou potentiel.
-- Si le `seq` est inférieur ou égal au dernier reçu, le message peut être ancien ou dupliqué et doit être traité selon les règles définies.
-
-Un trou ne signifie pas nécessairement que WebSocket a perdu un message. Il peut révéler un redémarrage, une reconnexion ou une erreur de traitement applicatif. La stratégie de récupération de référence est de demander un état complet.
-
-À chaque nouvelle connexion, le client initialise son suivi de `seq` pour le nouveau flux. Le `tick` de la partie, lui, conserve sa continuité.
-
----
+Le client remplace intégralement son état local par le snapshot reçu, puis reprend la réception normale.
 
 ## 9. Événements et fin de partie
 
 ### 9.1. `game_event`
 
-`game_event` est un message serveur destiné à signaler un événement ponctuel de jeu qui ne nécessite pas, à lui seul, de transmettre un état complet.
+`game_event` est un message serveur associé à `partie_id` et `tick`. Son payload contient :
+- `event_type` ;
+- `data`, objet contenant les données de l'événement.
 
-Il est associé à `partie_id` et, lorsqu'il concerne un tick précis, à `tick`. Son payload doit comporter un identifiant d'événement ou un type d'événement et les données associées, selon un schéma à définir.
-
-Les snapshots restent la référence pour l'état complet. Un événement ne doit pas obliger le client à reconstruire seul un état officiel qui ne lui aurait pas été transmis.
+Les événements signalent des changements ponctuels destinés à la présentation. Ils sont traités dans l'ordre des séquences. Ils ne remplacent pas un snapshot et ne servent pas à rejouer les événements manquants après une rupture. En l'état VP1.0, `data` est un dictionnaire générique ; le typage par événement est un travail d'implémentation à compléter.
 
 ### 9.2. `partie_finished`
 
-`partie_finished` signale la fin de la partie.
+`partie_finished` signale la fin de la partie. L'enveloppe porte `partie_id` et le tick final. Le payload contient :
+- `vainqueur` (`A`, `B` ou absent) ;
+- `egalite` ;
+- `statistiques` ;
+- `raison`.
 
-Le payload pourra notamment contenir :
+Les structures détaillées de statistiques et le catalogue des raisons doivent être stabilisés. Le résultat officiel est décidé par le serveur qui a exécuté la simulation, jamais par le client.
 
-- le vainqueur, si applicable ;
-- l'indication d'une égalité ;
-- la raison de fin ;
-- les statistiques finales destinées au client.
+## 10. Erreurs, refus et conséquences
 
-Le schéma exact de ces données et les valeurs autorisées restent à spécifier.
+Trois catégories doivent être distinguées :
 
----
+| Catégorie | Définition | Conséquence |
+|---|---|---|
+| Erreur de protocole | Message impossible à interpréter ou violation du contrat | Peut entraîner la fermeture si la violation est grave |
+| Refus métier | Message valide, mais demande non autorisée ou impossible | Ne ferme pas automatiquement la connexion |
+| Erreur serveur | Incident interne pendant le traitement | Traitement contrôlé et journalisation côté serveur |
 
-## 10. Erreurs et refus
+`error` et `refus` sont des réponses génériques serveur. `action_result` avec `status: "rejected"` est la réponse associée à une action de jeu.
 
-La V1.0 distingue :
+Le payload de `error` contient `code`, `message`, et éventuellement `champ` et `type_demande`. Celui de `refus` contient `code`, `message` et éventuellement `type_demande`. Les messages destinés au client ne doivent jamais contenir de trace Python, de secret ou de détail interne sensible.
 
-- une erreur de protocole ou de format ;
-- un refus métier d'une demande ;
-- un résultat négatif d'une action.
+Les codes de validation du désérialiseur comprennent notamment : `message_invalide`, `message_trop_gros`, `json_invalide`, `type_inconnu`, `champ_manquant`, `champ_inconnu`, `champ_invalide`, `version_incompatible` et `action_non_supportee`. Le catalogue métier comprend notamment `action_id_reutilise`, `partie_suspendue`, `salon_complet`, `capacite_non_supportee` et `triche_interdite`. La liste exhaustive et les conséquences de chaque code sont suivies dans les décisions et l'implémentation.
 
-Les messages `error` et `refus` sont des réponses serveur génériques. Un `action_result` avec `status: "rejected"` reste la réponse associée à une action de jeu.
+## 11. Sécurité et validation
 
-Exemple :
+La validation est effectuée à plusieurs niveaux :
 
-```json
-{
-  "version_protocole": "1.0",
-  "type": "error",
-  "seq": 20,
-  "payload": {
-    "code": "unknown_message_type",
-    "message": "Type de message inconnu"
-  }
-}
-```
+1. **Transport et décodage** : taille maximale, UTF-8 et syntaxe JSON.
+2. **Structure du message** : type autorisé dans le sens de communication, enveloppe et payload conformes au modèle.
+3. **Contexte** : état du handshake, identité, appartenance au salon ou à la partie et autorisations.
+4. **Métier** : règles du jeu, ressources, coordonnées, état de la simulation et existence des entités.
 
-Ne jamais transmettre de trace d'exception Python ni d'informations internes sensibles au client. Les détails techniques restent dans les journaux du serveur.
+Règles minimales :
+- JSON UTF-8, racine objet ;
+- enveloppe `version_protocole` / `type` / `payload` obligatoire ;
+- champs inconnus refusés ;
+- valeurs numériques strictes et finies ;
+- `NaN`, `Infinity` et `-Infinity` refusés ;
+- taille maximale d'un message : 4 096 octets ;
+- aucune désérialisation d'objets Python ni usage de `pickle` ;
+- aucun jeton dans les snapshots ou journaux ;
+- limites de débit et de connexions appliquées côté serveur ;
+- les actions sont toujours validées par le serveur.
 
-Le catalogue des codes d'erreur, les conditions de fermeture de connexion et la distinction exhaustive entre `error` et `refus` restent à figer.
+Les contraintes de validation concrètes et les fonctions de codec sont décrites dans [implementation.md](implementation.md).
 
----
+## 12. Catalogue des messages VP1.0
 
-## 11. Déroulement général des échanges
+| Sens | Types |
+|---|---|
+| Client → serveur | `hello`, `connexion`, `lister_salons`, `creer_salon`, `rejoindre_salon`, `quitter_salon`, `pret`, `action`, `resync_request`, `ping`, `abandonner` |
+| Serveur → client | `welcome`, `refus`, `error`, `connecte`, `salons`, `salon`, `debut_partie`, `action_result`, `snapshot`, `game_event`, `partie_finished`, `pong` |
 
-### 11.1. Connexion et identification
+Ce catalogue est celui des registres de modèles VP1.0. La présence d'un type dans le registre ne signifie pas que tous les parcours produit qui pourraient l'utiliser sont ouverts : les règles d'accès, notamment la découverte des salons, restent limitées par les décisions V2.
 
-```text
-Client                                      Serveur
-  |                                            |
-  | --------------- hello -------------------> |
-  |                                            |
-  | <-------------- welcome ------------------ |
-  |                                            |
-  | ------------- connexion ----------------> |
-  |                                            |
-  | <------------- connecte ----------------- |
-  |                                            |
-```
+## 13. Décisions et sujets à suivre
 
-La négociation du protocole précède l'identification du joueur.
+Les décisions de cycle de vie, de reprise, de déduplication, de salons, de résultats et de mode triche sont consignées dans `docs/development/decisions.md`. Leur réalisation et leur couverture de tests sont suivies dans `docs/development/status.md`.
 
-### 11.2. Découverte et entrée dans un salon
+Les points de typage à compléter comprennent :
+- valeurs fermées de `mode` et `difficulte` ;
+- modèles spécifiques pour `game_event.data` ;
+- structure de `partie_finished.statistiques` ;
+- catalogue stable de `reason` ;
+- éventuel champ de demande du mode triche dans `creer_salon`, aligné avec la décision d'autorisation serveur.
 
-```text
-Client                                      Serveur
-  |                                            |
-  | ----------- lister_salons --------------> |
-  |                                            |
-  | <-------------- salons ------------------ |
-  |                                            |
-  | ----------- rejoindre_salon ------------> |
-  |                                            |
-  | <---------------- salon ----------------- |
-  |                                            |
-  | ---------------- pret -------------------> |
-  |                                            |
-```
-
-La création d'un salon suit le même principe au moyen de `creer_salon`, suivi d'une réponse décrivant le salon.
-
-### 11.3. Démarrage et synchronisation initiale
-
-```text
-Client                                      Serveur
-  |                                            |
-  | <------------- debut_partie ------------- |
-  |                                            |
-  | <--------------- snapshot -------------- |
-  |                                            |
-```
-
-Le client reçoit les informations initiales de la partie puis un état complet. Il ne considère la partie comme synchronisée qu'après réception et prise en compte de l'état de référence.
-
-### 11.4. Boucle de jeu
-
-```text
-Client                                      Serveur
-  |                                            |
-  | ---------------- action ----------------> |
-  |                                            | validation
-  |                                            | mise en file / application
-  | <------------ action_result ------------ |
-  | <--------------- snapshot -------------- |
-  |                                            |
-  | <--------------- snapshot -------------- |
-  |                                            |
-```
-
-Le serveur fait avancer la simulation à son rythme fixe. Il transmet les états aux clients selon une fréquence réseau définie. Cette fréquence peut être égale à la fréquence des ticks au début, sans que cela soit une obligation structurelle.
-
-### 11.5. Reconnexion et reprise
-
-Une reconnexion établit une nouvelle connexion et donc un nouveau flux `seq`. Le joueur peut ensuite demander la reprise de son identité au moyen du mécanisme prévu par `connexion` et `jeton_reprise`.
-
-Si le joueur reprend une partie existante, le serveur doit fournir un état complet de référence avant que le client reprenne une synchronisation normale. Les règles détaillées sont dans `development/decisions.md` §5.
-
----
-
-## 12. Séparation simulation et réseau
-
-Il faut distinguer trois fréquences :
-
-- **Rendu client** : par exemple 60 images par seconde.
-- **Simulation serveur** : par exemple 20 ticks par seconde.
-- **Envoi réseau** : fréquence à laquelle le serveur transmet snapshots et événements.
-
-Le réseau ne doit pas bloquer la simulation.
-
-Dans une architecture où la simulation s'exécute dans un thread et le serveur WebSocket dans une boucle `asyncio`, le thread de simulation ne doit pas envoyer directement sur les WebSockets. Il transmet des snapshots indépendants à la boucle réseau au moyen d'un mécanisme sûr de passage entre threads. L'envoi WebSocket est ensuite effectué par la boucle `asyncio`.
-
-Il est préférable de transmettre une copie/snapshot sérialisable des données plutôt que de donner à la couche réseau un accès direct aux objets mutables du gestionnaire de parties.
-
----
-
-## 13. Règles de validation et contraintes de transport
-
-Le détail des contraintes (types, limites, codec, taille maximale de 4 096 octets, constantes JSON interdites, `extra="forbid"`) est dans `protocol/implementation.md` §4 et §5. Règles de principe :
-
-- JSON UTF-8, racine objet, `version_protocole`, `type` et `payload` obligatoires ;
-- champs non déclarés refusés ; `null` accepté seulement si le schéma le prévoit ;
-- les limites sont centralisées dans les modèles communs, jamais dupliquées dans une autre convention.
-
-### 13.1. Validation en plusieurs niveaux
-
-1. **Décodage** : taille, syntaxe JSON, racine objet.
-2. **Validation du message** : `type` autorisé dans le sens de communication, payload validé par un modèle dédié.
-3. **Validation de contexte** : connexion, joueur, droits, appartenance au salon ou à la partie.
-4. **Validation métier** : règles du jeu, avant toute modification de l'état.
-
-Une validation structurelle réussie ne signifie pas qu'une action est autorisée par les règles du jeu.
-
-### 13.2. Codes d'erreur
-
-Les codes produits par le désérialiseur sont listés dans `protocol/implementation.md` §6.3. Codes applicatifs complémentaires prévus : `non_autorise`, `salon_introuvable`, `partie_introuvable`, `action_id_reutilise`. Ce catalogue n'est pas encore exhaustif.
-
----
-
-## 14. Principes de mise en œuvre
-
-Pour la V1.0 :
-
-1. Utiliser exclusivement l'enveloppe JSON commune `version_protocole` / `type` / `payload`, avec les champs contextuels prévus.
-2. Ne pas dupliquer `type` à l'intérieur de `payload`.
-3. Utiliser `seq` comme compteur serveur par connexion, dans le sens serveur vers client.
-4. Ne pas introduire `client_seq` dans la première version.
-5. Utiliser `tick` pour la position de simulation d'une partie.
-6. Utiliser `action_id` dans le payload des actions et de leurs réponses.
-7. Distinguer connexion, joueur, salon et partie.
-8. Créer une partie à partir d'un salon ; ne pas confondre l'objet salon et l'objet partie.
-9. Utiliser `action` avec `payload.action_type` pour les actions de jeu.
-10. Utiliser `snapshot` comme format officiel d'état complet.
-11. Ne pas maintenir `etat_partie` comme message réseau concurrent dans la convention cible.
-12. Faire valider toutes les actions par le serveur.
-13. Garder le moteur de simulation indépendant du transport réseau.
-14. Écrire des tests de contrat couvrant les messages et les transitions de cycle de vie.
-
----
-
-## 15. Points restant à spécifier
-
-Les règles de cycle de vie (connexion, jetons, reconnexion, séquences, déduplication, resynchronisation) sont tranchées dans `development/decisions.md`. Restent à préciser :
-
-1. Valeurs autorisées de `mode` et de `difficulte`.
-2. Règles de création, de lancement, de fermeture et d'abandon d'un salon ; attribution des camps ; comportement exact de `abandonner`.
-3. Structure de `game_event.data` et de `partie_finished.statistiques`, catalogue des événements.
-4. Motifs (`reason`) de `action_result` ; schéma des futurs `action_type`.
-5. Ordre stable entre `action_result`, `game_event` et `snapshot` pour un même tick.
-6. Fréquence des snapshots (un par tick au départ).
-7. Catalogue exhaustif des erreurs ; distinction entre `error` et `refus` ; conditions de fermeture de connexion.
-8. Intervalle du heartbeat et délais d'attente.
-9. Compatibilité entre versions du protocole.
-10. Tests de contrat pour les messages valides et invalides.
-
-Suivi : `development/status.md`.
-
----
-
-## 16. Références
-
-- `development/decisions.md` : règles de cycle de vie.
-- `protocol/implementation.md` : modèles, codec, état du code. Il ne doit pas définir d'enveloppe ni de noms de messages concurrents.
-- `protocol/websocket_asyncio.md` : passage entre le thread de simulation et la boucle `asyncio`.
-
----
-
-## 17. Synthèse des décisions V1.0
-
-- **Enveloppe :** un objet JSON commun avec `version_protocole`, `type`, `payload` et les champs contextuels nécessaires.
-- **Structure métier :** `type` dans l'enveloppe ; données spécifiques dans `payload` ; aucun `type` dupliqué dans le payload.
-- **Séquence :** `seq` est attribué par le serveur, par connexion, pour les messages serveur vers client ; il repart à 1 sur une nouvelle connexion.
-- **Simulation :** `tick` est propre à une partie ; un snapshot au tick N représente l'état après le tick N.
-- **Action :** `action_id` est placé dans le payload de `action` et de `action_result`.
-- **Architecture :** séparation entre connexion, joueur, salon et partie.
-- **Salon :** les joueurs se retrouvent dans un salon ; une partie est créée à partir de ce salon.
-- **Jeu :** les actions utilisent le message générique `action` et un `action_type`.
-- **État :** `snapshot` est le format officiel d'état complet.
-- **Simulation et transport :** le moteur reste indépendant de WebSocket et de la boucle réseau asynchrone.
+Les détails de synchronisation entre le thread de simulation et la boucle `asyncio` relèvent d'une exploration technologique séparée et ne font pas partie du contrat des messages.

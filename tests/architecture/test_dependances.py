@@ -69,7 +69,9 @@ def _modules_importes(fichier: Path) -> set[tuple[int, str]]:
 
 def _imports_par_fichier(paquet: str) -> dict[str, set[tuple[int, str]]]:
     return {
-        str(f.relative_to(RACINE)): _modules_importes(f)
+        # as_posix : les exceptions s'écrivent avec « / », aussi sous Windows.
+        # str(f.relative_to(RACINE)): _modules_importes(f)
+        f.relative_to(RACINE).as_posix(): _modules_importes(f)
         for f in sorted((RACINE / paquet).rglob("*.py"))
     }
 

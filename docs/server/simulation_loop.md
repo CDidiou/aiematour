@@ -107,7 +107,6 @@ Le compteur `tick` est propre à chaque session. Il ne faut pas le confondre ave
 
 `GestionnaireParties.doit_avancer()` vérifie les conditions suivantes :
 
-- une session en pause n'avance pas ;
 - une partie dont l'état n'est plus `en_cours` n'avance pas ;
 - une session connectée peut avancer ;
 - après une déconnexion, la session peut continuer pendant la durée configurée par `pause_sans_connexion_secondes` ;
@@ -216,7 +215,7 @@ GestionnaireParties.avancer_toutes()
       |
       v
 Pour chaque session :
-  - vérifier pause / état / connexion
+  - vérifier état / connexion
   - appliquer les actions en attente
   - appeler Partie.avancer()
   - incrémenter session.tick
@@ -325,7 +324,7 @@ Ce document identifie les tests de la suite ; l'état d'exécution est consigné
 |---|---|
 | `src/aiematour/commun/timing.py` | Constantes de fréquence, durée de pas, plafond de rattrapage et accumulateur |
 | `src/aiematour/server/game_loop.py` | Boucle périodique serveur, thread, ticks globaux et callback |
-| `src/aiematour/server/game_manager.py` | Avancement des sessions, actions en attente, compteurs de tick, pause et purge |
+| `src/aiematour/server/game_manager.py` | Avancement des sessions, actions en attente, compteurs de tick et purge |
 | `src/aiematour/server/moteur/rules.py` | Simulation métier d'un pas de partie |
 | `src/aiematour/server/cli.py` | Point d'entrée prévu pour démarrer le serveur et sa boucle |
 

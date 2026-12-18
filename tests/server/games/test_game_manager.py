@@ -125,20 +125,6 @@ def test_purger_abandonnees():
         gm.obtenir(session.partie_id)
 
 
-def test_recommencer_conserve_id_et_token(poser_et_appliquer):
-    gm = GestionnaireParties()
-    session = gm.creer("facile")
-    poser_et_appliquer(gm, session, "Archer", 100, 450)
-    assert session.partie.soldats
-
-    nouvelle = gm.recommencer(session.partie_id, session.owner_token)
-
-    assert nouvelle.partie_id == session.partie_id
-    assert nouvelle.owner_token == session.owner_token
-    assert nouvelle.partie.soldats == []
-    assert nouvelle.difficulte == "facile"
-
-
 def test_serialiser_partie_structure_minimale():
     gm = GestionnaireParties()
     session = gm.creer("normal")
@@ -296,29 +282,6 @@ def test_simulation_et_poses_concurrentes_gardent_une_energie_coherente(
     assert anomalies == []
 
 
-def test_recommencer_prend_le_verrou_de_la_session():
-    import threading
-
-    gm = GestionnaireParties()
-    session = gm.creer("normal")
-    ancienne = session.partie
-    fini = threading.Event()
-
-    def recommencer():
-        gm.recommencer(session.partie_id, session.owner_token)
-        fini.set()
-
-    with session.verrou:
-        thread = threading.Thread(target=recommencer)
-        thread.start()
-        assert not fini.wait(timeout=0.2)
-        assert session.partie is ancienne
-
-    assert fini.wait(timeout=2.0)
-    thread.join()
-    assert session.partie is not ancienne
-
-
 def test_programmer_poser_ne_pose_pas_immediatement():
     gm = GestionnaireParties()
     session = gm.creer("cheat")
@@ -398,38 +361,6 @@ def test_compteur_tick_independant_par_partie():
     assert b.tick == 1
 
 
-def test_recommencer_reinitialise_file_et_tick():
-    gm = GestionnaireParties()
-    session = gm.creer("cheat")
-
-    gm.programmer_poser(
-        session.partie_id,
-        session.owner_token,
-        "Golem",
-        100,
-        450,
-    )
-
-    gm.avancer(session.partie_id)
-
-    gm.programmer_poser(
-        session.partie_id,
-        session.owner_token,
-        "Archer",
-        150,
-        450,
-    )
-
-    gm.recommencer(
-        session.partie_id,
-        session.owner_token,
-    )
-
-    assert session.tick == 0
-    assert len(session.file_actions) == 0
-    assert len(session.partie.soldats) == 0
-
-
 def test_action_differee_peut_etre_refusee_a_execution():
     gm = GestionnaireParties()
     session = gm.creer("normal")
@@ -457,26 +388,4 @@ def test_action_differee_peut_etre_refusee_a_execution():
     assert pose.resultat == resultat
     assert pose.applied_tick is None
     assert session.partie.soldats == []
-    assert session.tick == 1
-
-
-def test_commande_pause_refusee_hors_mode_triche():
-    from aiematour.server.game_manager import PrivilegeRefuse
-
-    gm = GestionnaireParties()
-    session = gm.creer("normal")
-    with pytest.raises(PrivilegeRefuse):
-        gm.definir_pause(session.partie_id, session.owner_token, True)
-    assert session.en_pause is False
-
-
-def test_commande_pause_autorisee_en_mode_triche_et_bloque_tick():
-    gm = GestionnaireParties()
-    session = gm.creer("cheat")
-    gm.definir_pause(session.partie_id, session.owner_token, True)
-    gm.avancer(session.partie_id)
-    assert session.en_pause is True
-    assert session.tick == 0
-    gm.definir_pause(session.partie_id, session.owner_token, False)
-    gm.avancer(session.partie_id)
     assert session.tick == 1

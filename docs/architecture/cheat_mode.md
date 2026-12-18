@@ -31,7 +31,7 @@ Tant que le serveur réseau n'existe pas (étape 3 de `development/roadmap.md`),
 - sans `.env` : ajouter `game: {cheat: true}` dans `config/config_user.yaml` ;
 - avec `.env` (facultatif) : `AIEMATOUR_CHEAT=1`. Cette variable d'environnement est prioritaire sur le YAML.
 
-Le client choisit alors le profil de règles `REGLES_CHEAT`, et la session est marquée en mode triche. Le client ne propose plus de pause (retirée du solo V1, qui n'a ni pause ni relance par touche) ; `definir_pause` reste une commande privilégiée du gestionnaire, que plus aucun écran ne déclenche.
+Le client choisit alors le profil de règles `REGLES_CHEAT`, et la session est marquée en mode triche. Il n'y a plus de pause (retirée du solo V1 et du serveur le 2026-12-18, `development/decisions.md` §11.7) : le mode triche ne donne que le profil de règles `REGLES_CHEAT` et le marquage « non classée ».
 
 L'ancienne variable `CHEAT_KEY` (clé comparée côté client) est ignorée et signalée par un avertissement.
 
@@ -43,18 +43,16 @@ La triche n'est ni dans `hello` ni dans `connexion`, qui servent à identifier l
 2. **Demande à la création.** Le créateur demande le mode dans `creer_salon` (`options: {cheat_mode: true}`). Le serveur refuse si ce n'est pas autorisé. Le choix est figé au démarrage : pas d'activation en cours de partie.
 3. **Visibilité.** Le mode est visible de tous : le salon et le snapshot portent `cheat_mode`, pour afficher un bandeau « partie non classée ».
 
-Chaque commande privilégiée est ensuite revérifiée par le serveur. Une action `action_type: "definir_pause"` est refusée dans `action_result` (code `privilege_refuse`) si `session.cheat_mode` est faux. Cela respecte la convention d'un seul message `action`, le type précis étant dans `payload.action_type`.
+Le serveur revérifie l'autorisation à la création du salon ; aucune commande privilégiée ne circule ensuite.
 
 Conséquences :
 
-- la pause est réservée au salon concerné ;
 - le mode est fixé à la création du salon et ne change plus ;
-- le client n'expose pas de pause en V2 : aucune touche ne la déclenche.
+- il n'y a pas de pause en V2 : aucune touche ni aucun message ne la déclenche.
 
-### Deux précisions à trancher
+### Précision
 
-- **Équité.** En duel, une pause « triche » gèle l'adversaire. Option proposée : refuser le mode triche dès qu'un salon compte deux humains.
-- **Deux pauses distinctes.** La pause de triche (`en_pause`, voulue par le joueur) et la suspension automatique sur déconnexion (décidée par le serveur) ne doivent pas être le même état, sinon leurs règles de durée et d'abus se mélangent.
+- **Équité.** Le serveur refuse le mode triche dès qu'un salon compte deux humains (`decisions.md` §11.7). Il n'y a plus de pause de triche : la déconnexion reste la seule cause de suspension.
 
 ## 5. Effet sur les statistiques
 
@@ -68,10 +66,9 @@ Conséquences :
 | Élément | État |
 |---|---|
 | Paramètre `cheat_mode` de `creer()` et champ de `SessionPartie` | Fait (`server/game_manager.py`) |
-| `definir_pause` lève `PrivilegeRefuse` hors mode triche | Fait |
+| `definir_pause`, `PrivilegeRefuse`, `en_pause`, `recommencer` | Supprimés (2026-12-18) |
 | Interrupteur solo `game.cheat` et `AIEMATOUR_CHEAT` | Fait (`config/app_config.py`) |
 | Clé `CHEAT_KEY` retirée du client | Fait (variable ignorée, avertissement) |
-| Tests de `definir_pause` et de `PrivilegeRefuse` | À écrire : `test_game_manager.py` importe `PrivilegeRefuse` sans l'utiliser |
 | Touche `Ctrl+P` du client | Retirée ; `test_ctrl_p_ne_met_pas_la_partie_en_pause` vérifie qu'elle n'a aucun effet |
 | Capacités dans `welcome`, `cheat_mode` dans `creer_salon`, bandeau « non classée » | Réseau, étapes 2 et 3 |
 | Politique d'équité en duel | À trancher |

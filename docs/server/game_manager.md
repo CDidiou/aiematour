@@ -36,7 +36,7 @@ Le gestionnaire regroupe les responsabilités suivantes :
 - créer et enregistrer une nouvelle partie ;
 - attribuer un identifiant de partie et un jeton propriétaire ;
 - retrouver une session et vérifier les droits d'accès ;
-- détruire ou recommencer une partie ;
+- détruire une partie ;
 - suivre la connexion et l'activité du propriétaire ;
 - appliquer immédiatement une action de pose ;
 - programmer une action pour le prochain tick ;
@@ -111,12 +111,11 @@ Le commentaire du code envisage d'autres actions à terme, comme abandonner ou c
 | `difficulte` | Nom du profil associé à la session. |
 | `camp` | Camp associé au propriétaire ; `Camp.A` par défaut. |
 | `connecte` | Indique si le propriétaire est considéré connecté ; vrai par défaut. |
-| `cheat_mode` | Partie « triche » : autorise les commandes privilégiées (pause) et rend la session non classée. Fixé à la création, faux par défaut. |
+| `cheat_mode` | Partie « triche » : rend la session non classée (aucune commande privilégiée n'existe plus depuis le retrait de la pause, 2026-12-18). Fixé à la création, faux par défaut. |
 | `cree_a` | Instant monotone de création. |
 | `derniere_activite` | Instant monotone de la dernière activité. |
 | `_actions_vues` | Résultats des actions identifiées déjà traitées. |
 | `_actions_ordre` | Ordre de mémorisation permettant de borner l'historique. |
-| `en_pause` | Indique une pause explicite de la session. |
 | `verrou` | Verrou réentrant propre à cette session. |
 | `tick` | Compteur de pas de simulation de cette partie. |
 | `file_actions` | File FIFO des actions de pose à appliquer. |
@@ -137,10 +136,9 @@ L'historique d'idempotence est donc borné à 64 actions par défaut. Il ne s'ag
 Trois exceptions spécialisées sont définies :
 
 - `PartieInconnue` : aucun enregistrement ne correspond à l'identifiant demandé ;
-- `AccesRefuse` : le jeton fourni ne correspond pas au jeton propriétaire de la partie ;
-- `PrivilegeRefuse` : la commande est privilégiée et la partie n'est pas en mode triche.
+- `AccesRefuse` : le jeton fourni ne correspond pas au jeton propriétaire de la partie.
 
-Elles permettent à la couche appelante de distinguer une session absente, un refus d'authentification et un refus de privilège.
+Elles permettent à la couche appelante de distinguer une session absente d'un refus d'authentification.
 
 ## 5. Création et identification d'une partie
 
@@ -175,13 +173,13 @@ Le fonctionnement est le suivant :
 2. l'horloge configurée fournit l'instant de création ;
 3. une instance de `Partie` est construite avec les règles et la graine éventuelle ;
 4. un nouvel identifiant et un nouveau jeton sont générés ;
-5. une `SessionPartie` est créée avec le camp propriétaire `Camp.A`, connectée et non en pause ;
+5. une `SessionPartie` est créée avec le camp propriétaire `Camp.A`, connectée ;
 6. la session est ajoutée au registre `_parties` sous le verrou du gestionnaire ;
 7. la session est renvoyée à l'appelant.
 
 Le paramètre `regles` permet notamment au client desktop de fournir un profil particulier, comme le mode triche, sans contourner le gestionnaire.
 
-Le paramètre `cheat_mode` fixe l'autorisation des commandes privilégiées. Sans valeur explicite (`None`), il vaut vrai uniquement si `regles` est `REGLES_CHEAT` : une partie aux règles de triche est toujours une partie de triche. Une valeur explicite l'emporte. Il est décidé par le créateur de la partie (le processus local en solo, le serveur en réseau), jamais par un client distant, et ne change plus ensuite (`recommencer()` le conserve).
+Le paramètre `cheat_mode` marque la partie comme non classée. Sans valeur explicite (`None`), il vaut vrai uniquement si `regles` est `REGLES_CHEAT` : une partie aux règles de triche est toujours une partie de triche. Une valeur explicite l'emporte. Il est décidé par le créateur de la partie (le processus local en solo, le serveur en réseau), jamais par un client distant, et ne change plus ensuite.
 
 Le paramètre `seed` rend les choix aléatoires du moteur et du bot reproductibles. En l'absence de graine fournie, le moteur crée sa propre graine.
 
@@ -220,46 +218,11 @@ Retourne le nombre de sessions enregistrées. La lecture du dictionnaire est pro
 
 ## 7. Cycle de vie d'une session
 
-### 7.1. Recommencer : `recommencer()`
-
-Signature :
-
-```python
-recommencer(
-    partie_id: str,
-    owner_token: str,
-    *,
-    seed: int | None = None,
-) -> SessionPartie
-```
-
-Cette opération remplace l'objet moteur par une nouvelle instance, mais conserve l'identité de la session et son jeton propriétaire.
-
-Sous le verrou de la session, elle :
-
-1. construit un nouveau `Partie` avec les mêmes règles que le moteur précédent ;
-2. remet `tick` à zéro ;
-3. vide `file_actions` ;
-4. vide `_actions_en_attente` ;
-5. efface `_actions_vues` et `_actions_ordre` ;
-6. actualise l'activité ;
-7. marque le propriétaire comme connecté.
-
-Sans graine explicite, une nouvelle graine est utilisée. Le redémarrage ne reproduit donc pas systématiquement la même partie.
-
-La difficulté et les règles de session sont conservées. L'état du moteur, les actions en attente, le compteur de tick et l'historique d'idempotence sont réinitialisés.
-
-### 7.2. Connexion : `marquer_connecte()`
+### 7.1. Connexion : `marquer_connecte()`
 
 `marquer_connecte(partie_id, owner_token, connecte=True)` vérifie le jeton, puis modifie le booléen `session.connecte` sous le verrou de la session et actualise l'activité.
 
 Cette méthode suit l'état de connexion du propriétaire de la session. Elle ne gère pas plusieurs joueurs ou plusieurs connexions attachés à une même partie.
-
-### 7.3. Pause explicite : `definir_pause()`
-
-`definir_pause(partie_id, owner_token, pause_value)` est une commande de triche. Elle vérifie d'abord l'accès (`AccesRefuse`), puis le privilège (`PrivilegeRefuse` si `session.cheat_mode` est faux), affecte `session.en_pause` et actualise l'activité sous le verrou de session. Le privilège est revérifié à chaque appel : le client ne décide jamais seul.
-
-Elle ne renvoie pas de résultat métier. Cette pause volontaire est distincte de la suspension automatique après déconnexion (§9.1 et §11.2).
 
 ## 8. Traitement des actions joueur
 
@@ -351,11 +314,10 @@ La méthode est appelée au début de l'avancement d'une partie éligible.
 
 ### 9.1. `doit_avancer()`
 
-La simulation progresse si les trois conditions suivantes sont satisfaites :
+La simulation progresse si les deux conditions suivantes sont satisfaites :
 
-1. la session n'est pas en pause (`en_pause` est faux) ;
-2. la partie moteur est toujours dans l'état `"en_cours"` ;
-3. le propriétaire est connecté, ou le délai de tolérance après déconnexion n'est pas écoulé.
+1. la partie moteur est toujours dans l'état `"en_cours"` ;
+2. le propriétaire est connecté, ou le délai de tolérance après déconnexion n'est pas écoulé.
 
 Si le propriétaire est connecté, la méthode renvoie vrai.
 
@@ -375,7 +337,7 @@ La valeur par défaut du délai est de **10 secondes**.
 6. incrémente le compteur `session.tick` de 1 ;
 7. renvoie la session.
 
-Si la partie est en pause, terminée ou au-delà du délai de tolérance de déconnexion, le moteur n'avance pas et le compteur de tick ne progresse pas.
+Si la partie est terminée ou au-delà du délai de tolérance de déconnexion, le moteur n'avance pas et le compteur de tick ne progresse pas.
 
 Le compteur `tick` est donc propre à la session et représente les pas effectivement exécutés par le gestionnaire.
 
@@ -438,7 +400,7 @@ Les sessions sélectionnées sont retirées du dictionnaire. La méthode renvoie
 
 La valeur par défaut du TTL est de **300 secondes**.
 
-La purge se base sur `derniere_activite`, qui est actualisée par les opérations du gestionnaire telles que pose, snapshot, connexion/déconnexion, pause, redémarrage et programmation d'action.
+La purge se base sur `derniere_activite`, qui est actualisée par les opérations du gestionnaire telles que pose, snapshot, connexion/déconnexion et programmation d'action.
 
 ### 11.2. Pause et purge : deux mécanismes distincts
 
@@ -473,8 +435,7 @@ Il protège les accès concurrents aux données de la session et au moteur :
 - pose immédiate ;
 - programmation et application des actions ;
 - avancement du moteur ;
-- redémarrage ;
-- modification de l'état de connexion ou de pause ;
+- modification de l'état de connexion ;
 - construction du snapshot.
 
 Le verrou est réentrant pour permettre les appels imbriqués dans une même section protégée.
@@ -550,7 +511,7 @@ Les points suivants découlent du code fourni :
 - **Idempotence bornée** : seuls les 64 derniers résultats sont conservés par défaut.
 - **Pas de salon** : l'attente, le statut prêt et le choix des camps relèvent de `GestionnaireSalons`.
 - **Pas de transport réseau** : aucune connexion WebSocket n'est créée ou envoyée par ce module.
-- **Pause administrative simple** : `definir_pause()` modifie un booléen et ne renvoie pas de résultat métier.
+- **Ni pause volontaire ni redémarrage** : retirés le 2026-12-18 ; la seule suspension est celle de la déconnexion. Pour rejouer, on crée une nouvelle partie.
 - **Purge fondée sur l'activité** : le TTL ne constitue pas une persistance ou une stratégie de récupération après crash.
 
 Ces limites ne remettent pas en cause le rôle du gestionnaire comme couche d'hébergement du moteur ; elles délimitent le périmètre de la version actuelle.

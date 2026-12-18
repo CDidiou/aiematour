@@ -1,94 +1,44 @@
-# Rôle de `ai.py` — Intelligence artificielle de La Bataille des Tours
+# Intelligence artificielle
 
 - **Statut :** Référence
 - **Domaine :** Moteur
-- **Dernière vérification :** À vérifier (non relue depuis la migration)
-- **Documents associés :** `engine/levels.md`, `tests/engine_tests.md`
+- **Dernière vérification :** 2026-12-17 (lecture du code ; tests non exécutés)
+- **Documents associés :** [`rules.md`](rules.md), [`levels.md`](levels.md)
 
-## 1. Objectif
+## 1. Responsabilité
 
-Le module `ai.py` regroupe les décisions prises automatiquement par un camp contrôlé par l'ordinateur.
+`ai.py` implémente le contrôleur qui propose les renforts d'un camp piloté par l'ordinateur. Il décide **quand**, **quoi** et **où** poser ; il ne simule pas les unités et ne modifie pas directement la partie.
 
-Il représente le **cerveau d'un camp** : il décide quand envoyer des renforts, quels personnages choisir et où les poser.
+L'IA n'a aucun privilège : chaque proposition est soumise par `Partie` à la même validation métier que le placement d'un joueur humain. Elle ne peut donc ni créer directement un soldat, ni contourner la zone de pose ou le coût en énergie.
 
-`ai.py` ne doit pas devenir un second moteur de jeu. Il **propose** des actions ; le moteur les **valide et les applique**, exactement comme pour un joueur humain.
+Cette séparation permet d'utiliser le même moteur avec un humain, une IA ou deux IA, sans changer les règles de simulation.
 
-## 2. Principe : l'IA est un contrôleur sans privilège
+## 2. Déroulement d'une décision
 
-Un camp est piloté par un *contrôleur* : un humain (via le client) ou une IA. Le moteur ne fait pas la différence : quel que soit le contrôleur, une pose passe par la même méthode, `Partie.poser_avec_resultat(camp, nom, x, y)`, qui applique les mêmes règles :
+Le moteur appelle `decider()` à chaque pas fixe de simulation (20 Hz), avec :
 
-- la partie doit être en cours ;
-- le personnage doit exister ;
-- la position doit être dans la zone du camp ;
-- le camp doit avoir assez d'énergie, et la dépense est prélevée sur **sa** réserve.
+- `dt` : durée du pas (`DT = 0,05 s`) ;
+- `energie` : énergie courante du camp piloté ;
+- `cout_de(personnage)` : fonction donnant le coût de ce personnage pour ce camp.
 
-L'IA n'a donc ni énergie gratuite, ni accès à une zone interdite, ni création directe de soldats. Les poses qu'elle propose peuvent être refusées par le moteur (un refus est écrit dans le journal en avertissement) ; dans l'implémentation actuelle l'IA ne propose que des poses qu'elle sait pouvoir payer et situées dans sa zone, si bien qu'un refus signalerait un défaut de cohérence.
+À chaque appel :
 
-Cette symétrie permet :
+1. L'IA décrémente son délai `attente` de `dt`. Un reste inférieur ou égal à la tolérance `1e-9` est considéré comme nul afin d'éviter un retard d'un pas dû aux arrondis flottants.
+2. Si le délai reste positif, elle ne propose aucune action.
+3. À échéance, elle prépare au plus une vague, contenant jusqu'à `nombre_par_vague` poses.
+4. Pour chaque pose, elle choisit au hasard parmi les personnages dont le coût tient dans le budget restant, puis déduit ce coût de son budget local.
+5. Elle tire une abscisse entre `x_min` et `x_max`. L'ordonnée est calculée à partir de `distance_fond` et du bord arrière du camp.
+6. Si au moins une pose est proposée, elle ajoute `pause` à `attente` : le retard éventuel est conservé.
+7. Si aucun personnage n'est payable, elle remet `attente` à zéro. Elle reste ainsi prête à réessayer à chaque pas, sans accumuler de retard susceptible de provoquer des vagues en rafale.
 
-- de jouer humain contre IA, IA contre IA (`camps_ia=(Camp.A, Camp.B)`) ou humain contre humain, sans modifier les règles ;
-- de tester l'équilibrage en faisant jouer l'IA des deux côtés.
+Une vague est donc une tentative, pas une garantie de déploiement. L'énergie disponible peut limiter son nombre de poses.
 
-## 3. Responsabilités de `ai.py`
-
-Le module décide des actions propres à un camp :
-
-- gérer le délai entre deux vagues ;
-- déterminer le moment où le camp envoie des renforts ;
-- choisir le ou les personnages à envoyer, parmi ceux que le camp peut payer ;
-- choisir leurs positions d'apparition dans les limites prévues par `ParametresIA` ;
-- à terme, accueillir des stratégies plus élaborées sans déplacer les règles générales du jeu.
-
-### Comportement actuel
-
-Chaque IA est associée à un camp et à une partie. À chaque pas de simulation (20 Hz), elle reçoit la durée du pas `dt` (toujours `DT = 0,05 s`), l'énergie courante de son camp et une fonction donnant le coût d'un personnage pour ce camp :
-
-1. `attente` est décrémenté de `dt` ; tant qu'il reste strictement positif, l'IA ne fait rien (un reste inférieur à 1e-9 compte pour zéro : sinon l'arrondi des flottants retarderait chaque vague d'un pas entier, 7 s deviendrait 7,05 s) ;
-2. quand il atteint zéro ou moins, l'IA prépare **une seule vague** par appel, de `nombre_par_vague` poses au plus ;
-3. pour chaque pose, elle tire un personnage au hasard parmi ceux dont le coût est inférieur ou égal à son budget restant, puis retire ce coût du budget ;
-4. elle tire une abscisse au hasard entre `x_min` et `x_max` ; l'ordonnée est à `distance_fond` du bord arrière de son camp (y = 180 pour le camp B, y = 420 pour le camp A) ;
-5. si elle a proposé au moins une pose, `attente` augmente de `pause` (le retard éventuel est conservé) ;
-6. si elle n'a pas pu payer **un seul** personnage, elle ne propose rien et `attente` est ramenée à 0 : elle reste prête et réessaie à chaque pas dès que son énergie le permet, sans accumuler de retard qui déclencherait ensuite des vagues en rafale.
-
-Lorsque l'énergie suffit toujours (cas des profils actuels), le comportement est identique à celui de l'ancienne IA gratuite, tirage aléatoire compris : le test `tests/server/engine/test_ai_reference.py` le garantit sur tous les profils : personnages et abscisses de la trace sont ceux de l'ancienne IA.
-
-## 4. Ce qui ne relève pas de `ai.py`
-
-Les règles communes aux unités et au monde restent dans le moteur (`rules.py`) :
-
-- valider et appliquer les placements (zone, énergie) ;
-- créer les soldats et leur attribuer un identifiant ;
-- déplacer les soldats et rechercher les cibles ;
-- gérer les attaques, les dégâts et les avantages/faiblesses ;
-- gérer les tirs des tours ;
-- régénérer et dépenser l'énergie ;
-- supprimer les unités détruites ;
-- déterminer la fin de la partie (victoire, défaite ou égalité).
-
-`Partie._agir()` applique le même comportement de déplacement et d'attaque aux soldats des deux camps : c'est une règle de simulation commune, pas une décision d'IA. De même, `Partie._tirer()` décrit le fonctionnement des tours.
-
-## 5. Répartition des rôles entre les modules
-
-| Module / classe | Rôle |
-|---|---|
-| `moteur/parameters.py` — `ParametresCamp`, `ParametresIA` | Valeurs de réglage par camp et pour l'IA |
-| `moteur/rules.py` — `Regles` | Paramètres d'une partie et profils de difficulté |
-| `moteur/rules.py` — `Partie` | État de la partie, validation des poses, orchestration |
-| `moteur/rules.py` — `Soldat` et `Tour` | État et comportements élémentaires des unités et des tours |
-| `ai.py` — `IntelligenceArtificielle`, `ActionPose` | Décisions d'un camp |
-| `commun/camp.py`, `commun/terrain.py` | Les camps et la géométrie du terrain (zones de pose, `y_depuis_le_fond`) |
-| `commun/characters.py` | Caractéristiques de base des six personnages |
-
-Les paramètres de difficulté restent définis dans `Regles` et dans `NIVEAUX`. `ai.py` consulte `ParametresIA` ; il ne redéfinit aucun profil.
-
-Dépendances : `rules.py` importe `ai.py`, et `ai.py` importe `moteur/parameters.py` (et non `rules.py`) pour éviter tout import circulaire.
-
-## 6. Interface
+## 3. Contrat Python
 
 ```python
 @dataclass(frozen=True)
 class ActionPose:
-    personnage: str  # nom du personnage
+    personnage: str
     x: float
     y: float
 
@@ -96,57 +46,69 @@ class ActionPose:
 class IntelligenceArtificielle:
     def __init__(self, params: ParametresIA, camp: Camp, rng=None): ...
 
-    attente: float  # temps restant avant la prochaine vague
+    attente: float
 
-    def decider(self, dt, energie, cout_de) -> list[ActionPose]:
-        """Poses à tenter pendant ce pas de simulation."""
+    def decider(
+        self, dt: float, energie: float, cout_de: Callable
+    ) -> list[ActionPose]: ...
 ```
 
-- `params` : le `ParametresIA` de la partie (`regles.ia`).
-- `camp` : le camp piloté ; il détermine l'ordonnée de pose.
-- `rng` : le générateur aléatoire de la partie (`Partie._rng`, initialisé par `seed`). L'IA n'utilise jamais le module `random` global, ce qui rend une partie rejouable à graine fixe.
-- `energie` : énergie courante du camp ; `cout_de(personnage)` : coût d'un personnage pour ce camp. L'IA s'en sert pour ne choisir que des poses payables ; elle ne lit ni ne modifie jamais l'état de la partie.
-- `ActionPose` ne contient pas de camp : c'est le moteur qui applique l'action au camp que contrôle cette IA, de sorte qu'une IA ne peut pas agir pour l'autre camp.
+`ActionPose` décrit une intention et ne contient pas le camp : `Partie` connaît le camp associé à cette instance d'IA et applique les actions pour celui-ci.
 
-Côté moteur, `Partie.avancer()` (un pas, sans argument) fait pour chaque camp piloté par une IA :
+Le générateur `rng` est injectable. Dans une partie, `Partie` transmet le générateur propre à cette partie, initialisé avec sa graine. Les décisions de l'IA sont alors reproductibles à graine et déroulement identiques. Hors de ce contexte, le constructeur peut utiliser le générateur standard par défaut.
 
-```python
-actions = ia.decider(DT, self.energie[camp], lambda p: self.cout_personnage(camp, p))
-for action in actions:
-    self.poser_avec_resultat(camp, action.personnage, action.x, action.y)
-```
+L'IA ne lit ni ne modifie l'état de la partie. Elle reçoit uniquement l'énergie et la fonction de coût nécessaires à ses choix.
 
-La partie crée une IA par camp demandé dans `camps_ia` (par défaut `(Camp.B,)`), toutes avec le même `ParametresIA` et le même générateur aléatoire. Elles sont stockées dans `partie.ia`, un dictionnaire `{camp: IntelligenceArtificielle}`.
+## 4. Intégration dans le moteur
 
-Lorsque la partie n'est plus `en_cours`, `Partie.avancer()` s'arrête immédiatement et n'appelle plus l'IA. C'est le moteur qui gère cet état terminal, pas l'IA.
+`Partie` crée une instance d'IA pour chaque camp présent dans `camps_ia` (par défaut, le camp B). Toutes utilisent les paramètres `regles.ia` et le générateur aléatoire de la partie.
 
-## 7. Principes de conception
+À chaque pas, le moteur :
 
-`ai.py` doit respecter les principes suivants :
+1. appelle `decider()` ;
+2. transmet chaque `ActionPose` à `poser_avec_resultat()` pour le camp concerné ;
+3. journalise un éventuel refus.
 
-1. **Indépendance graphique** : aucune dépendance à Pygame, Tkinter ou au réseau.
-2. **Séparation décision/exécution** : l'IA propose des actions ; le moteur les valide et les applique.
-3. **Aucun privilège** : mêmes règles que le joueur humain (énergie, zone). L'IA ne contourne jamais `poser_avec_resultat`.
-4. **Dépendance aux règles configurées** : les décisions utilisent `ParametresIA` et les coûts fournis par le moteur.
-5. **État propre à chaque partie** : la temporisation appartient à l'instance d'IA de cette partie, pas à des variables globales.
-6. **Reproductibilité** : le hasard vient uniquement du générateur de la partie.
-7. **Comportement testable** : les décisions se testent sans interface graphique, avec un générateur aléatoire déterministe.
-8. **Évolution progressive** : toute amélioration stratégique s'ajoute après avoir figé le comportement actuel par un test de référence.
+La validation commune reste l'autorité : elle vérifie l'état de la partie, le personnage, la zone et l'énergie. Lorsque la partie est terminée, `Partie.avancer()` s'arrête et ne sollicite plus l'IA.
 
-## 8. Tests
+## 5. Répartition des responsabilités
 
-| Fichier | Ce qui est vérifié |
+| Élément | Responsabilité |
 |---|---|
-| `tests/server/engine/test_ai.py` | Délais, nombre de poses par vague, bornes de position, tirage reproductible, indépendance entre IA ; économie : ne propose que des personnages payables, budget décroissant, reste prête sans énergie, pas de rafale après une longue pénurie |
-| `tests/server/engine/test_ai_rules.py` | Intégration avec le moteur : les poses de l'IA créent des soldats dans le bon camp, consomment l'énergie, sont refusées sans énergie, restent dans la zone du camp ; une IA par camp demandé ; l'IA n'est plus sollicitée une fois la partie terminée |
-| `tests/server/engine/test_ai_reference.py` | Non-régression : décisions de l'IA à graine fixe (graine 42, 1 200 pas de 20 Hz, sans déplacement ni combat) pour chaque profil de `NIVEAUX`, et régularité exacte des vagues |
-| `tests/server/engine/test_fixed_step.py`, `tests/commun/test_timing.py` | Pas fixe : `avancer()` sans durée, 20 pas = 1 s, première vague après `pause` secondes, recharges tenues au pas près ; accumulateur de temps réel |
-| `tests/server/engine/test_game_states.py`, `test_entity_ids.py` | Une IA factice vérifie que le moteur gère correctement la fin de partie et les identifiants de soldats |
+| `server/ai.py` | Décisions et temporisation des vagues |
+| `server/moteur/rules.py` — `Partie` | État, validation, création des unités et simulation |
+| `server/moteur/rules.py` — `Soldat`, `Tour` | État et comportements des entités |
+| `server/moteur/parameters.py` | `ParametresCamp` et `ParametresIA` |
+| `commun/characters.py` | Caractéristiques et relations entre personnages |
+| `commun/terrain.py` | Géométrie, zones de pose et calcul de position depuis le fond |
 
-Une IA de remplacement doit seulement exposer `decider(dt, energie, cout_de)` : les tests de `Partie` s'appuient sur ce contrat.
+`ai.py` dépend de `ParametresIA`, mais pas de `Partie` ni de `rules.py`, ce qui évite une dépendance circulaire. Il ne dépend ni de l'interface graphique ni du transport réseau.
 
-## 9. Évolutions prévues
+## 6. Invariants de conception
 
-- **Contrôleur humain en réseau (étapes suivantes de la migration client/serveur)** : le serveur recevra les poses d'un client et appellera la même méthode `poser_avec_resultat` pour le camp de ce client. L'interface `decider` pourra alors être généralisée en un protocole de contrôleur commun à l'IA et aux joueurs.
-- **Énergie de l'IA comme levier de difficulté** : tous les profils donnent aujourd'hui au camp B les valeurs d'énergie par défaut. Faire varier `camp_b.energie_par_seconde` et `camp_b.energie_initiale` permettra de régler la difficulté sans toucher à l'algorithme.
-- **Stratégies plus élaborées** : choix du personnage selon les unités adverses, concentration sur une tour, etc. L'IA devra alors recevoir une *vue* en lecture seule de la partie (sans pouvoir la modifier), en plus de l'énergie et des coûts.
+- L'IA propose ; le moteur valide et exécute.
+- Les règles de placement et les coûts sont identiques à ceux d'un joueur humain.
+- L'état de temporisation appartient à l'instance d'IA de la partie, jamais à une variable globale.
+- Le hasard est injectable ; le moteur fournit le générateur de la partie.
+- Une seule vague au maximum est traitée par appel à `decider()`.
+- Les décisions doivent pouvoir être testées sans interface graphique.
+
+## 7. Tests de référence
+
+| Test | Vérifications principales |
+|---|---|
+| `tests/server/engine/test_ai.py` | Délais, taille des vagues, positions, reproductibilité, budget, absence de rafales après une pénurie |
+| `tests/server/engine/test_ai_rules.py` | Intégration avec les placements, énergie, zones, camps pilotés et fin de partie |
+| `tests/server/engine/test_ai_reference.py` | Trace de décisions à graine fixe sur les profils de `NIVEAUX` |
+| `tests/server/engine/test_fixed_step.py` | Pas fixe et échéances exprimées en temps de simulation |
+| `tests/server/engine/test_game_states.py` | Arrêt des décisions lorsque la partie est terminée |
+
+Une évolution de l'algorithme doit préserver ou mettre à jour explicitement les tests de référence. Une IA de remplacement doit respecter le contrat `decider(dt, energie, cout_de)` attendu par `Partie`.
+
+## 8. Évolutions possibles
+
+- Généraliser le contrat de contrôleur si le serveur doit traiter de manière uniforme les commandes humaines et les décisions de l'IA.
+- Faire de l'énergie du camp piloté un levier de difficulté supplémentaire.
+- Enrichir les stratégies à partir d'une représentation de la partie en lecture seule. Cette représentation ne devra donner à l'IA aucun moyen de modifier directement la simulation.
+
+Ces pistes ne font pas partie du comportement actuel.

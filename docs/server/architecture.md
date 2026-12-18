@@ -100,7 +100,7 @@ Ce schéma décrit les briques et leurs rôles logiques. Elles sont assemblées 
 |---|---|
 | `server/moteur/rules.py` | Simulation, règles métier, validation des placements, combats et état terminal. |
 | `server/ai.py` | Production d'intentions de placement pour un camp IA. |
-| `server/game_manager.py` | Registre des sessions, contrôle d'accès, actions, pause, ticks, snapshots et purge des parties inactives. |
+| `server/game_manager.py` | Registre des sessions, contrôle d'accès, actions, ticks, snapshots et purge des parties inactives. |
 | `server/game_loop.py` | Boucle périodique qui fait avancer les parties éligibles. |
 | `server/connection_manager.py` | Cycle de vie des connexions abstraites et attribution de `seq` par connexion. |
 | `server/deserializer.py` | Décodage/validation des messages entrants et conversion de l'action de pose en commande moteur. |
@@ -120,7 +120,6 @@ Ses responsabilités sont :
 - créer et détruire une partie ;
 - retrouver une session ;
 - vérifier le jeton propriétaire ;
-- recommencer une partie ;
 - marquer la session connectée ou déconnectée ;
 - accepter une action de pose ;
 - programmer une action pour le prochain tick ;
@@ -146,7 +145,6 @@ Il ne dépend ni de Pygame ni d'un transport réseau.
 | `derniere_activite` | Date monotone de la dernière activité. |
 | `_actions_vues` | Résultats mémorisés des actions déjà traitées. |
 | `_actions_ordre` | Ordre de mémorisation permettant de borner l'historique. |
-| `en_pause` | Suspend l'avancement automatique. |
 | `verrou` | Verrou réentrant protégeant l'état de cette session. |
 | `tick` | Compteur de pas de simulation propre à la partie. |
 | `file_actions` | File FIFO des actions à appliquer au prochain tick. |
@@ -171,7 +169,7 @@ Chaque participant d'une session (`ParticipantPartie`) possède son propre jeton
 
 Une graine facultative peut être fournie pour rendre les décisions aléatoires reproductibles. Sans graine explicite, le moteur crée sa propre graine.
 
-`recommencer()` conserve le même identifiant de partie et le même jeton propriétaire, mais remplace le moteur par une nouvelle instance. Le compteur `tick`, la file d'actions et l'historique d'idempotence sont réinitialisés.
+Il n'y a ni pause volontaire ni redémarrage d'une partie (retirés le 2026-12-18, `development/decisions.md` §11.7) : rejouer, c'est créer une nouvelle partie.
 
 ### 4.5. Modèle de partie actuellement géré
 
@@ -185,10 +183,9 @@ La présence est suivie par participant. Dès qu'un humain est déconnecté, la 
 ### 4.6. Mode triche et configuration
 
 Le mode triche est porté par `SessionPartie.cheat_mode`, fixé à la création
-par `GestionnaireParties.creer()`. Il autorise les commandes privilégiées
-comme `definir_pause()` ; hors mode triche, cette commande lève
-`PrivilegeRefuse`. Le profil de règles `cheat` (`REGLES_CHEAT`) et le droit
-d’utiliser les commandes privilégiées sont deux notions explicites :
+par `GestionnaireParties.creer()`. Il marque la partie comme non classée.
+Le profil de règles `cheat` (`REGLES_CHEAT`) et le marquage « non classée »
+sont deux notions explicites :
 `cheat_mode` peut être fourni à la création et, s’il est omis, est activé
 uniquement lorsque le profil transmis est `REGLES_CHEAT`.
 
@@ -200,8 +197,7 @@ La configuration du serveur est distincte : le point d’entrée
 `triche_autorisee` du serveur : elle est annoncée dans `welcome`, et un salon
 solo de difficulté `cheat` est refusé (`triche_interdite`) si elle est fausse.
 Le duel ignore le mode triche. Le client distant ne peut jamais s’accorder
-lui-même ce droit. Les commandes privilégiées (pause) n'ont pas encore de
-message réseau.
+lui-même ce statut. Il n'existe plus de commande privilégiée.
 
 ## 5. Traitement des actions
 
@@ -274,7 +270,6 @@ Pour chaque partie, `GestionnaireParties.avancer()` vérifie si elle doit avance
 
 `doit_avancer(session)` retourne faux lorsque :
 
-- la session est en pause ;
 - la partie est terminée ;
 - le propriétaire est déconnecté depuis au moins `pause_sans_connexion_secondes`.
 

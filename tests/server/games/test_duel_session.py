@@ -12,8 +12,6 @@ from aiematour.commun.camp import Camp
 from aiematour.server.game_manager import (
     AccesRefuse,
     GestionnaireParties,
-    ModeIncompatible,
-    PrivilegeRefuse,
     SessionPartie,
 )
 from aiematour.server.moteur.rules import REGLES_CHEAT, Partie
@@ -158,18 +156,6 @@ def test_les_poses_programmees_sont_appliquees_pour_le_bon_camp(gm, duel):
     gm.avancer(duel.partie_id)
 
     assert [s.camp for s in duel.partie.soldats] == [Camp.B, Camp.A]
-
-
-def test_pause_reservee_au_proprietaire_et_refusee_en_duel(gm, duel):
-    for camp in Camp:
-        with pytest.raises(PrivilegeRefuse):
-            gm.definir_pause(duel.partie_id, jeton(duel, camp), True)
-    assert duel.en_pause is False
-
-
-def test_recommencer_refuse_en_duel(gm, duel):
-    with pytest.raises(ModeIncompatible):
-        gm.recommencer(duel.partie_id, jeton(duel, Camp.A))
 
 
 # ----------------------------------------------------------------------
@@ -490,17 +476,6 @@ def test_solo_suspendu_puis_abandonne(horloge):
     gm.avancer(session.partie_id)
     assert session.partie.etat == "terminee"
     assert session.raison_fin == "abandon"
-
-
-def test_recommencer_solo_conserve_l_ia_et_remet_la_presence_a_zero(gm):
-    session = gm.creer("normal")
-    gm.marquer_connecte(session.partie_id, session.owner_token, connecte=False)
-
-    nouvelle = gm.recommencer(session.partie_id, session.owner_token)
-
-    assert set(nouvelle.partie.ia) == {Camp.B}
-    assert nouvelle.connecte is True
-    assert nouvelle.raison_fin is None
 
 
 # ----------------------------------------------------------------------

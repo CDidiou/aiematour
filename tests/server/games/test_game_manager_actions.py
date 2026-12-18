@@ -276,31 +276,6 @@ def test_la_memoire_des_empreintes_suit_l_oubli_des_resultats(gm, duel):
     )  # les empreintes des actions oubliées partent avec elles
 
 
-def test_recommencer_efface_empreintes_file_et_resultats_livres(gm):
-    session = gm.creer("normal")
-    session.partie.energie[Camp.A] = 100
-    gm.programmer_poser(
-        session.partie_id, session.owner_token, "Ninja", *POSE_A, client_action_id="a1"
-    )
-    gm.avancer(session.partie_id)
-    gm.programmer_poser(
-        session.partie_id, session.owner_token, "Ninja", *POSE_A, client_action_id="a2"
-    )
-
-    gm.recommencer(session.partie_id, session.owner_token)
-
-    assert session._actions_meta == {}
-    assert session._actions_en_attente == {}
-    assert session.retirer_poses_executees() == []
-    session.partie.energie[Camp.A] = 100
-    nouvelle = gm.programmer_poser(
-        session.partie_id, session.owner_token, "Ninja", *POSE_A, client_action_id="a1"
-    )
-    assert (
-        nouvelle.en_attente and not nouvelle.rejouee
-    )  # l'identifiant est de nouveau libre
-
-
 # ----------------------------------------------------------------------
 # abandonner
 # ----------------------------------------------------------------------

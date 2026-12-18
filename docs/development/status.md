@@ -37,7 +37,7 @@ Toute modification ultérieure d’une décision actée doit être arbitrée dan
 | 12 | Compatibilité des versions | Pour la V1, version incompatible : `version_acceptee = false`, puis fermeture ; évolution postérieure à la 1.0 hors périmètre | `development/decisions.md` §4 | Fait |
 | 13 | Tests de contrat | Tests indépendants du moteur pour messages valides/invalides, champs obligatoires/inconnus, types, limites, versions, séquences, transitions et sérialisation | `development/decisions.md` §11.5 | Fait |
 | 14 | Résultats classés, invités et solo | Solo : statistiques locales ; duel entre joueurs identifiés : statistiques serveur ; duel invité : non classé, sans statistiques officielles ; triche : jamais classée | `development/decisions.md` §11.6 | Implémenter et tester la séparation des statistiques |
-| 15 | Autorisation du mode triche | `features.cheat_mode` dans `config/serveur.yaml` (exposé sous le nom `triche_autorisee`), annoncé dans `welcome` ; choix à la création du salon, figé pour la partie ; refus avec deux joueurs humains ; pause réservée au propriétaire ; serveur seul autorisateur ; partie non classée irréversiblement | `development/decisions.md` §11.7 | Fait : `triche_interdite`, annonce dans `welcome` ; pause réseau non implémentée |
+| 15 | Autorisation du mode triche | `features.cheat_mode` dans `config/serveur.yaml` (exposé sous le nom `triche_autorisee`), annoncé dans `welcome` ; choix à la création du salon, figé pour la partie ; refus avec deux joueurs humains ; serveur seul autorisateur ; partie non classée irréversiblement | `development/decisions.md` §11.7 | Fait : `triche_interdite`, annonce dans `welcome` ; pause volontaire retirée (2026-12-18) |
 
 ## 3. Architecture de transport retenue
 
@@ -197,7 +197,7 @@ Le solo V1 sert de référence propre avant l'étape 1 (voir `development/vision
 | README, `client/display.md`, `engine/rules.md`, `architecture/cheat_mode.md`, `tests/strategy.md` | Alignés |
 | Tests | `test_game.py` : `Espace` et `Ctrl+P` sans effet, y compris en mode triche ; `test_display.py` : suivi d'un redémarrage retiré |
 
-**Reste côté serveur (non retiré, hors étape 1) :** `GestionnaireParties.recommencer()` et `definir_pause()`, `SessionPartie.en_pause`, `PrivilegeRefuse` et leurs tests (`test_seed.py`, `test_game_manager.py`, `test_game_manager_actions.py`), `server/game_manager.md` §7. `development/decisions.md` §11.7 (pause réservée au propriétaire) n'est pas modifié. À arbitrer : conserver ces fonctions pour un usage futur ou les supprimer.
+**Retiré côté serveur (2026-12-18) :** `GestionnaireParties.recommencer()` et `definir_pause()`, `SessionPartie.en_pause`, `PrivilegeRefuse`, `ModeIncompatible` et 11 tests associés (`test_seed.py`, `test_game_manager.py`, `test_game_manager_actions.py`, `test_duel_session.py`). `development/decisions.md` §11.7 porte un amendement daté ; `server/game_manager.md`, `server/architecture.md`, `server/simulation_loop.md`, `architecture/cheat_mode.md` et `architecture/overview.md` sont alignés. La seule cause de suspension de la simulation est la déconnexion d'un joueur.
 
 ## 8. Étape 1 — contrat `PartieClient` (2026-12-17)
 
@@ -229,4 +229,4 @@ Le solo V1 sert de référence propre avant l'étape 1 (voir `development/vision
 
 **Bilan de non-régression.** Suite complète : 1181 réussis, 1 échec connu (`test_theme_classic_livre_avec_le_projet_se_charge` : le dossier `resources/themes` n'est pas dans l'archive analysée, sans rapport avec le code). `mypy src` : aucune erreur, avant comme après. `ruff` : 1 erreur de tri d'imports et 5 fichiers non formatés, **identiques avant et après** (`tests/server/engine/test_tirs.py`, `tests/client/test_serveur_local.py`, etc.) : non traités ici pour ne pas mêler du bruit au diff.
 
-**Reste hors étape 1 :** écran « connexion / reconnexion / erreur » et parcours salon (étape 2) ; validation sur deux machines physiques et réglage de `retard_ticks` sur un vrai réseau (étape 2) ; arbitrage du code serveur de pause/redémarrage (§7) ; écoute du son de fin.
+**Reste hors étape 1 :** écran « connexion / reconnexion / erreur » et parcours salon (étape 2) ; validation sur deux machines physiques et réglage de `retard_ticks` sur un vrai réseau (étape 2) ; écoute du son de fin.

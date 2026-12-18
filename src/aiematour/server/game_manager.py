@@ -137,12 +137,11 @@ class SessionPartie:
     _actions_meta: dict[tuple[str, str], tuple[tuple[str, float, float], int]] = field(
         default_factory=dict
     )
-    en_pause: bool = False
     # Code stable de fin anormale (ex. « abandon »), repris dans les snapshots.
     raison_fin: str | None = None
     # Verrou propre à la partie : la boucle de simulation et les handlers
     # réseau s'exécutent dans des threads différents. Tout accès à `partie`
-    # (avancer, poser, recommencer, sérialisation) doit le prendre. Réentrant
+    # (avancer, poser, sérialisation) doit le prendre. Réentrant
     # pour permettre les appels imbriqués ; jamais pris avant le verrou du
     # gestionnaire (ordre : gestionnaire, puis session — ou l'un des deux seul).
     verrou: threading.RLock = field(
@@ -234,14 +233,6 @@ class AccesRefuse(Exception):
 
 class PartieInconnue(Exception):
     """Aucune partie enregistrée sous cet identifiant."""
-
-
-class PrivilegeRefuse(Exception):
-    """Commande privilégiée refusée : mode triche absent ou joueur non propriétaire."""
-
-
-class ModeIncompatible(Exception):
-    """Opération non prévue pour ce mode de partie (ex. recommencer un duel)."""
 
 
 class GestionnaireParties:
@@ -374,39 +365,6 @@ class GestionnaireParties:
         with self._verrou:
             self._parties.pop(partie_id, None)
 
-    def recommencer(
-        self, partie_id: str, owner_token: str, *, seed: int | None = None
-    ) -> SessionPartie:
-        """Remplace la partie par une nouvelle instance, même id et token.
-
-        Réservé au mode solo : un joueur ne peut pas relancer seul un duel.
-
-        Sans ``seed``, une nouvelle graine aléatoire est tirée : rejouer la
-        même graine à chaque « Recommencer » donnerait toujours la même partie.
-        """
-        session = self._exiger(partie_id, owner_token)
-        if session.mode != "solo":
-            raise ModeIncompatible(partie_id)
-        with session.verrou:
-            session.partie = Partie(
-                regles=session.partie.regles,
-                seed=seed,
-                camps_ia=tuple(session.partie.ia),
-            )
-            session.tick = 0
-            session.raison_fin = None
-            session.file_actions.clear()
-            session._actions_en_attente.clear()
-            session.poses_executees.clear()
-            session._actions_vues.clear()
-            session._actions_ordre.clear()
-            session._actions_meta.clear()
-            for participant in session.participants:
-                participant.connecte = True
-                participant.deconnecte_depuis = None
-            session.toucher(self._horloge())
-        return session
-
     # ------------------------------------------------------------------
     # Accès contrôlé
     # ------------------------------------------------------------------
@@ -533,38 +491,18 @@ class GestionnaireParties:
             session.toucher(self._horloge())
         return session
 
-    def definir_pause(
-        self,
-        partie_id: str,
-        owner_token: str,
-        pause_value: bool,
-    ) -> None:
-        """Met la simulation en pause ou la relance (commande de triche).
-
-        L'autorisation est vérifiée ici, à chaque appel : le client ne décide
-        jamais seul. Lève ``PrivilegeRefuse`` hors mode triche, ou si le
-        demandeur n'est pas le propriétaire de la partie.
-        """
-        session, participant = self._exiger_participant(partie_id, owner_token)
-        if not session.cheat_mode or participant is not session.proprietaire:
-            raise PrivilegeRefuse(partie_id)
-        with session.verrou:
-            session.en_pause = pause_value
-            session.toucher(self._horloge())
-
     # ------------------------------------------------------------------
     # Simulation
     # ------------------------------------------------------------------
 
     def doit_avancer(self, session: SessionPartie) -> bool:
-        """La simulation progresse seulement si la partie est en cours, non
-        mise en pause (triche) et que tous les joueurs humains sont connectés.
+        """La simulation progresse seulement si la partie est en cours et que
+        tous les joueurs humains sont connectés.
 
         La suspension est immédiate : aucune temporisation après une
-        déconnexion.
+        déconnexion. C'est la seule cause de suspension : il n'y a ni pause
+        volontaire ni redémarrage.
         """
-        if session.en_pause:
-            return False
         if session.partie.etat != "en_cours":
             return False
         return session.connecte

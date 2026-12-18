@@ -516,11 +516,11 @@ Statistiques locales, résultats officiels et historique des parties restent dis
 - L'autorisation globale est définie par `features.cheat_mode` de `config/serveur.yaml` (exposée sous le nom `triche_autorisee`) et annoncée dans `welcome`.
 - Le mode triche est demandé à la création du salon et le choix est figé pour toute la partie.
 - Le serveur refuse le mode triche dès qu'un salon compte deux joueurs humains.
-- La pause volontaire liée au mode triche est réservée au propriétaire.
+- ~~La pause volontaire liée au mode triche est réservée au propriétaire.~~ *Amendement du 2026-12-18 : retirée, voir ci-dessous.*
 - Le serveur vérifie chaque opération privilégiée ; le client ne peut pas s'accorder lui-même une autorisation.
 - Une partie démarrée en mode triche reste non classée de manière irréversible.
 
-La pause volontaire du mode triche est distincte de la suspension automatique à la déconnexion.
+**Amendement du 2026-12-18 — pause volontaire et redémarrage retirés.** Avec le recentrage du solo V1 (`vision.md` §4) et le passage au client-serveur, ni la pause volontaire (Ctrl+P) ni le redémarrage par touche (Espace) n'existent plus côté client, et aucun message du protocole ne les porte. Le code serveur correspondant (`recommencer()`, `definir_pause()`, `SessionPartie.en_pause`, `PrivilegeRefuse`, `ModeIncompatible`) est supprimé. La seule cause de suspension de la simulation est la déconnexion d'un joueur (§5). Pour rejouer, on crée une nouvelle partie. Le reste du mode triche (autorisation annoncée dans `welcome`, choix figé à la création du salon, refus avec deux joueurs humains, partie non classée) est inchangé. Si une pause de triche revient un jour, elle sera redéfinie avec son message de protocole ; l'historique du dépôt garde l'ancienne implémentation.
 
 ### 11.8. Bibliothèques WebSocket côté serveur et client
 
