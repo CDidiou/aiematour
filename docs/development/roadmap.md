@@ -2,7 +2,7 @@
 
 - **Statut :** Référence de planification
 - **Domaine :** Développement
-- **Dernière révision :** 2026-12-16
+- **Dernière révision :** 2026-12-18
 - **Documents associés :** `development/vision.md`, `development/decisions.md`, `development/status.md`, `architecture/client_server.md`
 
 `development/vision.md` est la référence unique pour la trajectoire fonctionnelle V1 à V9. La présente roadmap traduit cette trajectoire en étapes de réalisation. Chaque étape indique la version fonctionnelle à laquelle elle contribue. Les versions futures restent des intentions tant que leur périmètre et leurs critères ne sont pas arbitrés.
@@ -63,6 +63,7 @@ Pour ces deux fonctionnalités, la roadmap doit distinguer l'étude, l'implémen
 - Comptes et statistiques persistantes (V7).
 - Nouvelle IA (V8) et nouvelles cartes (V9).
 - Matchmaking, visibilité publique, invitations avancées, traversée NAT et ouverture Internet, à arbitrer séparément.
+- Pause volontaire et redémarrage par touche : retirés du solo V1 et du serveur (2026-12-17 et 2026-12-18, `decisions.md` §11.7). Pour rejouer, on crée une nouvelle partie.
 
 ## 2. Conventions de réalisation et de tags
 
@@ -72,13 +73,15 @@ Pour ces deux fonctionnalités, la roadmap doit distinguer l'étude, l'implémen
 - Les tags ci-dessous sont des propositions reprises ou adaptées des documents sources ; leur existence dans Git n'a pas été vérifiée.
 - Une étape peut être subdivisée en tâches plus petites sans changer le périmètre ni le critère de sortie.
 
-| Étape | Version | Chantier | Tag proposé | Dépendances |
-|---|---|---|---|---|
-| 0 | V2 | Préparation ciblée : interpolation, configuration utilisateur, identifiants des tirs et vérification des contrats | — | Audit du code et des décisions |
-| 1 | V2 | Abstraction `PartieClient` et intégration du client réseau Tkinter/Pygame existant | `feat_game_client` | Étape 0 et contrats réseau |
-| 2 | V2 | Parcours héberger/créer, rejoindre et jouer une partie complète | `feat_lan_duel` | Étape 1 |
-| 3 | V2 | Durcissement, validation sur deux machines et clôture du démonstrateur | `feat_lan_duel_hardening` | Étape 2 |
-| 3-f | V2 (facultatif) | Découverte LAN et structure de snapshot multi-catégories | `feat_lan_optional_features` | Démonstrateur V2 validé |
+| Étape | Version | Chantier | Tag proposé | Dépendances | État (2026-12-18) |
+|---|---|---|---|---|---|
+| 0 | V2 | Préparation ciblée : interpolation, configuration utilisateur, identifiants des tirs et vérification des contrats | — | Audit du code et des décisions | Réalisée |
+| 1 | V2 | Abstraction `PartieClient` et intégration du client réseau Tkinter/Pygame existant | `feat_game_client` | Étape 0 et contrats réseau | Réalisée (code, tests, documentation) ; tag à poser après validation |
+| 2 | V2 | Parcours héberger/créer, rejoindre et jouer une partie complète | `feat_lan_duel` | Étape 1 | Non commencée |
+| 3 | V2 | Durcissement, validation sur deux machines et clôture du démonstrateur | `feat_lan_duel_hardening` | Étape 2 | Non commencée |
+| 3-f | V2 (facultatif) | Découverte LAN et structure de snapshot multi-catégories | `feat_lan_optional_features` | Démonstrateur V2 validé | Non engagée |
+
+Le détail de ce qui est réalisé et testé est dans `development/status.md` (§8 et §8.1 pour l'étape 1).
 
 Les étapes futures V3 à V9 sont présentées au §7 comme jalons de trajectoire. Elles ne sont pas engagées par ce tableau.
 
@@ -97,7 +100,7 @@ Les étapes futures V3 à V9 sont présentées au §7 comme jalons de trajectoir
 
 - Le temps d'affichage est exprimé en ticks de simulation. Le tick serveur constitue la référence temporelle ; aucune synchronisation précise des horloges client/serveur n'est nécessaire.
 - Le client conserve un tampon de snapshots complets, ordonnés par tick. Sa taille est variable : les snapshots ne sont pas nécessairement reçus à chaque tick, car le serveur peut ne transmettre que l'état le plus récent à un client lent.
-- Le client affiche un état correspondant à un instant légèrement antérieur au dernier tick reçu. Le retard de présentation initial est fixé à 2 ou 3 ticks (100 à 150 ms à 20 Hz).
+- Le client affiche un état correspondant à un instant légèrement antérieur au dernier tick reçu. Le retard de présentation initial est fixé à 2 ou 3 ticks (100 à 150 ms à 20 Hz). *Réalisé à l'étape 1 : 2 ticks mesurés à l'arrivée d'un snapshot (l'état affiché a 50 à 100 ms de retard), réglable par `retard_ticks` ; à valider sur un essai LAN (étape 2).*
 - À chaque image, le client recherche les deux snapshots qui encadrent l'instant d'affichage. Le coefficient d'interpolation est calculé à partir de leurs ticks respectifs, indépendamment de leur écart.
 - Une fonction pure `interpoler(vue_a, vue_b, alpha)` est implémentée dans `vue.py`. Elle apparie les entités persistantes par leur identifiant stable et interpole linéairement leurs positions (x, y).
 - Une entité persistante (tour, soldat) présente dans un seul des deux snapshots est conservée telle quelle, sans interpolation. Les tirs sont des événements ponctuels : la vue interpolée affiche exactement ceux du snapshot le plus récent des deux, sans conserver ceux de l'ancien.
@@ -114,7 +117,7 @@ Les étapes futures V3 à V9 sont présentées au §7 comme jalons de trajectoir
 
 Le mode solo, qui produit des états à 20 Hz et les rend à 60 FPS, pourra également utiliser cette fonction pour vérifier son comportement visuel, sans dépendance au réseau.
 
-**Étape 1 :** intégrer l'horloge de présentation et le tampon temporel dans le client réseau, avec sélection des deux snapshots encadrants et gestion des resynchronisations.
+**Étape 1 :** intégrer l'horloge de présentation et le tampon temporel dans le client réseau, avec sélection des deux snapshots encadrants et gestion des resynchronisations. *Réalisé : `client/tampon.py`, utilisé par `PartieReseau`.*
 
 **Étape 2 :** valider visuellement le rendu lors d'un essai LAN à deux machines, notamment en présence de snapshots manquants ou regroupés. Si les essais révèlent une limite réelle, la documenter avant d'envisager une complexification.
 
@@ -234,7 +237,9 @@ Travaux :
 - adapter le rendu aux snapshots et à l'interpolation simple retenue à l'étape 0 ;
 - supprimer progressivement les accès directs du client aux objets internes du serveur ou du moteur dans le chemin réseau ;
 - gérer les états de connexion et les erreurs sans bloquer la boucle graphique ;
-- préparer les écrans et parcours nécessaires à l'hébergement et à l'entrée dans un salon, en conservant Tkinter pour le menu actuel.
+- *(reporté à l'étape 2)* préparer les écrans et parcours nécessaires à l'hébergement et à l'entrée dans un salon, en conservant Tkinter pour le menu actuel.
+
+**État : réalisée (2026-12-17).** Le contrat `PartieClient`, l'adaptateur local `PartieLocale`, l'adaptateur réseau `PartieReseau` (avec `LiaisonServeur`) et le tampon temporel sont implémentés et testés, y compris par la vraie boucle graphique sur le vrai serveur. Le duel n'est pas encore jouable depuis le menu : le parcours de salon côté client et les écrans de connexion relèvent de l'étape 2. Preuves : `development/status.md` §8.1.
 
 **Critères de sortie :**
 
@@ -262,6 +267,14 @@ Travaux :
 - gérer attente du second joueur, disponibilité, démarrage et fin de partie ;
 - afficher les erreurs de connexion, refus métier, résultats et états de reconnexion ;
 - vérifier le déroulement complet d'une partie sur deux machines physiques.
+
+**Ordre de réalisation proposé** (une tranche testable à la fois) :
+
+1. **Parcours de salon sans interface.** Un objet de salon côté client lit la liaison pendant la phase de salon (connexion, créer ou rejoindre, attente du second joueur, « prêt »), puis rend la liaison à `PartieReseau` avec les messages déjà reçus (`debut_partie`, premier snapshot), sans en perdre aucun. Test : deux clients sans fenêtre jouent un duel complet contre le vrai serveur.
+2. **Écrans dans la boucle graphique.** Connexion en cours, reconnexion, erreur, fin de partie et retour au menu ; la boucle ne redessine pas aujourd'hui tant qu'il n'y a pas de vue.
+3. **Menu Tkinter.** Fenêtres « Héberger » (lance le serveur local ouvert au LAN, crée le salon, affiche adresse et identifiant) et « Rejoindre » (adresse, identifiant, pseudo).
+4. **Cycle de vie de l'hôte.** Arrêt du serveur local à la fin de la partie ou à la fermeture, messages d'erreur compréhensibles, journaux exploitables.
+5. **Essai sur deux machines** (pare-feu, adresse affichée, fluidité, réglage de `retard_ticks`) : critère de sortie de l'étape 2, qui ouvre l'étape 3.
 
 **Critères de sortie :**
 
@@ -357,7 +370,7 @@ Les jalons ci-dessous assurent la cohérence entre roadmap et vision. Ils ne con
 
 Le client solo utilise un serveur de parties local et le protocole, tandis que le serveur exécute la simulation contre l'IA. Le jeu reste autonome, sans Internet, compte ni serveur distant obligatoire.
 
-L'adaptateur local existant peut être conservé pendant la transition. La décision de le retirer doit être fondée sur les essais de démarrage, d'arrêt, de packaging et de comportement. Ne pas supprimer un chemin local simplement pour uniformiser le code si le coût ou le risque n'est pas justifié.
+L'adaptateur local existant (`PartieLocale`, derrière le contrat `PartieClient`) peut être conservé pendant la transition. La décision de le retirer doit être fondée sur les essais de démarrage, d'arrêt, de packaging et de comportement. Ne pas supprimer un chemin local simplement pour uniformiser le code si le coût ou le risque n'est pas justifié.
 
 ### 7.2. V4 — Évolution graphique
 
