@@ -1,8 +1,42 @@
 # Feuille de route
 
-La priorité est de livrer la V2 : un démonstrateur de duel LAN à deux joueurs invités, sans refonte graphique ni dépendance à Internet. Les versions ultérieures restent des intentions jusqu'à arbitrage.
+La V2 (démonstrateur de duel LAN à deux joueurs invités) est close depuis le 19 décembre 2026, avec des écarts acceptés consignés dans `decisions.md`. La priorité est désormais la V3 : un client pur qui rejoint un serveur indépendant, pour le solo comme pour le duel. Les versions ultérieures restent des intentions jusqu'à arbitrage. Le portage mobile est hors périmètre (voir `decisions.md`).
 
-## V2 — Démonstrateur du duel LAN
+## V3 — Client pur et serveur indépendant
+
+**Objectif :** le client ne lance plus de serveur ; solo et duel suivent le même chemin (rejoindre un serveur désigné par une adresse et un port), avec un menu en écrans Pygame-ce. Voir `decisions.md` pour la décision et ses conséquences.
+
+### Étape 0 — État des lieux
+
+**Objectif :** établir la base de départ avant de modifier le client.
+
+**Critères de sortie :** suite de tests exécutée sur le dépôt complet, écarts connus listés ; solo côté serveur vérifié (salon solo, IA, difficulté, mode triche) ; points ouverts tranchés.
+
+### Étape 1 — Solo via le serveur
+
+**Objectif :** le solo passe par le serveur, avec le même écran de connexion que le duel.
+
+Travaux attendus :
+- serveur : annonce de l'adresse et du port réellement utilisés, arrêt sur inactivité, point d'entrée solo avec console ouverte ;
+- client : une session réseau valable pour le solo (création du salon solo et démarrage automatiques), écran adresse et port commun au solo et au duel, message clair si le serveur est injoignable.
+
+**Critères de sortie :** une partie solo complète jouable contre un serveur en écoute locale ; règles et IA équivalentes au solo V1 ; arrêt du serveur sur inactivité constaté ; tests de non-régression du moteur confirmés.
+
+### Étape 2 — Menu en écrans Pygame-ce
+
+**Objectif :** remplacer le menu Tkinter par des écrans Pygame-ce, dans un seul processus et une seule fenêtre.
+
+**Critères de sortie :** parcours complet (serveur, accueil, solo, duel, salon, cartes, réglages, résultat) sans Tkinter ; essai sur deux machines du même réseau local.
+
+### Étape 3 — Retrait de l'hébergement par le client
+
+**Objectif :** supprimer le lancement du serveur par le client et le chemin local historique du solo.
+
+**Critères de sortie :** plus aucun lancement de sous-processus serveur côté client ; chemin local retiré seulement après non-régression du solo vérifiée ; packaging et documentation (`network/architecture.md`, `deployment.md`, `architecture/target.md`, `client/menu.md`) cohérents avec la V3.
+
+Ces étapes sont des propositions : elles ne sont engagées qu'après arbitrage de leur découpage (voir Gouvernance).
+
+## V2 — Démonstrateur du duel LAN (close)
 
 ### Étape 0 — Préparation des contrats
 
@@ -85,8 +119,7 @@ Ces travaux ne doivent pas retarder la livraison du démonstrateur :
 
 | Version | Intention | Condition préalable à la planification |
 |---|---|---|
-| V3 | Exécution client-serveur locale du solo | Arbitrer le parcours utilisateur et le cycle de vie du serveur local |
-| V4 | Client graphique unifié, puis éventuelle étude Godot | Évaluer coûts, plateformes et bénéfices ; décision distincte pour Godot |
+| V4 | Client Godot pour PC et mobile (serveur Python et protocole inchangés) | Évaluer coûts, plateformes et bénéfices ; choisir le langage du client ; reprise complète, décision distincte |
 | V5 | Gestion unifiée des connexions et salons | Capitaliser sur les retours des versions précédentes ; arbitrer séparément l'accès Internet |
 | V6 | Spectateurs | Définir rôles, autorisations et données diffusées |
 | V7 | Comptes et statistiques persistantes | Définir l'identité persistante et le service associé sans rendre le compte obligatoire |
