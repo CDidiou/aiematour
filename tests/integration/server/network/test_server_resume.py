@@ -6,7 +6,7 @@ réellement 60 secondes (decisions.md §5, §9 critères 3 à 6 et 13, §11.1).
 
 import asyncio
 
-from ws_bench import (
+from tests.support.network.ws_bench import (
     DELAI_RECONNEXION,
     Banc,
     Horloge,

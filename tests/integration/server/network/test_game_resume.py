@@ -5,7 +5,7 @@ la partie. Il a 60 s pour revenir : il reçoit alors un snapshot complet avant
 la reprise. Passé ce délai, il a abandonné et son adversaire l'emporte.
 """
 
-from ws_bench import (
+from tests.support.network.ws_bench import (
     DELAI_RECONNEXION,
     POSE_A,
     action,

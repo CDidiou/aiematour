@@ -3,7 +3,7 @@
 import socket
 import time
 
-from fake_duel import FauxServeur
+from tests.support.client.fake_duel import FauxServeur
 
 from aiematour.client.hebergement import (
     DemarrageServeur,

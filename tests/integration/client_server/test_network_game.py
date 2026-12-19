@@ -10,8 +10,8 @@ from __future__ import annotations
 import time
 
 import pytest
-from game_client_contract import ContratPartieClient
-from scene_server import (
+from tests.support.client.game_client_contract import ContratPartieClient
+from tests.support.client.scene_server import (
     PARTIE_ID,
     ServeurDeScene,
     attendre,

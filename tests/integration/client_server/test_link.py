@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 import pytest
-from scene_server import ServeurDeScene, attendre
+from tests.support.client.scene_server import ServeurDeScene, attendre
 
 from aiematour.client.game_client import EtatConnexion
 from aiematour.client.link import (

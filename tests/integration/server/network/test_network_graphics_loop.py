@@ -18,7 +18,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 pygame = pytest.importorskip("pygame")
 
 from test_network_game_live import lancer
-from ws_bench import POSE_B, serveur_banc  # noqa: F401  (fixture « banc »)
+from tests.support.network.ws_bench import POSE_B, serveur_banc  # noqa: F401  (fixture « banc »)
 
 from aiematour.client.game import executer_boucle
 from aiematour.client.game_client import EtatConnexion

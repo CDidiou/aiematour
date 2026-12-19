@@ -6,7 +6,7 @@ aucun thread. Le pont thread → asyncio est testé à part, avec le vrai thread
 
 import asyncio
 
-from ws_bench import (
+from tests.support.network.ws_bench import (
     POSE_A,
     POSE_B,
     action,

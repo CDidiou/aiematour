@@ -9,7 +9,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from fake_game import vue_minimale
+from tests.support.client.fake_game import vue_minimale
 
 from aiematour.client.game_client import EtatConnexion, StatutConnexion
 from aiematour.client.link import (

@@ -7,8 +7,8 @@ Les adaptateurs local et réseau ajouteront chacun une classe qui hérite de
 import dataclasses
 
 import pytest
-from fake_game import PartieClientFactice, vue_minimale
-from game_client_contract import ContratPartieClient
+from tests.support.client.fake_game import PartieClientFactice, vue_minimale
+from tests.support.client.game_client_contract import ContratPartieClient
 
 from aiematour.client.game_client import (
     CODE_CONNEXION_INDISPONIBLE,

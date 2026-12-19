@@ -6,7 +6,7 @@ import pytest
 
 pygame = pytest.importorskip("pygame")
 
-from fake_duel import (
+from tests.support.client.fake_duel import (
     HOTE,
     INVITE,
     banc_hote,

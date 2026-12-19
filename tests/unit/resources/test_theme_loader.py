@@ -630,7 +630,7 @@ def test_theme_classic_livre_avec_le_projet_se_charge():
     évolution du schéma peut laisser le vrai thème invalide sans qu'aucun test
     ne le signale.
     """
-    dossier = Path(__file__).resolve().parents[2] / "resources"
+    dossier = Path(__file__).resolve().parents[3] / "resources"
 
     theme = charger_theme(dossier, "classic")
 

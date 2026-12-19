@@ -6,7 +6,7 @@ import pytest
 
 pygame = pytest.importorskip("pygame")
 
-from fake_game import PartieClientFactice, vue_minimale
+from tests.support.client.fake_game import PartieClientFactice, vue_minimale
 
 from aiematour.client.controls import traiter_evenements
 from aiematour.client.display import rectangle_carte

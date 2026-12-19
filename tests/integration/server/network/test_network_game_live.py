@@ -11,7 +11,7 @@ de salon du client est l'objet de l'étape 2, pas de l'adaptateur de partie.
 import asyncio
 import time
 
-from ws_bench import (
+from tests.support.network.ws_bench import (
     POSE_A,
     POSE_B,
     lire_jusqu,

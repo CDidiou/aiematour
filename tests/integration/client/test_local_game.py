@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 import pytest
-from game_client_contract import ContratPartieClient
+from tests.support.client.game_client_contract import ContratPartieClient
 
 from aiematour.client.game_client import (
     CODE_CONNEXION_INDISPONIBLE,

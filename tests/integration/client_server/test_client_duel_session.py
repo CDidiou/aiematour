@@ -4,7 +4,7 @@ Liaison, serveur et partie sont des doubles (``fake_duel``) : chaque test écrit
 les messages du serveur un par un et lit ce que la session a envoyé.
 """
 
-from fake_duel import (
+from tests.support.client.fake_duel import (
     HOTE,
     INVITE,
     SALON_ID,
@@ -700,8 +700,8 @@ def test_la_perte_definitive_en_partie_ferme_aussi_la_partie():
 
 
 def test_la_vraie_partie_reseau_construit_sa_vue_depuis_la_liaison_partagee():
-    from fake_duel import Banc, message
-    from scene_server import PARTIE_ID, PORTEE_TOUR, catalogue, etat_public
+    from tests.support.client.fake_duel import Banc, message
+    from tests.support.client.scene_server import PARTIE_ID, PORTEE_TOUR, catalogue, etat_public
 
     from aiematour.client.session_duel import SessionDuel
 

@@ -6,7 +6,7 @@ les deux d'un duel), le serveur crée la partie et envoie à chaque joueur :
 (specification.md §6.5 et §11.3).
 """
 
-from ws_bench import (
+from tests.support.network.ws_bench import (
     lire_jusqu,
     msg,
     recevoir,

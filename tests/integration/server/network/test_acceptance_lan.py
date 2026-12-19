@@ -9,7 +9,7 @@ client n'existe pas encore (voir la docstring du test).
 import json
 
 from websockets.asyncio.client import connect
-from ws_bench import (
+from tests.support.network.ws_bench import (
     DELAI_RECONNEXION,
     POSE_A,
     POSE_B,
