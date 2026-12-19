@@ -343,12 +343,7 @@ class LiaisonServeur:
         suivi = self._suivi
         try:
             while not self._arret.is_set():
-                while True:
-                    try:
-                        texte = self._sortie.get_nowait()
-                    except queue.Empty:
-                        break
-                    ws.send(texte)
+                self._envoyer_en_attente(ws)
                 try:
                     brut = ws.recv(timeout=_PAS_DE_LECTURE)
                 except TimeoutError:
@@ -356,6 +351,9 @@ class LiaisonServeur:
                 message = self._decoder(brut)
                 if message is not None:
                     self._transmettre(message, suivi)
+            # Ce qui était déjà déposé part avant la fermeture : un « quitter le
+            # salon » suivi de ``fermer()`` doit arriver au serveur.
+            self._envoyer_en_attente(ws)
             return "Liaison fermée."
         except ConnectionClosed as erreur:
             cause = self._cause_fermeture(erreur)
@@ -367,6 +365,14 @@ class LiaisonServeur:
                 ws.close()
             except Exception:  # fermeture au mieux : la socket est peut-être déjà morte
                 log.debug("Fermeture de la socket", exc_info=True)
+
+    def _envoyer_en_attente(self, ws: ClientConnection) -> None:
+        while True:
+            try:
+                texte = self._sortie.get_nowait()
+            except queue.Empty:
+                return
+            ws.send(texte)
 
     def _envoyer_direct(
         self, ws: ClientConnection, type_message: str, payload: dict[str, Any]

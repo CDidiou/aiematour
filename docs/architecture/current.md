@@ -25,7 +25,7 @@ Une interface commune de partie est définie pour isoler la boucle graphique du 
 - **Partie locale** : crée et possède une session locale ; elle fait avancer la simulation depuis la boucle du client.
 - **Partie réseau** : traduit les messages reçus en vue de jeu et transmet les actions au serveur. La liaison réseau est asynchrone du point de vue de la boucle graphique ; les états reçus sont tamponnés et interpolés.
 
-Cette séparation existe dans le code, mais le point d'entrée graphique courant instancie encore l'adaptateur local. Le parcours de jeu graphique n'est donc pas encore raccordé au mode réseau.
+Le solo instancie l'adaptateur local. Le duel LAN passe par `SessionDuel` (`client/session_duel.py`), qui possède l'unique liaison au serveur et enchaîne les phases démarrage → connexion → salon → partie → retour au salon. L'hôte y démarre aussi le serveur local (`ServeurLocal`, ouvert au LAN) et l'arrête en quittant le salon ; l'invité saisit adresse et port. `PartieReseau` ne reçoit que les messages de jeu, par une façade de la session. Le menu Tkinter ne fait que collecter pseudo, adresse et port (`menu/windows/duel_window.py`, validation dans `parametres_duel.py`) puis lance le processus Pygame avec `--mode heberger|rejoindre` ; les écrans du salon et la sortie de partie sont dans `ecrans_duel.py` et `duel_app.py`.
 
 ## Moteur et gestion des parties
 

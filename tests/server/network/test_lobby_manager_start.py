@@ -116,6 +116,78 @@ def test_terminer_ne_libere_pas_un_joueur_deja_dans_un_autre_salon(salons):
     assert salons.salon_du_joueur("a") is autre
 
 
+# --- fin de partie : un duel garde son salon ----------------------------
+
+
+def duel_en_cours(salons):
+    salon = duel_complet(salons)
+    salons.definir_pret("a")
+    salons.definir_pret("b")
+    salons.demarrer(salon.salon_id, "partie-1")
+    return salon
+
+
+def test_conclure_ramene_un_duel_en_attente_avec_ses_deux_joueurs(salons):
+    salon = duel_en_cours(salons)
+
+    salons.conclure(salon.salon_id)
+
+    assert (salon.statut, salon.partie_id) == ("attente", None)
+    assert [p.pseudo for p in salon.participants] == ["Alice", "Bob"]
+    assert [p.pret for p in salon.participants] == [False, False]
+    assert salons.salon_du_joueur("a") is salon and salons.salon_du_joueur("b") is salon
+
+
+def test_apres_conclure_les_deux_joueurs_peuvent_relancer_une_partie(salons):
+    salon = duel_en_cours(salons)
+    salons.conclure(salon.salon_id)
+    assert not salons.peut_demarrer(salon)  # chacun doit se redéclarer prêt
+
+    salons.definir_pret("a")
+    salons.definir_pret("b")
+
+    assert salons.peut_demarrer(salon)
+    salons.demarrer(salon.salon_id, "partie-2")
+    assert salon.partie_id == "partie-2"
+
+
+def test_conclure_ferme_un_salon_solo(salons):
+    salon = salons.creer("a", "Alice", "solo")
+    salons.definir_pret("a")
+    salons.demarrer(salon.salon_id, "p1")
+
+    salons.conclure(salon.salon_id)
+
+    assert salon.statut == "ferme"
+    assert salons.salon_du_joueur("a") is None
+
+
+def test_reouvrir_est_sans_effet_sur_un_salon_qui_n_est_pas_en_cours(salons):
+    salon = duel_complet(salons)
+    salons.definir_pret("a")  # en attente, Alice prête
+
+    salons.reouvrir(salon.salon_id)
+
+    assert salon.participants[0].pret is True  # rien n'a été remis à zéro
+
+
+def test_un_duel_conclu_reste_dans_la_liste_quand_un_joueur_le_quitte(salons):
+    salon = duel_en_cours(salons)
+    salons.conclure(salon.salon_id)
+
+    salons.quitter("b")
+
+    assert salons.lister() == [salon]  # une place libre : on peut le rejoindre
+
+
+def test_l_etat_public_d_un_salon_expose_l_identifiant_public_des_joueurs(salons):
+    salon = duel_complet(salons)
+
+    publics = salons.public(salon)["participants"]
+
+    assert [p["joueur_id"] for p in publics] == ["a", "b"]
+
+
 # --- camps --------------------------------------------------------------
 
 

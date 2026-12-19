@@ -332,17 +332,59 @@ async def test_abandonner_termine_la_partie_pour_les_deux_joueurs(banc):
     )  # aucun trou entre snapshot final et fin
 
 
-async def test_apres_la_fin_le_salon_est_ferme_et_les_joueurs_peuvent_rejouer(banc):
+async def test_apres_la_fin_le_salon_du_duel_est_conserve_et_annonce(banc):
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(msg("abandonner", partie_id=duel.partie_id))
     await lire_jusqu(duel.alice.ws, "partie_finished")
     await lire_jusqu(duel.bob.ws, "partie_finished")
 
-    assert banc.serveur.salons._salons[duel.salon_id].statut == "ferme"
-    await duel.bob.ws.send(msg("creer_salon", {"mode": "solo"}))
-    assert (await recevoir(duel.bob.ws))["type"] == "salon"
-    await duel.alice.ws.send(msg("creer_salon", {"mode": "solo"}))
-    assert (await recevoir(duel.alice.ws))["type"] == "salon"
+    salon_alice = await recevoir(duel.alice.ws)
+    salon_bob = await recevoir(duel.bob.ws)
+
+    for annonce in (salon_alice, salon_bob):
+        salon = annonce["payload"]["salon"]
+        assert annonce["type"] == "salon"
+        assert (salon["salon_id"], salon["statut"]) == (duel.salon_id, "attente")
+        assert [(p["pseudo"], p["pret"]) for p in salon["participants"]] == [
+            ("Alice", False),
+            ("Bob", False),
+        ]
+    assert banc.serveur.salons.salon_du_joueur(duel.alice.joueur_id) is not None
+    assert banc.serveur.salons.salon_du_joueur(duel.bob.joueur_id) is not None
+
+
+async def test_apres_la_fin_les_joueurs_relancent_une_partie_dans_le_meme_salon(banc):
+    duel = await banc.lancer_duel()
+    await duel.alice.ws.send(msg("abandonner", partie_id=duel.partie_id))
+    await lire_jusqu(duel.alice.ws, "salon")
+    await lire_jusqu(duel.bob.ws, "salon")
+    await vider(duel.alice.ws)
+    await vider(duel.bob.ws)
+
+    await duel.alice.ws.send(msg("pret"))
+    await duel.bob.ws.send(msg("pret"))
+    debut = (await lire_jusqu(duel.alice.ws, "debut_partie"))[-1]
+    await lire_jusqu(duel.bob.ws, "debut_partie")
+
+    assert debut["partie_id"] != duel.partie_id  # une nouvelle partie
+    assert debut["payload"]["salon_id"] == duel.salon_id  # dans le même salon
+    assert banc.serveur.salons.obtenir(duel.salon_id).statut == "en_cours"
+
+
+async def test_un_solo_ferme_son_salon_a_la_fin_comme_avant(banc):
+    alice = await banc.joueur("Alice")
+    await alice.ws.send(msg("creer_salon", {"mode": "solo"}))
+    salon_id = (await recevoir(alice.ws))["payload"]["salon"]["salon_id"]
+    await alice.ws.send(msg("pret"))
+    partie_id = (await lire_jusqu(alice.ws, "snapshot"))[-1]["partie_id"]
+
+    await alice.ws.send(msg("abandonner", partie_id=partie_id))
+    await lire_jusqu(alice.ws, "partie_finished")
+
+    assert banc.serveur.salons._salons[salon_id].statut == "ferme"
+    await rien_a_recevoir(alice.ws)  # pas de salon à annoncer
+    await alice.ws.send(msg("creer_salon", {"mode": "solo"}))
+    assert (await recevoir(alice.ws))["type"] == "salon"
 
 
 async def test_apres_la_fin_plus_aucun_snapshot_ni_action(banc):
@@ -352,6 +394,7 @@ async def test_apres_la_fin_plus_aucun_snapshot_ni_action(banc):
     await lire_jusqu(duel.bob.ws, "partie_finished")
 
     await banc.avancer(3)
+    assert (await recevoir(duel.alice.ws))["type"] == "salon"  # puis plus rien
     await rien_a_recevoir(duel.alice.ws)
     await duel.alice.ws.send(action(duel.partie_id, "a1"))
 
@@ -362,11 +405,13 @@ async def test_abandonner_deux_fois_ne_produit_qu_une_fin(banc):
     duel = await banc.lancer_duel()
     await duel.alice.ws.send(msg("abandonner", partie_id=duel.partie_id))
     await lire_jusqu(duel.alice.ws, "partie_finished")
+    assert (await recevoir(duel.alice.ws))["type"] == "salon"
 
     await duel.alice.ws.send(msg("abandonner", partie_id=duel.partie_id))
 
     assert (await recevoir(duel.alice.ws))["payload"]["code"] == "partie_non_demarree"
     await lire_jusqu(duel.bob.ws, "partie_finished")
+    assert (await recevoir(duel.bob.ws))["type"] == "salon"
     await rien_a_recevoir(duel.bob.ws)  # une seule fin
 
 

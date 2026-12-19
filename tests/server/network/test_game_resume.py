@@ -246,6 +246,8 @@ async def test_celui_qui_etait_deconnecte_apprend_la_fin_quand_il_revient(banc):
     assert recus[0]["payload"]["etat"] == "victoire"  # Bob a abandonné : Alice gagne
     assert recus[1]["payload"]["vainqueur"] == "A"
     assert recus[1]["payload"]["raison"] == "abandon"
+    salon = await recevoir(ws)  # le salon l'attend : il l'apprend avec le résultat
+    assert (salon["type"], salon["payload"]["salon"]["statut"]) == ("salon", "attente")
     await rien_a_recevoir(ws)
     assert banc.serveur._parties_reseau == {}  # tout a été livré : plus rien à suivre
 

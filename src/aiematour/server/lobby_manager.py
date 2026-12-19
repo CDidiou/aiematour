@@ -148,6 +148,34 @@ class GestionnaireSalons:
             salon.partie_id = partie_id
             return salon
 
+    def conclure(self, salon_id: str) -> SalonInterne:
+        """Fin de partie : un duel garde son salon, un solo le ferme.
+
+        Un duel revient en attente avec ses deux joueurs (``reouvrir``) ; le solo
+        n'a pas de revanche à organiser, son salon est fermé (``terminer``).
+        """
+        with self._lock:
+            if self._salons[salon_id].mode == "solo":
+                return self.terminer(salon_id)
+            return self.reouvrir(salon_id)
+
+    def reouvrir(self, salon_id: str) -> SalonInterne:
+        """Ramène un salon dont la partie vient de finir à l'attente.
+
+        Les participants restent dans le salon, la partie est oubliée et chacun
+        doit se déclarer prêt de nouveau pour en lancer une autre. Tolérant :
+        sans effet sur un salon qui n'est pas en cours (déjà rouvert, fermé).
+        """
+        with self._lock:
+            salon = self._salons[salon_id]
+            if salon.statut != "en_cours":
+                return salon
+            salon.statut = "attente"
+            salon.partie_id = None
+            for participant in salon.participants:
+                participant.pret = False
+            return salon
+
     def terminer(self, salon_id: str) -> SalonInterne:
         """Ferme le salon d'une partie finie : ses joueurs sont libérés.
 
@@ -191,7 +219,12 @@ class GestionnaireSalons:
             "mode": salon.mode,
             "statut": salon.statut,
             "participants": [
-                {"pseudo": p.pseudo, "pret": p.pret, "camp": p.camp}
+                {
+                    "pseudo": p.pseudo,
+                    "pret": p.pret,
+                    "camp": p.camp,
+                    "joueur_id": p.joueur_id,
+                }
                 for p in salon.participants
             ],
             "capacite_max": 2,

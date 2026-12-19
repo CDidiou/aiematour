@@ -7,7 +7,9 @@ modules dédiés.
 
 import argparse
 import logging
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import cast
 
 import pygame
@@ -21,7 +23,7 @@ from aiematour.client.view import Issue
 from aiematour.common.actions import ResultatAction
 from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.config import app_config, logging_setup
-from aiematour.config.config_models import UserConfig, WindowSettings
+from aiematour.config.config_models import AppConfig, UserConfig, WindowSettings
 from aiematour.resources.adapters.audio_pygame import AdaptateurAudioPygame
 from aiematour.resources.adapters.pygame import AdaptateurPygame
 from aiematour.resources.manager import GestionnaireRessources
@@ -149,15 +151,26 @@ def executer_boucle(
     log.info("Fin du jeu")
 
 
-def main(difficulte: str = "normal") -> None:
-    """Configure puis lance une partie Pygame."""
-    log.info("Difficulté reçue : %s", difficulte)
-    config = app_config.load_config()
-    preferences = app_config.load_user_config()
-    logging_setup.configure_logging(config.logging)
-    regles = selectionner_regles(difficulte, preferences)
+@dataclass(frozen=True, slots=True)
+class ContexteGraphique:
+    """Ce que toute boucle de jeu reçoit une fois la fenêtre et les ressources prêtes."""
 
-    client = None
+    ecran: pygame.Surface
+    surface_jeu: pygame.Surface
+    polices: tuple[pygame.font.Font, pygame.font.Font]
+    images: dict[str, pygame.Surface]
+    ressources: GestionnaireRessources
+
+
+@contextmanager
+def contexte_graphique(
+    config: AppConfig, preferences: UserConfig
+) -> Iterator[ContexteGraphique]:
+    """Ouvre Pygame, la fenêtre et les ressources ; referme tout à la sortie.
+
+    Partagé par le solo (``main``) et le duel (``duel_app.main_duel``) : la
+    fermeture est la même, même si l'ouverture échoue à mi-chemin.
+    """
     ressources = None
     try:
         pygame.init()
@@ -201,31 +214,58 @@ def main(difficulte: str = "normal") -> None:
         }
         if "tour" in ressources.theme.images:
             images["tour"] = cast(pygame.Surface, ressources.image("tour"))
-
-        if "musique_jeu" in theme.sons:
-            try:
-                ressources.son("musique_jeu").play(-1)
-            except Exception:
-                log.warning("Musique du jeu indisponible", exc_info=True)
-
-        # Le mode triche se déduit du profil de règles : `selectionner_regles`
-        # renvoie REGLES_CHEAT si l'interrupteur est actif, et la partie locale
-        # en fait alors une session de triche.
-        client = PartieLocale(difficulte, regles)
-        executer_boucle(ecran, surface_jeu, polices, images, client, ressources)
-
-    except Exception:
-        log.exception("Erreur pendant l'exécution du jeu")
-        raise
-
+        yield ContexteGraphique(ecran, surface_jeu, polices, images, ressources)
     finally:
-        if client is not None:
-            client.fermer()
         if ressources is not None:
             ressources.fermer()
         log.info("Fermeture de Pygame")
         pygame.display.quit()
         pygame.quit()
+
+
+def jouer_musique(ressources: GestionnaireRessources, *, active: bool) -> None:
+    """Lance ou arrête la musique de jeu ; son absence ne gêne jamais la partie."""
+    if "musique_jeu" not in ressources.theme.sons:
+        return
+    try:
+        son = ressources.son("musique_jeu")
+        if active:
+            son.play(-1)
+        else:
+            son.stop()
+    except Exception:
+        log.warning("Musique du jeu indisponible", exc_info=True)
+
+
+def main(difficulte: str = "normal") -> None:
+    """Configure puis lance une partie Pygame."""
+    log.info("Difficulté reçue : %s", difficulte)
+    config = app_config.load_config()
+    preferences = app_config.load_user_config()
+    logging_setup.configure_logging(config.logging)
+    regles = selectionner_regles(difficulte, preferences)
+
+    try:
+        with contexte_graphique(config, preferences) as graphique:
+            jouer_musique(graphique.ressources, active=True)
+            # Le mode triche se déduit du profil de règles : `selectionner_regles`
+            # renvoie REGLES_CHEAT si l'interrupteur est actif, et la partie locale
+            # en fait alors une session de triche.
+            client = PartieLocale(difficulte, regles)
+            try:
+                executer_boucle(
+                    graphique.ecran,
+                    graphique.surface_jeu,
+                    graphique.polices,
+                    graphique.images,
+                    client,
+                    graphique.ressources,
+                )
+            finally:
+                client.fermer()
+    except Exception:
+        log.exception("Erreur pendant l'exécution du jeu")
+        raise
 
 
 if __name__ == "__main__":

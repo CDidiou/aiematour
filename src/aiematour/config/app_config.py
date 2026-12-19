@@ -100,6 +100,9 @@ def save_user_config(
     theme: str | None = None,
     difficulty: str | None = None,
     server: str | None = None,
+    pseudo: str | None = None,
+    address: str | None = None,
+    port: int | None = None,
 ) -> UserConfig:
     """Met à jour les seules préférences fournies et les enregistre atomiquement."""
     destination = (
@@ -123,6 +126,12 @@ def save_user_config(
         data["game"]["difficulty"] = difficulty
     if server is not None:
         data["network"]["server"] = server
+    if pseudo is not None:
+        data["pseudo"]["name"] = pseudo
+    if address is not None:
+        data["network"]["address"] = address
+    if port is not None:
+        data["network"]["port"] = port
     updated = UserConfig.model_validate(data)
 
     destination.parent.mkdir(parents=True, exist_ok=True)

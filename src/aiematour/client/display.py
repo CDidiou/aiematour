@@ -22,6 +22,7 @@ from aiematour.resources.theme import Theme
 
 BLANC, NOIR = (255, 255, 255), (20, 20, 20)
 BLEU, ROUGE = (50, 110, 230), (220, 60, 60)
+AIDE_SORTIE_SOLO = "Échap : retour au menu"
 
 
 def _attribut_imbrique(objet: object, chemin: tuple[str, ...]) -> object | None:
@@ -57,6 +58,9 @@ def _alpha(theme: Theme | None, nom: str, defaut: int) -> int:
     if valeur is None:
         valeur = _attribut_imbrique(theme, ("effets", nom))
     return int(cast(int, valeur)) if valeur is not None else defaut
+
+
+couleur_theme = _rgb  # couleur d'un thème avec repli : pour les écrans hors terrain
 
 
 def couleur_camp(
@@ -106,6 +110,7 @@ def _dessiner_fin_partie(
     titre: str,
     couleur_titre: tuple[int, int, int],
     theme: Theme | None = None,
+    aide_sortie: str = AIDE_SORTIE_SOLO,
 ) -> None:
     """Affiche le panneau central de fin de partie (victoire, défaite ou égalité)."""
     petite, grande = polices
@@ -148,7 +153,7 @@ def _dessiner_fin_partie(
     texte(
         ecran,
         petite,
-        "Échap : retour au menu",
+        aide_sortie,
         centre_x,
         centre_y + 30,
         theme=theme,
@@ -159,6 +164,7 @@ def dessiner_victoire(
     ecran: pygame.Surface,
     polices: tuple[pygame.font.Font, pygame.font.Font],
     theme: Theme | None = None,
+    aide_sortie: str = AIDE_SORTIE_SOLO,
 ) -> None:
     _dessiner_fin_partie(
         ecran,
@@ -171,6 +177,7 @@ def dessiner_victoire(
             defaut=(255, 220, 0),
         ),
         theme,
+        aide_sortie,
     )
 
 
@@ -178,6 +185,7 @@ def dessiner_defaite(
     ecran: pygame.Surface,
     polices: tuple[pygame.font.Font, pygame.font.Font],
     theme: Theme | None = None,
+    aide_sortie: str = AIDE_SORTIE_SOLO,
 ) -> None:
     _dessiner_fin_partie(
         ecran,
@@ -190,6 +198,7 @@ def dessiner_defaite(
             defaut=(220, 80, 80),
         ),
         theme,
+        aide_sortie,
     )
 
 
@@ -197,6 +206,7 @@ def dessiner_egalite(
     ecran: pygame.Surface,
     polices: tuple[pygame.font.Font, pygame.font.Font],
     theme: Theme | None = None,
+    aide_sortie: str = AIDE_SORTIE_SOLO,
 ) -> None:
     _dessiner_fin_partie(
         ecran,
@@ -209,6 +219,7 @@ def dessiner_egalite(
             defaut=(220, 220, 220),
         ),
         theme,
+        aide_sortie,
     )
 
 
@@ -300,6 +311,7 @@ def dessiner(
     resultat_action: ResultatAction | None = None,
     theme: Theme | None = None,
     afficher_portee: bool = True,
+    aide_sortie: str = AIDE_SORTIE_SOLO,
 ) -> None:
     """Dessine la partie décrite par ``vue``, du point de vue de ``vue.mon_camp``.
 
@@ -531,8 +543,8 @@ def dessiner(
 
     issue = vue.issue
     if issue == "victoire":
-        dessiner_victoire(ecran, polices, theme)
+        dessiner_victoire(ecran, polices, theme, aide_sortie)
     elif issue == "defaite":
-        dessiner_defaite(ecran, polices, theme)
+        dessiner_defaite(ecran, polices, theme, aide_sortie)
     elif issue == "egalite":
-        dessiner_egalite(ecran, polices, theme)
+        dessiner_egalite(ecran, polices, theme, aide_sortie)

@@ -23,8 +23,8 @@ Rôles :
   ``RECONNEXION`` pendant les nouvelles tentatives, ``FERMEE`` en fin
   définitive avec un message lisible.
 
-Hors périmètre ici : le parcours salon (créer, rejoindre, prêt). Les messages de
-salon sont ignorés ; ils relèvent de l'étape 2.
+Hors périmètre ici : le parcours salon (créer, rejoindre, prêt), porté par
+``SessionDuel`` (``client/session_duel.py``), qui ne lui transmet que les messages de jeu.
 
 Tout se passe dans ``mettre_a_jour`` (fil de la boucle graphique) : la liaison
 ne fait que ranger les messages dans une file.
@@ -107,6 +107,7 @@ class PartieReseau:
         self._en_attente: OrderedDict[str, tuple[str, float, float]] = OrderedDict()
         self._resultats: list[ResultatAction] = []
         self._liaison_morte_traitee = False
+        self._silence = 0.0  # secondes écoulées sans nouveau snapshot
 
     # -- PartieClient ----------------------------------------------------------------
 
@@ -122,6 +123,7 @@ class PartieReseau:
                 self._renvoyer_en_attente()
         if ecoule > 0:  # un temps négatif ou nul est ignoré ; une veille est plafonnée
             self._tampon.avancer(min(ecoule, MAX_RATTRAPAGE) / DT)
+            self._silence += min(ecoule, MAX_RATTRAPAGE)
         self._vue = self._tampon.vue()
         if (
             self._liaison.statut.etat is EtatConnexion.FERMEE
@@ -172,6 +174,15 @@ class PartieReseau:
     # -- Extras (hors contrat) -----------------------------------------------------
 
     @property
+    def secondes_sans_snapshot(self) -> float:
+        """Temps écoulé depuis le dernier snapshot appliqué.
+
+        La simulation est suspendue quand un joueur est déconnecté : le serveur
+        n'envoie alors plus rien. L'écran s'en sert pour dire que la partie attend.
+        """
+        return self._silence
+
+    @property
     def dernier_tick(self) -> int | None:
         """Tick du dernier snapshot appliqué (pour l'affichage de debug et les tests)."""
         return self._dernier_tick
@@ -210,6 +221,7 @@ class PartieReseau:
         self._tampon.vider()
         self._vue = None
         self._dernier_tick = None
+        self._silence = 0.0
 
     def _snapshot(self, message: dict[str, Any]) -> None:
         if self._parametres is None or message.get("partie_id") != self._partie_id:
@@ -226,6 +238,7 @@ class PartieReseau:
             return
         self._tampon.ajouter(tick, vue)
         self._dernier_tick = tick
+        self._silence = 0.0
 
     def _action_result(self, payload: dict[str, Any]) -> None:
         demande = self._en_attente.pop(payload["action_id"], None)

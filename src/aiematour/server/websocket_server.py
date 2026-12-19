@@ -564,10 +564,17 @@ class ServeurWebSocket:
             },
         )
         if token:
-            # Joueur en partie : snapshot complet avant que la simulation reprenne.
             partie = self._partie_du(joueur.joueur_id)
             if partie is not None:
+                # Joueur en partie : snapshot complet avant que la simulation
+                # reprenne. Son salon lui sera annoncé à la fin de la partie.
                 self._servir(canal, partie, joueur.joueur_id, reprise=True)
+            else:
+                # Joueur au salon : il retrouve le sien tel qu'il est maintenant,
+                # il n'a pas vu ce qui a changé pendant son absence.
+                salon = self.salons.salon_du_joueur(joueur.joueur_id)
+                if salon is not None:
+                    await canal.envoyer("salon", {"salon": self.salons.public(salon)})
         return True
 
     # ------------------------------------------------------------------
@@ -814,6 +821,7 @@ class ServeurWebSocket:
                         tick=session.tick,
                     )
                     self._fin_livree(partie, joueur_id)
+                    self._annoncer_salon(canal, joueur_id)
         except ConnectionClosed:
             pass  # il se resynchronisera à son retour
         except (PartieInconnue, AccesRefuse):
@@ -845,12 +853,16 @@ class ServeurWebSocket:
         *,
         sauf: CanalClient | None = None,
     ) -> None:
-        """Si la partie vient de se terminer : libère le salon et prévient les joueurs."""
+        """Si la partie vient de se terminer : conclut le salon et prévient les joueurs.
+
+        Un duel garde son salon (retour en attente, chacun doit se redéclarer
+        prêt) et ses joueurs en sont informés ; un solo ferme le sien.
+        """
         if partie.terminee or session.partie.etat == "en_cours":
             return
         partie.terminee = True
         partie.fin_a_livrer = set(partie.joueurs)
-        self.salons.terminer(partie.salon_id)
+        self.salons.conclure(partie.salon_id)
         for joueur_id in partie.joueurs:
             joueur = self.joueurs.get(joueur_id)
             canal = joueur.canal if joueur is not None else None
@@ -864,15 +876,27 @@ class ServeurWebSocket:
         if not partie.fin_a_livrer:
             self._parties_reseau.pop(partie.partie_id, None)
 
+    def _annoncer_salon(self, canal: CanalClient, joueur_id: str) -> None:
+        """Après la fin de sa partie, un joueur de duel apprend que son salon l'attend.
+
+        Il le sait ainsi à l'instant où il lit le résultat, même s'il était
+        déconnecté à la fin et ne revient que plus tard.
+        """
+        salon = self.salons.salon_du_joueur(joueur_id)
+        if salon is not None and salon.statut == "attente":
+            canal.envoyer_en_fond("salon", {"salon": self.salons.public(salon)})
+
     def _clore_suivi(self, partie: PartieReseau) -> None:
-        """La session a disparu du gestionnaire : on oublie la partie et on libère le salon."""
+        """La session a disparu du gestionnaire : on oublie la partie et on conclut le salon."""
         self._parties_reseau.pop(partie.partie_id, None)
         for joueur_id in partie.joueurs:
             if self._partie_du_joueur.get(joueur_id) == partie.partie_id:
                 del self._partie_du_joueur[joueur_id]
         if not partie.terminee:
             partie.terminee = True
-            self.salons.terminer(partie.salon_id)
+            salon = self.salons.conclure(partie.salon_id)
+            if salon.statut == "attente":  # aucune fin ne sera livrée : on prévient
+                self._diffuser_salon(salon)
 
     def _oublier_joueur(self, joueur_id: str) -> None:
         """Un joueur est purgé : plus rien à lui livrer."""

@@ -179,6 +179,27 @@ def test_un_serveur_trop_lent_est_arrete_apres_le_delai():
     assert "terminate" in processus.appels
 
 
+def test_un_arret_demande_pendant_le_demarrage_l_annule_sans_orphelin():
+    """L'utilisateur annule l'hébergement alors que le serveur n'a pas encore répondu."""
+    processus = FauxProcessus()
+    sondes = []
+
+    def sonde(*_args):
+        sondes.append(1)
+        if len(sondes) == 3:  # 1 : port libre ?  2, 3 : le serveur répond-il ?
+            serveur.arreter()  # ce que ferait un autre fil, ici et maintenant
+        return False
+
+    serveur, _ = _serveur(processus, sonde, port=9100, delai_demarrage_s=60)
+
+    with pytest.raises(ServeurLocalErreur, match="annulé"):
+        serveur.demarrer()
+
+    assert not serveur.actif
+    assert serveur.adresse is None
+    assert "terminate" in processus.appels
+
+
 def test_un_lancement_impossible_est_une_erreur_du_serveur_local():
     def lanceur(*_a, **_k):
         raise FileNotFoundError("python introuvable")

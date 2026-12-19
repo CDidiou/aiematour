@@ -109,6 +109,9 @@ class ParticipantSalon(ModeleStrict):
     pseudo: Pseudo
     pret: StrictBool
     camp: Literal["A", "B"] | None = None
+    # Identifiant public du joueur (celui de ``connecte.profil``) : il permet à un
+    # client de se reconnaître dans le salon, deux joueurs pouvant avoir le même pseudo.
+    joueur_id: Identifiant | None = None
 
 
 class SalonPublic(ModeleStrict):

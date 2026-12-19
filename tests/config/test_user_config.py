@@ -234,3 +234,29 @@ def test_load_user_config_apres_sauvegarde(
     assert rechargee.display.theme == "dark"
     assert rechargee.game.difficulty == "expert"
     assert rechargee.network.server == "local"
+
+
+def test_save_user_config_memorise_pseudo_adresse_et_port_du_duel(tmp_path: Path):
+    chemin = tmp_path / "config_user.yaml"
+
+    config = save_user_config(
+        path=chemin, pseudo="Alice", address="192.168.1.20", port=9000
+    )
+
+    assert (config.pseudo.name, config.network.address, config.network.port) == (
+        "Alice",
+        "192.168.1.20",
+        9000,
+    )
+    relue = load_user_config(chemin)
+    assert (relue.pseudo.name, relue.network.address, relue.network.port) == (
+        "Alice",
+        "192.168.1.20",
+        9000,
+    )
+    assert relue.display.theme == config.display.theme  # le reste est préservé
+
+
+def test_save_user_config_refuse_un_port_invalide(tmp_path: Path):
+    with pytest.raises(ValidationError):
+        save_user_config(path=tmp_path / "config_user.yaml", port=70000)

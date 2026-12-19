@@ -34,8 +34,19 @@ DELAI_ARRET_S = 5.0
 INTERVALLE_SONDE_S = 0.05
 
 
+_DEMARRAGE_ANNULE = "Le démarrage du serveur a été annulé."
+
+
 class ServeurLocalErreur(RuntimeError):
     """Le serveur local n'a pas pu démarrer ou n'est plus joignable."""
+
+
+class PortOccupeErreur(ServeurLocalErreur):
+    """Le port demandé est déjà pris : un autre serveur (ou programme) l'écoute."""
+
+    def __init__(self, port: int) -> None:
+        super().__init__(f"Le port {port} est déjà utilisé.")
+        self.port = port
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,13 +137,14 @@ class ServeurLocal:
         """Lance le serveur et attend qu'il accepte les connexions.
 
         Lève ``ServeurLocalErreur`` si le port est occupé, si le processus
-        s'arrête, ou si le délai de démarrage est dépassé.
+        s'arrête, si le délai de démarrage est dépassé, ou si ``arreter()`` est
+        appelé (depuis un autre fil) avant que le serveur ne réponde.
         """
         if self._processus is not None:
             raise ServeurLocalErreur("Le serveur local est déjà démarré.")
         port = self._port_demande if self._port_demande is not None else port_libre()
         if self._sonde(HOTE_LOCAL, port):
-            raise ServeurLocalErreur(f"Le port {port} est déjà utilisé.")
+            raise PortOccupeErreur(port)
 
         commande = commande_serveur(self._bind, port, self._config)
         logger.info("Démarrage du serveur local : %s", commande)
@@ -158,14 +170,18 @@ class ServeurLocal:
         except ServeurLocalErreur:
             self.arreter()
             raise
+        if self._processus is None:  # arrêté depuis un autre fil pendant l'attente
+            raise ServeurLocalErreur(_DEMARRAGE_ANNULE)
         self._adresse = AdresseServeur(HOTE_LOCAL, port)
         return self._adresse
 
     def _attendre(self, port: int) -> None:
         fin = self._horloge() + self._delai_demarrage_s
         while True:
-            assert self._processus is not None
-            code = self._processus.poll()
+            processus = self._processus
+            if processus is None:  # ``arreter()`` appelé depuis un autre fil
+                raise ServeurLocalErreur(_DEMARRAGE_ANNULE)
+            code = processus.poll()
             if code is not None:
                 raise ServeurLocalErreur(
                     f"Le serveur s'est arrêté (code {code}) : {self._fin_du_journal()}"
@@ -220,6 +236,7 @@ class ServeurLocal:
 
 __all__ = [
     "AdresseServeur",
+    "PortOccupeErreur",
     "ServeurLocal",
     "ServeurLocalErreur",
     "commande_serveur",

@@ -22,6 +22,8 @@ L'identité du joueur survit à la connexion. Un jeton opaque permet de reprendr
 
 Les opérations prévues couvrent la création, la liste, l'entrée et la sortie d'un salon, ainsi que l'indication qu'un joueur est prêt. Un salon accueille au plus deux joueurs et aucun spectateur. Le serveur décide du démarrage et communique les informations initiales de la partie.
 
+Dans un duel, la fin d'une partie ne ferme pas le salon : il repasse à l'état `attente`, les participants sont conservés et leur état « prêt » est remis à zéro, ce qui permet de rejouer. Après le `partie_finished` de chaque joueur, le serveur lui envoie un message `salon` à jour. À la reprise d'un joueur qui n'a plus de partie en cours, le serveur lui renvoie aussi son `salon`. Un salon solo est fermé en fin de partie. Chaque entrée de `participants` expose `joueur_id`, pour qu'un client reconnaisse sa propre ligne.
+
 Un salon et sa partie associée restent deux objets distincts. Les identifiants `salon_id` et `partie_id` ne sont pas interchangeables.
 
 ## Actions et résultats

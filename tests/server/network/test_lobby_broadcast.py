@@ -194,6 +194,7 @@ async def test_apres_une_reprise_les_notifications_vont_a_la_nouvelle_connexion(
     await banc.couper(alice.ws, alice.joueur_id)
     banc.horloge.t = DELAI_RECONNEXION - 1
     nouvelle, _, _ = await banc.ouvrir("Alice", alice.jeton)
+    assert (await recevoir(nouvelle))["type"] == "salon"  # son salon, à la reprise
 
     await bob.ws.send(msg("pret"))
     notification = await recevoir(nouvelle)
@@ -207,6 +208,7 @@ async def test_une_connexion_remplacee_ne_recoit_plus_rien(banc):
         "Alice", alice.jeton
     )  # ancienne fermée par le serveur
     await asyncio.wait_for(alice.ws.wait_closed(), timeout=2)
+    assert (await recevoir(nouvelle))["type"] == "salon"  # son salon, à la reprise
 
     await bob.ws.send(msg("pret"))
 

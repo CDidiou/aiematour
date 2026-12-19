@@ -10,7 +10,7 @@ Ce document est l'unique référence de l'état constaté du projet. Il distingu
 | V2 — démonstrateur de duel LAN | En cours | C'est la priorité actuelle. |
 | Préparation des contrats (étape 0) | Référencée dans la roadmap | Les validations effectives doivent être confirmées avant clôture. |
 | Abstraction de partie et intégration réseau (étape 1) | Réalisée selon le suivi de réalisation | Le parcours utilisateur complet de salon reste distinct. |
-| Parcours complet du duel (étape 2) | À réaliser / valider | Hébergement, jonction, parcours graphique et essai sur deux machines. |
+| Parcours complet du duel (étape 2) | Implémenté ; essai deux machines (2.6) à réaliser | Hébergement, jonction, salon, partie, retour au salon, états de connexion : codés et testés en boucle locale (voir `docs/testing/lan-trial.md` pour l'essai restant). |
 | Durcissement V2 (étape 3) | À réaliser / valider | Reconnexion, resynchronisation, non-régression et validation finale. |
 
 ## Points de validation de la V2

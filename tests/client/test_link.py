@@ -176,6 +176,17 @@ def test_fermer_est_rapide_et_idempotent(serveur, ouvrir):
     assert liaison.envoyer("ping", {"horodatage_client": 1.0}) is False
 
 
+def test_fermer_envoie_d_abord_ce_qui_est_deja_depose(serveur, ouvrir):
+    """« Quitter le salon » puis fermer : le serveur doit recevoir le départ."""
+    liaison = ouvrir(serveur)
+    collecter(liaison, lambda e: "snapshot" in types(e))
+
+    assert liaison.envoyer("ping", {"horodatage_client": 1.0})
+    liaison.fermer()
+
+    assert attendre(lambda: any(m["type"] == "ping" for m in serveur.messages_recus))
+
+
 def test_une_adresse_injoignable_ferme_tout_de_suite_avec_un_message(serveur, ouvrir):
     port = serveur.port
     serveur.arreter()

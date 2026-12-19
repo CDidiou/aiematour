@@ -31,8 +31,22 @@ def _lancer_jeu(arguments: Sequence[str]) -> None:
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--difficulty", choices=NIVEAUX.keys(), default="normal")
+    parser.add_argument(
+        "--mode", choices=("solo", "heberger", "rejoindre"), default="solo"
+    )
+    parser.add_argument("--pseudo", help="pseudo du joueur (duel)")
+    parser.add_argument("--hote", help="adresse de l'hôte à rejoindre (duel)")
+    parser.add_argument("--port", type=int, help="port du serveur (duel)")
     options = parser.parse_args(arguments)
-    lancer_partie(difficulte=options.difficulty)
+    if options.mode == "solo":
+        lancer_partie(difficulte=options.difficulty)
+        return
+    if options.mode == "rejoindre" and not options.hote:
+        parser.error("--mode rejoindre demande --hote")
+    from aiematour.client.duel_app import main_duel
+
+    pseudo = options.pseudo or ("Hôte" if options.mode == "heberger" else "Invité")
+    main_duel(options.mode, pseudo, hote=options.hote, port=options.port)
 
 
 def main(argv: Sequence[str] | None = None) -> None:

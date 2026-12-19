@@ -52,6 +52,13 @@ uv run pytest -q tests/server/engine/test_ai.py
 
 La suite complète est la vérification automatisée de référence. Un résultat ponctuel ne doit être publié comme état courant qu'après exécution sur la révision concernée ; le résultat et les écarts sont alors consignés dans `development/status.md`.
 
+## Duel LAN (étape 2)
+
+- `tests/client/test_session_duel.py` : parcours de la session avec liaison, serveur et partie factices (`fake_duel.py`) ;
+- `tests/client/test_ecrans_duel.py`, `test_cli_jeu.py`, `test_parametres_duel.py` : écrans, sortie de partie, arguments du processus de jeu, validation des saisies ;
+- `tests/client/test_duel_reel.py` : deux sessions réelles contre un vrai serveur en sous-processus (boucle locale), jusqu'à l'arrêt du serveur ;
+- les fenêtres Tkinter ne sont pas testées automatiquement ; l'essai sur deux machines suit `docs/testing/lan-trial.md`.
+
 ## Limites et validation de la V2
 
 Les tests automatisés ne remplacent pas l'essai d'acceptation sur deux machines physiques. La validation du duel doit notamment couvrir le parcours de création et de jonction d'un salon, une partie complète, les interruptions réseau, la reprise, la fin de partie et le maintien du mode solo.

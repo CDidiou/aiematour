@@ -137,7 +137,9 @@ async def test_creer_salon_repond_l_etat_du_salon(banc):
         "normal",
         "attente",
     )
-    assert salon["participants"] == [{"pseudo": "Alice", "pret": False, "camp": "A"}]
+    assert salon["participants"] == [
+        {"pseudo": "Alice", "pret": False, "camp": "A", "joueur_id": alice.joueur_id}
+    ]
     assert salon["capacite_max"] == 2
 
 
@@ -187,8 +189,8 @@ async def test_rejoindre_repond_l_etat_a_deux_joueurs(banc):
 
     assert reponse["type"] == "salon"
     assert reponse["payload"]["salon"]["participants"] == [
-        {"pseudo": "Alice", "pret": False, "camp": "A"},
-        {"pseudo": "Bob", "pret": False, "camp": "B"},
+        {"pseudo": "Alice", "pret": False, "camp": "A", "joueur_id": alice.joueur_id},
+        {"pseudo": "Bob", "pret": False, "camp": "B", "joueur_id": bob.joueur_id},
     ]
 
 

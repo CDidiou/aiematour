@@ -2,8 +2,8 @@
 
 Le menu exprime une intention :
 - jouer en solo ;
-- héberger une partie ;
-- rejoindre une partie ;
+- héberger un duel LAN (pseudo, port ; 0 = automatique) ;
+- rejoindre un duel LAN (pseudo, adresse de l'hôte, port) ;
 - afficher les personnages ;
 - modifier les paramètres.
 Un orchestrateur décide ensuite quel client créer et quel écran afficher.
@@ -120,4 +120,4 @@ Les écrans sont des scènes graphiques.
 La partie est un service métier utilisé par ces scènes.
 
 Par exemple, Jeu.tscn ne devrait pas contenir les règles de jeu, le protocole réseau ou la gestion des sessions.
-Il devrait consommer le contrat PartieClient, exactement comme le futur écran de jeu Pygame.
+Il devrait consommer le contrat PartieClient, exactement comme le futur écran de jeu Pygame.

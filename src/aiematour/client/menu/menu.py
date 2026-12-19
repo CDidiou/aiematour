@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import subprocess
-import sys
 import tkinter as tk
 import tkinter.font as tkfont
 from collections.abc import Mapping
@@ -14,9 +13,19 @@ from typing import cast
 
 from aiematour.client.menu.components.button import creer_bouton
 from aiematour.client.menu.windows.cards_window import ouvrir_cartes
+from aiematour.client.menu.windows.duel_window import ouvrir_duel
 from aiematour.client.menu.windows.settings_window import (
     DIFFICULTES,
     ouvrir_settings,
+)
+from aiematour.client.parametres_duel import (
+    MODE_HEBERGER,
+    MODE_REJOINDRE,
+    PORT_PAR_DEFAUT,
+    ModeDuel,
+    SaisieDuel,
+    arguments_duel,
+    commande_jeu,
 )
 from aiematour.config import app_config, logging_setup
 from aiematour.config.config_models import AppConfig
@@ -28,7 +37,7 @@ from aiematour.resources.manager import GestionnaireRessources
 logger = logging.getLogger(__name__)
 
 LARGEUR_MENU = 480
-HAUTEUR_MENU = 600
+HAUTEUR_MENU = 700
 
 
 class _AdaptateurAudioInactif:
@@ -88,21 +97,16 @@ def _creer_gestionnaire(
         raise
 
 
-def lancer_jeu(fenetre: tk.Tk, difficulte: str) -> None:
-    logger.info("Lancement du jeu - difficulté : %s", difficulte)
-    if getattr(sys, "frozen", False):
-        # Exécutable PyInstaller
-        commande = [sys.executable, "--aiematour-jeu", "--difficulty", difficulte]
+def lancer_jeu(
+    fenetre: tk.Tk, difficulte: str, arguments: list[str] | None = None
+) -> None:
+    """Lance le processus de jeu : solo, ou duel si `arguments_duel` est fourni."""
+    if arguments is None:
+        logger.info("Lancement du jeu - difficulté : %s", difficulte)
+        commande = commande_jeu(["--difficulty", difficulte])
     else:
-        # Python / Poetry / VS Code
-        commande = [
-            sys.executable,
-            "-m",
-            "aiematour.client",
-            "--aiematour-jeu",
-            "--difficulty",
-            difficulte,
-        ]
+        logger.info("Lancement d'un duel LAN (%s)", arguments[1])
+        commande = commande_jeu(arguments)
 
     fenetre.withdraw()
     try:
@@ -319,6 +323,31 @@ def main() -> None:
         def jouer() -> None:
             lancer_jeu(fenetre_menu, DIFFICULTES[etat["difficulte"]])
 
+        def ouvrir_duel_lan(mode: ModeDuel) -> None:
+            reseau = preferences.network
+            port = reseau.port if mode == MODE_REJOINDRE else PORT_PAR_DEFAUT
+            adresse = reseau.address if mode == MODE_REJOINDRE else ""
+
+            def lancer(saisie: SaisieDuel) -> None:
+                lancer_jeu(
+                    fenetre_menu,
+                    DIFFICULTES[etat["difficulte"]],
+                    arguments_duel(
+                        saisie.mode, saisie.pseudo, hote=saisie.hote, port=saisie.port
+                    ),
+                )
+
+            ouvrir_duel(
+                fenetre_menu,
+                mode,
+                preferences.pseudo.name,
+                adresse,
+                port,
+                couleurs,
+                polices,
+                lancer,
+            )
+
         def fermer_menu() -> None:
             try:
                 fenetre_menu.destroy()
@@ -351,6 +380,24 @@ def main() -> None:
             jouer,
             couleur_survol=couleurs["primaire_survol"],
         ).pack(pady=(14, 6), padx=28)
+
+        creer_bouton(
+            conteneur,
+            "HÉBERGER UN DUEL",
+            couleurs["bouton"],
+            polices["gras"],
+            lambda: ouvrir_duel_lan(MODE_HEBERGER),
+            couleur_survol=couleurs["bouton_survol"],
+        ).pack(pady=6, padx=28)
+
+        creer_bouton(
+            conteneur,
+            "REJOINDRE UN DUEL",
+            couleurs["bouton"],
+            polices["gras"],
+            lambda: ouvrir_duel_lan(MODE_REJOINDRE),
+            couleur_survol=couleurs["bouton_survol"],
+        ).pack(pady=6, padx=28)
 
         creer_bouton(
             conteneur,

@@ -138,7 +138,8 @@ async def test_la_fermeture_tardive_de_l_ancienne_connexion_ne_deconnecte_pas_le
     banc.horloge.t = 10 * DELAI
     assert banc.serveur.expirer_joueurs() == []
     assert banc.serveur.salons.salon_du_joueur(jid).salon_id == salon_id
-    # Et la nouvelle connexion répond toujours.
+    # Et la nouvelle connexion répond toujours (après lui avoir redonné son salon).
+    assert (await recevoir(ws2))["type"] == "salon"
     await ws2.send(msg("lister_salons"))
     assert (await recevoir(ws2))["type"] == "salons"
 
