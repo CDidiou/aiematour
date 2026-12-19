@@ -8,7 +8,6 @@ client n'existe pas encore (voir la docstring du test).
 
 import json
 
-from websockets.asyncio.client import connect
 from tests.support.network.ws_bench import (
     DELAI_RECONNEXION,
     POSE_A,
@@ -22,6 +21,7 @@ from tests.support.network.ws_bench import (
     serveur_banc,  # noqa: F401  (fixture « banc »)
     vider,
 )
+from websockets.asyncio.client import connect
 
 from aiematour.common.camp import Camp
 

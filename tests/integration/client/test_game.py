@@ -268,7 +268,5 @@ def test_le_solo_v1_joue_par_la_vraie_boucle_sur_le_chemin_local(fenetre):
 
 def test_un_clic_du_camp_b_est_converti_dans_le_repere_absolu():
     client = client_connecte()
-    traiter_evenements(
-        [clic(100, 150)], client, RESOLUTION, 0, None, mon_camp=Camp.B
-    )
+    traiter_evenements([clic(100, 150)], client, RESOLUTION, 0, None, mon_camp=Camp.B)
     assert client.poses_envoyees == [(PERSONNAGES[0].nom, 379, 449)]

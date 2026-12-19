@@ -9,8 +9,6 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from tests.support.client.fake_game import vue_minimale
-
 from aiematour.client.game_client import EtatConnexion, StatutConnexion
 from aiematour.client.link import (
     Evenement,
@@ -20,6 +18,7 @@ from aiematour.client.link import (
 )
 from aiematour.client.local_server import AdresseServeur
 from aiematour.client.session_duel import Phase, SessionDuel
+from tests.support.client.fake_game import vue_minimale
 
 HOTE = "joueur-hote"
 INVITE = "joueur-invite"

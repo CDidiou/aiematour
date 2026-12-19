@@ -107,7 +107,8 @@ def executer_duel(
             restants, confirmation = evenements_de_partie(
                 evenements, session, confirmation
             )
-            if session.partie is not None:
+            vue_evenements = partie.vue() if session.partie is not None else None
+            if session.partie is not None and vue_evenements is not None:
                 en_cours, choisi, afficher_portee = traiter_evenements(
                     restants,
                     session.partie,
@@ -116,7 +117,7 @@ def executer_duel(
                     ecran,
                     ressources=ressources,
                     afficher_portee=afficher_portee,
-                    mon_camp=session.partie.vue().mon_camp,
+                    mon_camp=vue_evenements.mon_camp,
                 )
         else:
             confirmation = False

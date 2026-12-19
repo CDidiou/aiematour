@@ -59,6 +59,18 @@ La suite complète est la vérification automatisée de référence. Un résulta
 - `tests/client/test_duel_reel.py` : deux sessions réelles contre un vrai serveur en sous-processus (boucle locale), jusqu'à l'arrêt du serveur ;
 - les fenêtres Tkinter ne sont pas testées automatiquement ; l'essai sur deux machines suit `docs/testing/lan-trial.md`.
 
+## Durcissement du duel LAN (étape 3)
+
+Cas limites au-delà du parcours nominal de l'étape 2. Chaque fichier cible un des travaux de l'étape 3 de la roadmap :
+
+- `tests/integration/server/network/test_hardening_reconnection.py` : bornes exactes de la fenêtre de reprise (dernière milliseconde, instant exact), coupures répétées qui ne s'additionnent pas, deux joueurs absents (le premier déconnecté perd), purge complète sans reste en mémoire, destruction de la partie abandonnée après sa conservation. Horloge simulée.
+- `tests/integration/server/network/test_hardening_protocol.py` : actions non autorisées (tiers identifié, pose hors de sa zone, actions mal formées), rafale de `resync_request` (`seq` contigus, état courant), message au-delà de la taille maximale, arrêt du serveur en pleine partie (thread de simulation arrêté, plus rien n'écoute), expiration et reprise en temps réel. Utilise le banc `ws_bench` et, pour ce qui dépend du démarrage de production, `tests/support/network/live_server.py`.
+- `tests/integration/client_server/test_lan_hardening_live.py` : deux `SessionDuel` réelles et un vrai serveur en sous-processus (fenêtre de reprise réduite à quelques secondes). L'invité passe par `tests/support/network/tcp_proxy.py`, un relais TCP coupé puis rétabli par le test. Couvre coupure courte puis reprise, coupure plus longue que le délai (abandon, session refusée, salon de l'hôte), perte de l'hébergeur (fermeture de l'application hôte, processus serveur tué), configuration serveur refusée, port occupé, fin normale de l'application hôte.
+
+Un test est marqué en échec attendu strict : `test_un_arret_brutal_de_l_application_hote_n_laisse_pas_de_serveur_orphelin`. Il documente un écart constaté (voir `development/status.md`) et passera en échec franc le jour où l'écart sera corrigé, ce qui obligera à retirer le marqueur.
+
+Ces tests restent sur la boucle locale : ils ne remplacent pas l'essai sur deux machines, qui doit inclure au moins un scénario hors cas nominal.
+
 ## Limites et validation de la V2
 
 Les tests automatisés ne remplacent pas l'essai d'acceptation sur deux machines physiques. La validation du duel doit notamment couvrir le parcours de création et de jonction d'un salon, une partie complète, les interruptions réseau, la reprise, la fin de partie et le maintien du mode solo.

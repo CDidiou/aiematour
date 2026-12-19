@@ -10,9 +10,9 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 pygame = pytest.importorskip("pygame")
 
 from aiematour.client.display import dessiner
-from aiematour.common.camp import Camp
 from aiematour.client.local_game import PartieLocale
 from aiematour.common.actions import ResultatAction
+from aiematour.common.camp import Camp
 from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.common.timing import DT
 from aiematour.server.engine.parameters import ParametresCamp
@@ -90,12 +90,8 @@ def test_le_camp_b_voit_le_terrain_retourne_sans_retourner_le_panneau(surface, p
     dessiner(surface_a, polices, vue_a, 0, {})
     dessiner(surface_b, polices, vue_b, 0, {})
 
-    terrain_a = surface_a.subsurface(
-        (0, 0, LARGEUR_TERRAIN, HAUTEUR_TERRAIN)
-    ).copy()
-    terrain_b = surface_b.subsurface(
-        (0, 0, LARGEUR_TERRAIN, HAUTEUR_TERRAIN)
-    ).copy()
+    terrain_a = surface_a.subsurface((0, 0, LARGEUR_TERRAIN, HAUTEUR_TERRAIN)).copy()
+    terrain_b = surface_b.subsurface((0, 0, LARGEUR_TERRAIN, HAUTEUR_TERRAIN)).copy()
     attendu = pygame.transform.rotate(terrain_a, 180)
     assert pygame.image.tostring(terrain_b, "RGBA") == pygame.image.tostring(
         attendu, "RGBA"

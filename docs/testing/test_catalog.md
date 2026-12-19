@@ -4,6 +4,8 @@ Ce catalogue décrit la suite de tests après migration vers le classement cible
 
 ## État de l'inventaire
 
+> Les chiffres de ce tableau décrivent l'inventaire du 19 décembre 2026, avant les ajouts du durcissement de l'étape 3 (3 fichiers de tests et 2 fichiers de support, listés plus bas). Ils n'ont pas été recalculés.
+
 Inventaire statique réalisé à partir de l'archive AieMaTour fournie le 19 décembre 2026.
 
 | Indicateur | Valeur |
@@ -130,6 +132,7 @@ tests/
 |---|---:|---:|---|
 | `integration/client_server/test_client_duel_session.py` | 774 | 50 | Orchestration de session héberger/rejoindre, salon, partie, retour, sortie et reprise ; dépendances simulées. |
 | `integration/client_server/test_game_client.py` | 90 | 6 | Contrat de l'abstraction `PartieClient` et garanties de connexion. |
+| `integration/client_server/test_lan_hardening_live.py` | 411 | 10 | Étape 3 : duels réels hors cas nominal (relais TCP coupable, serveur en sous-processus) ; 1 échec attendu documentant l'arrêt brutal de l'application hôte. |
 | `integration/client_server/test_link.py` | 197 | 11 | Liaison réseau côté client : ordre, séquences, reprise et fermeture. |
 | `integration/client_server/test_live_duel.py` | 75 | 1 | Deux sessions réelles et serveur local en sous-processus ; parcours logiciel local, pas test LAN sur deux machines. |
 | `integration/client_server/test_network_game.py` | 603 | 34 | Adaptateur réseau : snapshots, actions, resynchronisation, reconnexion et fermeture. |
@@ -157,6 +160,8 @@ tests/
 | `integration/server/network/test_lobby_broadcast.py` | 258 | 16 | Notifications d'arrivée, prêt, départ, déconnexion et reprise. |
 | `integration/server/network/test_lobby_manager_start.py` | 202 | 16 | Conditions de démarrage, liaison salon-partie et libération du salon. |
 | `integration/server/network/test_message_handling.py` | 312 | 20 | Traitement des commandes reçues et erreurs de protocole. |
+| `integration/server/network/test_hardening_protocol.py` | 348 | 15 (20 cas) | Étape 3 : actions non autorisées, resynchronisation en rafale, message trop gros, arrêt du serveur en pleine partie, expiration en temps réel. |
+| `integration/server/network/test_hardening_reconnection.py` | 259 | 12 (15 cas) | Étape 3 : bornes de la fenêtre de reprise, coupures répétées, deux joueurs absents, absence de reste en mémoire. |
 | `integration/server/network/test_network_game_live.py` | 186 | 6 | Deux joueurs et partie vivante via interfaces programmatiques ; intégration de bout en bout, pas parcours UI. |
 | `integration/server/network/test_network_graphics_loop.py` | 85 | 1 | Relie un clic dans la boucle graphique à une action serveur et au rendu. |
 | `integration/server/network/test_server_resume.py` | 323 | 17 | Identité, jetons, remplacement de connexion et expiration. |
@@ -173,6 +178,8 @@ tests/
 | `tests/support/client/game_client_contract.py` | Suite réutilisable de tests de contrat pour les adaptateurs `PartieClient`. |
 | `tests/support/client/scene_server.py` | Serveur WebSocket de scène pour les tests du client. |
 | `tests/support/network/ws_bench.py` | Banc WebSocket partagé : vrais sockets locaux, clients et horloge contrôlée. |
+| `tests/support/network/live_server.py` | Serveur démarré par son chemin de production (`demarrer()`), horloge réelle, fenêtre de reprise courte. |
+| `tests/support/network/tcp_proxy.py` | Relais TCP qui coupe et rétablit les connexions pour simuler une coupure réseau. |
 
 Les utilitaires ont été déplacés sous `support/` et les imports des tests ont été actualisés. `tests/__init__.py` et les `__init__.py` des sous-dossiers de support rendent ces imports explicites et stables.
 
