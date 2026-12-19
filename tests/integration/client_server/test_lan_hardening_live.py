@@ -27,6 +27,7 @@ import pytest
 
 pytest.importorskip("pygame")
 
+from tests.support.client.scene_server import catalogue
 from tests.support.network.tcp_proxy import RelaisTcp
 
 from aiematour.client.game_client import EtatConnexion
@@ -192,7 +193,16 @@ def test_apres_une_coupure_courte_la_partie_va_jusqu_a_son_terme(lancer_duel):
 
     invite.quitter_partie()  # abandon explicite de l'invité
 
-    attendre(lambda: hote.partie_terminee and invite.phase is Phase.SALON, hote, invite)
+    #attendre(lambda: hote.partie_terminee and invite.phase is Phase.SALON, hote, invite)
+    attendre(
+        lambda: (
+            hote.partie_terminee
+            and hote.raison_fin == "abandon"
+            and invite.phase is Phase.SALON
+        ),
+        hote,
+        invite,
+    )
     assert hote.raison_fin == "abandon"
     hote.quitter_partie()
     attendre(lambda: hote.phase is Phase.SALON and hote.salon.complet, hote, invite)
@@ -261,13 +271,14 @@ def test_la_fermeture_de_l_application_hote_interrompt_la_partie_de_l_invite(
 
 
 def test_un_processus_serveur_tue_ferme_les_deux_sessions_sans_orphelin(lancer_duel):
-    if sys.platform == "win32":
-        pytest.skip("SIGKILL n'existe pas sous Windows")
     duel = lancer_duel(delai_serveur_s=2, delai_reprise_s=1.5)
     hote, invite = duel.hote, duel.invite
-    pid = duel.serveur._processus.pid
+    processus = duel.serveur._processus
+    assert processus is not None
+    pid = processus.pid
 
-    os.kill(pid, signal.SIGKILL)  # le serveur meurt sans prévenir personne
+    # Popen.kill() → SIGKILL (POSIX) / TerminateProcess (Windows)
+    processus.kill()
 
     attendre(
         lambda: hote.phase is Phase.FERMEE and invite.phase is Phase.FERMEE,
@@ -279,10 +290,7 @@ def test_un_processus_serveur_tue_ferme_les_deux_sessions_sans_orphelin(lancer_d
     assert hote.message and invite.message
     assert not duel.serveur.actif
     assert duel.serveur.adresse is None
-    with pytest.raises(ProcessLookupError):
-        os.kill(
-            pid, 0
-        )  # le processus est parti et récolté : aucun orphelin, aucun zombie
+    assert not _existe(pid)  # le processus est parti : aucun orphelin, aucun zombie
 
 
 # ----------------------------------------------------------------------
@@ -355,17 +363,63 @@ def _lancer_application_hote(mode: str) -> tuple[subprocess.Popen[str], int, int
     return programme, port, pid
 
 
+
 def _existe(pid: int) -> bool:
+    """Vrai si le processus ``pid`` est encore vivant (pas un zombie)."""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = (
+            wintypes.DWORD,
+            wintypes.BOOL,
+            wintypes.DWORD,
+        )
+
+        kernel32.GetExitCodeProcess.argtypes = (
+            wintypes.HANDLE,
+            ctypes.POINTER(wintypes.DWORD),
+        )
+        kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        kernel32.CloseHandle.restype = wintypes.BOOL
+
+        handle = kernel32.OpenProcess(
+            PROCESS_QUERY_LIMITED_INFORMATION, False, pid
+        )
+        if not handle:
+            return False
+
+        try:
+            code = wintypes.DWORD()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return True
+            return code.value == STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+
+
+def _tuer_forcement(pid: int) -> None:
+    """Arrêt brutal du processus : SIGKILL (POSIX) ou TerminateProcess (Windows).
+
+    Équivalent de ``subprocess.Popen.kill()`` mais à partir d'un pid seul.
+    Sans effet si le processus n'existe déjà plus.
+    """
     try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    try:  # un zombie (non récolté) n'est pas « vivant »
-        return Path(f"/proc/{pid}/stat").read_text().split()[2] != "Z"
-    except (OSError, IndexError):
-        return True
+        if sys.platform == "win32":
+            # Sous Windows, SIGTERM est mappé sur TerminateProcess.
+            os.kill(pid, signal.SIGTERM)
+        else:
+            os.kill(pid, signal.SIGKILL)
+    except (ProcessLookupError, OSError):
+        pass
 
 
 def test_la_fin_normale_de_l_application_hote_arrete_le_serveur_local():
@@ -381,23 +435,24 @@ def test_la_fin_normale_de_l_application_hote_arrete_le_serveur_local():
         if programme.poll() is None:
             programme.kill()
         if _existe(pid):
-            os.kill(pid, signal.SIGKILL)
+            _tuer_forcement(pid)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="SIGKILL n'existe pas sous Windows")
 @pytest.mark.xfail(
     strict=True,
     reason=(
-        "Écart connu : si l'application hôte est tuée brutalement (kill -9, "
-        "plantage), le serveur local qu'elle a lancé n'a aucun moyen de le "
-        "savoir et continue d'écouter. À traiter (surveillance du parent par le "
-        "serveur) ou à accepter explicitement dans decisions.md."
+        "Écart connu : si l'application hôte est tuée brutalement (kill -9 / "
+        "TerminateProcess, plantage), le serveur local qu'elle a lancé n'a "
+        "aucun moyen de le savoir et continue d'écouter. À traiter "
+        "(surveillance du parent par le serveur) ou à accepter explicitement "
+        "dans decisions.md."
     ),
 )
 def test_un_arret_brutal_de_l_application_hote_n_laisse_pas_de_serveur_orphelin():
     programme, port, pid = _lancer_application_hote("attendre")
     try:
-        os.kill(programme.pid, signal.SIGKILL)
+        # Popen.kill() → SIGKILL (POSIX) / TerminateProcess (Windows)
+        programme.kill()
         programme.wait(timeout=10)
         fin = time.monotonic() + 5
         while time.monotonic() < fin and port_joignable("127.0.0.1", port, 0.1):
@@ -408,4 +463,74 @@ def test_un_arret_brutal_de_l_application_hote_n_laisse_pas_de_serveur_orphelin(
         if programme.poll() is None:
             programme.kill()
         if _existe(pid):
-            os.kill(pid, signal.SIGKILL)  # nettoyage : ne jamais laisser l'orphelin
+            _tuer_forcement(pid)  # nettoyage : ne jamais laisser l'orphelin
+
+
+def test_une_pose_en_vol_survit_a_une_coupure_puis_reprise(lancer_duel):
+    duel = lancer_duel(delai_serveur_s=8)
+    hote, invite = duel.hote, duel.invite
+    partie = invite.partie
+    assert partie is not None
+
+    # La demande part par le relais ; la coupure peut interrompre son aller,
+    # son retour, ou les deux. Le client doit renvoyer la même action_id.
+    invite.partie.poser(catalogue()[0]["nom"], 100.0, 250.0)
+    duel.relais.couper()
+    attendre(lambda: invite.connexion.etat is EtatConnexion.RECONNEXION, hote, invite)
+    attendre(lambda: hote.partie_suspendue, hote, invite)
+    duel.relais.retablir()
+    attendre(lambda: invite.connexion.etat is EtatConnexion.CONNECTEE, hote, invite)
+
+    resultats = []
+    attendre(
+        lambda: (resultats.extend(partie.retirer_resultats()) or len(resultats) == 1),
+        hote,
+        invite,
+    )
+    # Un second passage de la boucle ne doit pas livrer une seconde réponse.
+    laisser_passer(0.5, hote, invite)
+    resultats.extend(partie.retirer_resultats())
+    assert len(resultats) == 1
+    assert resultats[0].acceptee
+
+
+def test_des_coupures_rapides_repetees_ne_font_pas_abandonner(lancer_duel):
+    duel = lancer_duel(delai_serveur_s=8)
+    hote, invite = duel.hote, duel.invite
+
+    for _ in range(3):
+        duel.relais.couper()
+        attendre(lambda: invite.connexion.etat is EtatConnexion.RECONNEXION, hote, invite)
+        duel.relais.retablir()
+        attendre(lambda: invite.connexion.etat is EtatConnexion.CONNECTEE, hote, invite)
+
+    attendre(lambda: duel.tick(hote) > 3 and duel.tick(invite) > 3, hote, invite)
+    assert hote.phase is invite.phase is Phase.PARTIE
+    assert not hote.partie_terminee and not invite.partie_terminee
+    assert not hote.partie_suspendue and not invite.partie_suspendue
+
+
+def test_une_coupure_pendant_la_fin_de_partie_laisse_rejouer(lancer_duel):
+    duel = lancer_duel(delai_serveur_s=8)
+    hote, invite = duel.hote, duel.invite
+
+    duel.relais.couper()
+    attendre(lambda: invite.connexion.etat is EtatConnexion.RECONNEXION, hote, invite)
+    attendre(lambda: hote.partie_suspendue, hote, invite)
+
+    # L'hôte abandonne pendant que l'invité est isolé par le relais.
+    hote.quitter_partie()
+    attendre(lambda: hote.phase is Phase.SALON, hote, invite)
+    duel.relais.retablir()
+
+    attendre(lambda: invite.connexion.etat is EtatConnexion.CONNECTEE, hote, invite)
+    attendre(
+        lambda: invite.partie_terminee
+        and invite.raison_fin == "abandon"
+        and invite.phase is Phase.PARTIE,
+        hote,
+        invite,
+    )
+    invite.quitter_partie()
+    attendre(lambda: invite.phase is Phase.SALON, hote, invite)
+    attendre(lambda: hote.salon.complet and invite.salon.complet, hote, invite)

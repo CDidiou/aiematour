@@ -195,3 +195,58 @@ def test_une_adresse_injoignable_ferme_tout_de_suite_avec_un_message(serveur, ou
 
     assert attendre(lambda: liaison.statut.etat is EtatConnexion.FERMEE)
     assert f"127.0.0.1:{port}" in liaison.statut.message
+
+
+# ----------------------------------------------------------------------
+# Enveloppes serveur invalides (ignorées sans fermer la liaison)
+# ----------------------------------------------------------------------
+
+
+def test_un_message_serveur_sans_seq_est_ignore_sans_rompre_la_liaison(serveur, ouvrir):
+    liaison = ouvrir(serveur)
+    collecter(liaison, lambda e: "snapshot" in types(e))
+
+    serveur.emettre_brut(
+        '{"version_protocole":"1.0","type":"pong","payload":{"horodatage_client":1}}'
+    )
+    serveur.snapshot(5)
+    recus = collecter(liaison, lambda e: "snapshot" in types(e))
+
+    assert types(recus) == ["snapshot"]
+    assert not any(isinstance(e, RuptureSequence) for e in recus)
+    assert liaison.statut.etat is EtatConnexion.CONNECTEE
+
+
+def test_un_seq_nul_ou_non_entier_est_ignore_sans_creer_de_trou(serveur, ouvrir):
+    liaison = ouvrir(serveur)
+    collecter(liaison, lambda e: "snapshot" in types(e))
+
+    for brut in (
+        '{"version_protocole":"1.0","type":"pong","seq":0,"payload":{"horodatage_client":1}}',
+        '{"version_protocole":"1.0","type":"pong","seq":-3,"payload":{"horodatage_client":1}}',
+        '{"version_protocole":"1.0","type":"pong","seq":"abc","payload":{"horodatage_client":1}}',
+    ):
+        serveur.emettre_brut(brut)
+    serveur.snapshot(6)
+    recus = collecter(liaison, lambda e: "snapshot" in types(e))
+
+    assert types(recus) == ["snapshot"]
+    assert not any(isinstance(e, RuptureSequence) for e in recus)
+    assert liaison.statut.etat is EtatConnexion.CONNECTEE
+
+
+def test_un_type_serveur_inconnu_est_ignore(serveur, ouvrir):
+    liaison = ouvrir(serveur)
+    collecter(liaison, lambda e: "snapshot" in types(e))
+
+    serveur.emettre_brut(
+        '{"version_protocole":"1.0","type":"teleportation","seq":99,'
+        '"payload":{}}'
+    )
+    # Le seq 99 n'a pas été accepté : le prochain message légitime reprend
+    # la numérotation du serveur de scène (pas un trou côté client).
+    serveur.snapshot(3)
+    recus = collecter(liaison, lambda e: "snapshot" in types(e))
+
+    assert types(recus) == ["snapshot"]
+    assert not any(isinstance(e, RuptureSequence) for e in recus)

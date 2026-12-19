@@ -241,8 +241,8 @@ class Action(EnveloppeClient[ActionPayload]):
 
 
 class ResyncRequestPayload(ModeleStrict):
-    dernier_tick_recu: Tick | None = None
-    derniere_seq_recue: Seq | None = None
+    dernier_tick_recu: StrictInt | None = None
+    derniere_seq_recue: StrictInt | None = None
 
 
 class ResyncRequest(EnveloppeClient[ResyncRequestPayload]):

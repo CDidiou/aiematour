@@ -155,6 +155,10 @@ class ServeurDeScene:
         self.tick = tick
         self.emettre("snapshot", etat_public(tick, **kw), tick=tick, decalage=decalage)
 
+    def emettre_brut(self, texte: str | bytes) -> None:
+        """Envoie une trame telle quelle (messages invalides, hors protocole)."""
+        self._ordres.put(lambda ws, t=texte: ws.send(t))
+
     def couper(self) -> None:
         """Coupure franche, sans code de fermeture propre."""
         self._ordres.put(lambda ws: ws.close(1011, "coupure"))

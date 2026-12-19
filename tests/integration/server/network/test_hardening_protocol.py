@@ -346,3 +346,44 @@ async def test_en_temps_reel_une_reprise_dans_le_delai_relance_la_simulation(
     while tick <= reprise["tick"] and time.monotonic() < deadline:
         tick = (await lire_jusqu(ws, "snapshot"))[-1]["tick"]
     assert tick > reprise["tick"]
+
+
+# ----------------------------------------------------------------------
+# resync_request : payloads incohérents (valeurs informatives côté serveur)
+# ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"dernier_tick_recu": -1, "derniere_seq_recue": 1},
+        {"dernier_tick_recu": 10**9, "derniere_seq_recue": 1},
+        {"dernier_tick_recu": 0, "derniere_seq_recue": 0},
+        {"dernier_tick_recu": 0, "derniere_seq_recue": -5},
+        {},  # tout omit
+    ],
+    ids=[
+        "tick_negatif",
+        "tick_futur",
+        "seq_nulle",
+        "seq_negative",
+        "payload_vide",
+    ],
+)
+async def test_resync_request_avec_valeurs_incoherentes_renvoie_letat_courant(
+    banc, payload
+):
+    """Le serveur ignore les compteurs client : un snapshot complet courant suffit."""
+    duel = await banc.lancer_duel()
+    await banc.avancer(3)
+    await vider(duel.alice.ws)
+    tick = duel.session.tick
+
+    await duel.alice.ws.send(msg("resync_request", payload, partie_id=duel.partie_id))
+    snap = await recevoir(duel.alice.ws)
+
+    assert snap["type"] == "snapshot"
+    assert snap["tick"] == tick
+    assert snap["partie_id"] == duel.partie_id
+    assert duel.session.tick == tick  # la simulation n'a pas bougé
+    await vider(duel.bob.ws)

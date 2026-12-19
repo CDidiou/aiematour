@@ -14,6 +14,11 @@ from aiematour.common.camp import Camp
 # du niveau de difficulté.
 # ============================================================
 
+# Convention usuelle
+# L'origine (0, 0) est en haut à gauche.
+# x augmente vers la droite.
+# y augmente vers le bas.
+
 LARGEUR_TERRAIN = 480
 HAUTEUR_TERRAIN = 600
 

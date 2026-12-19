@@ -211,14 +211,16 @@ class ServeurLocal:
         processus, self._processus = self._processus, None
         self._adresse = None
         atexit.unregister(self.arreter)
-        if processus is not None and processus.poll() is None:
-            processus.terminate()
-            try:
-                processus.wait(timeout=DELAI_ARRET_S)
-            except subprocess.TimeoutExpired:
-                logger.warning("Le serveur local ne s'arrête pas : arrêt forcé.")
-                processus.kill()
-                processus.wait()
+        if processus is not None:
+            if processus.poll() is None:
+                processus.terminate()
+                try:
+                    processus.wait(timeout=DELAI_ARRET_S)
+                except subprocess.TimeoutExpired:
+                    logger.warning("Le serveur local ne s'arrête pas : arrêt forcé.")
+                    processus.kill()
+
+            processus.wait()        
         self._nettoyer()
 
     def _nettoyer(self) -> None:

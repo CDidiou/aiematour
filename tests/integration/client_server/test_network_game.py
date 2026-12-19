@@ -601,3 +601,48 @@ def test_la_vue_reste_une_lecture_pure_entre_deux_mises_a_jour(client_exact, ser
     client_exact.mettre_a_jour(DT / 4)
 
     assert client_exact.vue() == client_exact.vue()
+
+
+# -- Snapshots anciens / tick vs seq ----------------------------------------------------
+
+
+def test_un_snapshot_dont_le_tick_recule_remplace_la_vue(pret, serveur):
+    """Un tick plus ancien avec un seq croissant est accepté (comportement tampon)."""
+    serveur.snapshot(10, soldats=[soldat(100.0)])
+    assert jusqu_a(pret, lambda: pret.dernier_tick == 10)
+    assert pret.vue().soldats[0].x == pytest.approx(100.0)
+
+    serveur.snapshot(3, soldats=[soldat(30.0)])  # seq avance, tick recule
+    assert jusqu_a(pret, lambda: pret.dernier_tick == 3)
+
+    assert pret.vue().soldats[0].x == pytest.approx(30.0)
+    assert serveur.resyncs == []  # pas un trou de seq
+
+
+def test_apres_un_tick_ancien_un_tick_plus_recent_reprend_normalement(pret, serveur):
+    serveur.snapshot(10)
+    assert jusqu_a(pret, lambda: pret.dernier_tick == 10)
+    serveur.snapshot(4)  # régression de tick
+    assert jusqu_a(pret, lambda: pret.dernier_tick == 4)
+
+    serveur.snapshot(12, soldats=[soldat(1200.0)])
+    assert jusqu_a(pret, lambda: pret.dernier_tick == 12)
+
+    assert pret.vue().energie == 12.0
+    assert pret.vue().soldats[0].x == pytest.approx(1200.0)
+
+
+def test_un_trou_de_seq_avec_tick_deja_connu_provoque_resync_puis_accepte_letat(
+    pret, serveur
+):
+    """Trou de séquence même si le tick du snapshot révélé est déjà vu."""
+    serveur.snapshot(5)
+    assert jusqu_a(pret, lambda: pret.dernier_tick == 5)
+
+    # seq saute, mais tick reste 5 : le client demande quand même une resync
+    serveur.snapshot(5, decalage=2, soldats=[soldat(50.0)])
+    assert jusqu_a(pret, lambda: len(serveur.resyncs) >= 1)
+    assert jusqu_a(pret, lambda: pret.dernier_tick == 5)
+
+    assert serveur.resyncs[0]["derniere_seq_recue"] >= 1
+    assert pret.vue() is not None

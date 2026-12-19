@@ -101,28 +101,48 @@ L'identité de joueur est distincte de l'identité de connexion et, si elle exis
 
 Une connexion est éphémère. Le joueur peut reprendre sa session dans la fenêtre prévue, avec un nouveau jeton après reprise. Une partie survit aux connexions tant que son cycle de vie le permet. Le salon et la partie ont des responsabilités et des cycles de vie distincts ; le serveur leur est commun tant qu'il tourne.
 
+## V3 — Architecture client-serveur unifiée pour le solo et le duel
+
+### Décision
+
+Le jeu utilise une architecture client-serveur unique pour tous les modes de jeu, solo et duel.
+Le serveur local est démarré à la demande lorsqu'un joueur entre dans un parcours de jeu et arrêté proprement lorsqu'il revient au menu principal.
+
+### Principes retenus
+
+1. Un seul serveur local est utilisé pour le solo et le duel.
+2. Le solo et le duel utilisent le même protocole réseau.
+3. Le moteur de simulation reste unique et autoritaire côté serveur.
+4. L'intelligence artificielle est exécutée côté serveur.
+5. Le client conserve un rôle de présentation et de transmission des commandes.
+6. Le serveur reste actif entre la fin d'une partie et le retour au menu, afin de permettre de rejouer sans redémarrage.
+7. Le retour au menu principal entraîne l'arrêt propre du serveur local.
+8. Le cycle de vie du serveur doit être maîtrisé sous Windows et Linux, y compris en cas de fermeture anormale de l'application hôte.
+
+### Objectifs
+
+- Supprimer la dualité entre moteur local et moteur réseau.
+- Mutualiser les règles, les mécanismes de synchronisation et les tests.
+- Préserver le fonctionnement et les règles du mode solo historique.
+- Simplifier les évolutions futures des modes de jeu.
+
+### Hors périmètre
+
+- Serveur distant ou hébergement public.
+- Comptes utilisateurs.
+- Migration d'hôte.
+- Découverte automatique des serveurs.
+- Refonte des règles du jeu.
+
+
+
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :
-- serveurs publics, accès Internet, matchmaking, traversée NAT ou relais ;
-- comptes obligatoires, profils persistants et classement ;
-- admission et diffusion de spectateurs ;
-- généralisation client-serveur du solo ;
-- migration vers Godot ou abandon du client actuel ;
-- séparation du dépôt en plusieurs dépôts ;
-- découverte automatique de parties sur le réseau ;
-- migration d'hôte en cas de perte de l'hébergeur.
-
-
-
-## Évolutions non décidées
-
-Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :
 
 - serveurs publics, accès Internet, matchmaking, traversée NAT ou relais ;
 - comptes obligatoires, profils persistants et classement ;
 - admission et diffusion de spectateurs ;
-- généralisation client-serveur du solo ;
 - migration vers Godot ou abandon du client actuel ;
 - séparation du dépôt en plusieurs dépôts.
 
