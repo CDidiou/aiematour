@@ -516,6 +516,14 @@ def dessiner(
         theme=theme,
     )
 
+    # Le terrain est orienté du point de vue du joueur. Le panneau inférieur
+    # (énergie, cartes et commandes) reste toujours dans le même sens.
+    if camp is Camp.B:
+        zone_terrain = ecran.subsurface(
+            (0, 0, LARGEUR_TERRAIN, HAUTEUR_TERRAIN)
+        ).copy()
+        ecran.blit(pygame.transform.rotate(zone_terrain, 180), (0, 0))
+
     if (
         resultat_action is not None
         and hasattr(resultat_action, "acceptee")

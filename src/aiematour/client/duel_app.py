@@ -116,6 +116,7 @@ def executer_duel(
                     ecran,
                     ressources=ressources,
                     afficher_portee=afficher_portee,
+                    mon_camp=session.partie.vue().mon_camp,
                 )
         else:
             confirmation = False

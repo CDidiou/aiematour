@@ -12,6 +12,7 @@ from aiematour.client.controls import traiter_evenements
 from aiematour.client.display import rectangle_carte
 from aiematour.client.game import executer_boucle, selectionner_regles, son_de_fin
 from aiematour.client.local_game import PartieLocale
+from aiematour.common.camp import Camp
 from aiematour.common.characters import PERSONNAGES
 from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.server.engine.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL
@@ -263,3 +264,11 @@ def test_le_solo_v1_joue_par_la_vraie_boucle_sur_le_chemin_local(fenetre):
 
     assert [s.nom for s in vue.soldats] == [PERSONNAGES[0].nom]
     assert vue.soldats[0].camp is vue.mon_camp
+
+
+def test_un_clic_du_camp_b_est_converti_dans_le_repere_absolu():
+    client = client_connecte()
+    traiter_evenements(
+        [clic(100, 150)], client, RESOLUTION, 0, None, mon_camp=Camp.B
+    )
+    assert client.poses_envoyees == [(PERSONNAGES[0].nom, 379, 449)]
