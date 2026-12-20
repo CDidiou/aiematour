@@ -30,7 +30,7 @@ from aiematour.client.ecrans_options import (
     EcranReglages,
     themes_disponibles,
 )
-from aiematour.client.parametres_duel import MODE_HEBERGER, MODE_REJOINDRE, MODE_SOLO
+from aiematour.client.parametres_duel import MODE_DUEL, MODE_SOLO
 from aiematour.client.session_duel import Phase, SessionDuel
 from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.config.config_models import UserConfig
@@ -134,8 +134,7 @@ def test_l_accueil_se_dessine_et_ses_boutons_ouvrent_les_ecrans(app):
     libelles = [b.libelle for b in accueil.boutons]
     assert libelles == [
         "JOUER",
-        "HÉBERGER UN DUEL",
-        "REJOINDRE UN DUEL",
+        "DUEL EN RÉSEAU LOCAL",
         "CARTES",
         "RÉGLAGES",
         "QUITTER",
@@ -144,10 +143,9 @@ def test_l_accueil_se_dessine_et_ses_boutons_ouvrent_les_ecrans(app):
 
     attendus = (
         (0, EcranSaisie, MODE_SOLO),
-        (1, EcranSaisie, MODE_HEBERGER),
-        (2, EcranSaisie, MODE_REJOINDRE),
-        (3, EcranCartes, None),
-        (4, EcranReglages, None),
+        (1, EcranSaisie, MODE_DUEL),
+        (2, EcranCartes, None),
+        (3, EcranReglages, None),
     )
     for rang, type_ecran, mode in attendus:
         accueil.traiter_evenements([clic(accueil.boutons[rang].zone.center)])
@@ -159,7 +157,7 @@ def test_l_accueil_se_dessine_et_ses_boutons_ouvrent_les_ecrans(app):
 
 def test_le_clavier_navigue_dans_l_accueil(app):
     accueil = demarrer(app, EcranAccueil(app))
-    for _ in range(5):  # JOUER -> ... -> QUITTER
+    for _ in range(4):  # JOUER -> ... -> QUITTER
         accueil.traiter_evenements([touche(pygame.K_DOWN)])
     assert accueil.boutons[accueil._selection].libelle == "QUITTER"
     accueil.traiter_evenements([touche(pygame.K_DOWN)])
@@ -185,9 +183,9 @@ def test_la_saisie_solo_propose_les_coordonnees_par_defaut(app):
     assert saisie.code_difficulte == "normal"
 
 
-def test_la_saisie_heberger_n_a_pas_de_champ_adresse(app):
-    saisie = demarrer(app, EcranSaisie(app, MODE_HEBERGER))
-    assert saisie.hote is None
+def test_la_saisie_duel_demande_l_adresse_du_serveur(app):
+    saisie = demarrer(app, EcranSaisie(app, MODE_DUEL))
+    assert saisie.hote is not None
     assert saisie.port.valeur == "8765"
 
 
@@ -276,6 +274,39 @@ def test_une_saisie_valide_ouvre_la_session_et_memorise(app, monkeypatch):
     app._suivant.session.fermer()
 
 
+def test_une_saisie_duel_valide_ouvre_la_session_et_memorise(app, monkeypatch):
+    enregistre = {}
+    monkeypatch.setattr(
+        ecrans_menu.app_config, "save_user_config", lambda **kw: enregistre.update(kw)
+    )
+    banc = Banc(
+        lambda b: SessionDuel.duel(
+            "Alice",
+            "10.0.0.2",
+            9000,
+            fabrique_liaison=b.fabrique_liaison,
+            fabrique_partie=b.fabrique_partie,
+        )
+    )
+    appels = []
+
+    def fabrique(*args):
+        appels.append(args)
+        return banc.session
+
+    saisie = demarrer(app, EcranSaisie(app, MODE_DUEL, fabrique_session=fabrique))
+    taper(saisie, "Alice")
+    saisie.hote.valeur, saisie.hote.curseur = "10.0.0.2", 8
+    saisie.port.valeur = "9000"
+
+    saisie.traiter_evenements([touche(pygame.K_RETURN)])
+
+    assert appels[0][:4] == (MODE_DUEL, "Alice", "10.0.0.2", 9000)
+    assert enregistre == {"pseudo": "Alice", "address": "10.0.0.2", "port": 9000}
+    assert isinstance(app._suivant, EcranSession)
+    app._suivant.session.fermer()
+
+
 def test_la_difficulte_fait_le_tour_de_la_liste(app):
     saisie = demarrer(app, EcranSaisie(app, MODE_SOLO))
     for _ in DIFFICULTES:
@@ -284,7 +315,7 @@ def test_la_difficulte_fait_le_tour_de_la_liste(app):
 
 
 def test_echap_et_annuler_reviennent_a_l_accueil(app):
-    saisie = demarrer(app, EcranSaisie(app, MODE_REJOINDRE))
+    saisie = demarrer(app, EcranSaisie(app, MODE_DUEL))
     saisie.traiter_evenements([touche(pygame.K_ESCAPE)])
     assert isinstance(app._suivant, EcranAccueil)
 

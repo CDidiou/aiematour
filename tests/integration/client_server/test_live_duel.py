@@ -1,7 +1,8 @@
 """Duel de bout en bout : deux ``SessionDuel`` réelles, un vrai serveur en sous-processus.
 
 Boucle locale seulement (127.0.0.1) : cela valide l'enchaînement logiciel, pas le
-réseau d'un vrai LAN (essai 2.6, à faire sur deux machines).
+réseau d'un vrai LAN (essai à faire sur deux machines). Le serveur est lancé
+comme le fera l'utilisateur, indépendamment des clients.
 """
 
 import time
@@ -10,7 +11,8 @@ import pytest
 
 pytest.importorskip("pygame")
 
-from aiematour.client.local_server import port_joignable
+from tests.support.network.serveur_processus import ServeurProcessus, port_joignable
+
 from aiematour.client.session_duel import Phase, SessionDuel
 
 
@@ -36,40 +38,68 @@ def sessions():
         session.fermer()
 
 
-def test_un_duel_complet_salon_conserve_puis_arret_du_serveur(sessions):
-    hote = SessionDuel.heberger("Alice", None)
-    sessions.append(hote)
-    attendre(lambda: hote.phase is Phase.SALON, hote)
-    port = int(hote.adresse_partage.rsplit(":", 1)[1])
-    assert port_joignable("127.0.0.1", port)
+@pytest.fixture
+def serveur():
+    serveur = ServeurProcessus(ouvert_au_lan=False)
+    serveur.demarrer()
+    yield serveur
+    serveur.arreter()
 
-    invite = SessionDuel.rejoindre("Bob", "127.0.0.1", port)
-    sessions.append(invite)
-    attendre(lambda: invite.phase is Phase.SALON and hote.salon.complet, hote, invite)
 
-    hote.pret()
-    invite.pret()
+def test_un_duel_complet_avec_salon_conserve(serveur, sessions):
+    adresse = serveur.adresse
+    alice = SessionDuel.duel("Alice", adresse.hote, adresse.port)
+    sessions.append(alice)
+    attendre(lambda: alice.phase is Phase.SALON, alice)  # aucun duel : elle le crée
+    assert not alice.salon.complet
+
+    bob = SessionDuel.duel("Bob", adresse.hote, adresse.port)
+    sessions.append(bob)  # un duel est ouvert : il le rejoint
+    attendre(lambda: bob.phase is Phase.SALON and alice.salon.complet, alice, bob)
+
+    alice.pret()
+    bob.pret()
     attendre(
-        lambda: hote.phase is Phase.PARTIE and invite.phase is Phase.PARTIE,
-        hote,
-        invite,
+        lambda: alice.phase is Phase.PARTIE and bob.phase is Phase.PARTIE, alice, bob
     )
 
-    invite.quitter_partie()  # abandon : l'hôte gagne, le salon survit
-    attendre(lambda: hote.partie_terminee, hote, invite)
-    hote.quitter_partie()
+    bob.quitter_partie()  # abandon : Alice gagne, le salon survit
+    attendre(lambda: alice.partie_terminee, alice, bob)
+    alice.quitter_partie()
     attendre(
         lambda: (
-            hote.phase is Phase.SALON
-            and invite.phase is Phase.SALON
-            and hote.salon.complet
-            and hote.salon.peut_se_declarer_pret
+            alice.phase is Phase.SALON
+            and bob.phase is Phase.SALON
+            and alice.salon.complet
+            and alice.salon.peut_se_declarer_pret
         ),
-        hote,
-        invite,
+        alice,
+        bob,
     )
 
-    invite.quitter_salon()
-    hote.quitter_salon()
-    assert hote.phase is Phase.FERMEE
-    attendre(lambda: not port_joignable("127.0.0.1", port, 0.1), hote, delai=5.0)
+    bob.quitter_salon()
+    alice.quitter_salon()
+    assert alice.phase is Phase.FERMEE and bob.phase is Phase.FERMEE
+    assert port_joignable(adresse.hote, adresse.port)  # le serveur, lui, continue
+
+
+def test_deux_joueurs_qui_cherchent_en_meme_temps_finissent_dans_le_meme_salon(
+    serveur, sessions
+):
+    adresse = serveur.adresse
+    alice = SessionDuel.duel("Alice", adresse.hote, adresse.port)
+    bob = SessionDuel.duel("Bob", adresse.hote, adresse.port)
+    sessions.extend([alice, bob])
+
+    attendre(
+        lambda: (
+            alice.phase is Phase.SALON
+            and bob.phase is Phase.SALON
+            and alice.salon.complet
+            and bob.salon.complet
+            and alice.salon.salon_id == bob.salon.salon_id
+        ),
+        alice,
+        bob,
+        delai=20.0,
+    )

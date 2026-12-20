@@ -21,7 +21,6 @@ La même responsabilité de **serveur de parties** s'exécute de deux façons :
 
 | Mode | Rôle |
 |---|---|
-| **Serveur local** | Sous-processus lancé par le client hébergeur pour une session d'hébergement. Le client s'y connecte par le protocole après confirmation de disponibilité. |
 | **Serveur autonome** | Processus démarré indépendamment (`aiematour-serveur` ou équivalent), éventuellement sur une autre machine du réseau local. |
 | **Serveur solo** | Processus démarré indépendamment (`aiematour-serveur-solo`), limité à `127.0.0.1:8766` par défaut. |
 
@@ -37,7 +36,7 @@ Le serveur écoute une adresse et un port configurables :
 - adresse limitée à la machine : `127.0.0.1` ;
 - port par défaut LAN : **8765** (surchargeable en configuration ou en ligne de commande) ; serveur solo : **8766** (repli sur un port libre si nécessaire).
 
-Pour un duel sur réseau local, les clients doivent pouvoir joindre l'adresse IP de la machine hébergeuse et le port d'écoute. L'accessibilité dépend du réseau et du pare-feu de l'environnement ; le projet ne fournit pas de mécanisme de traversée NAT, de relais ou de publication Internet.
+Pour un duel sur réseau local, les clients doivent pouvoir joindre l'adresse IP de la machine qui exécute le serveur et son port d'écoute. L'accessibilité dépend du réseau et du pare-feu de l'environnement ; le projet ne fournit pas de mécanisme de traversée NAT, de relais ou de publication Internet.
 
 Le client solo se connecte à `127.0.0.1:8766` par défaut ; le joueur lance le serveur indépendamment du client. Les joueurs d'un duel utilisent l'adresse LAN du serveur.
 
@@ -47,16 +46,15 @@ L'**architecture logique** décrit les responsabilités (autorité serveur, dist
 
 L'**exploitation** décrit comment le processus est démarré, exposé et arrêté :
 
-- démarrage à la demande (hébergement) ou en service autonome ;
-- confirmation de disponibilité avant usage ;
-- arrêt explicite (quitter le salon côté hébergeur, fermeture de l'application, signal d'arrêt du processus autonome) ;
+- démarrage par l'opérateur, indépendamment du client (le client ne lance ni n'arrête aucun serveur) ;
+- arrêt explicite (signal d'arrêt du processus) ou automatique (inactivité, durée de vie maximale, désactivés par défaut) ;
 - absence de migration d'hôte si le processus disparaît.
 
-Les détails d'exploitation (configuration YAML, points d'entrée, packaging) sont dans `deployment/deployment.md`. Les décisions de cycle de vie (fin de partie, quitter partie / salon, perte d'hébergeur) sont dans `development/decisions.md`.
+Les détails d'exploitation (configuration YAML, points d'entrée, packaging) sont dans `deployment/deployment.md`. Les décisions de cycle de vie (fin de partie, quitter partie / salon, arrêt du serveur) sont dans `development/decisions.md`.
 
 ## Architecture visée
 
-Le premier scénario multijoueur visé est un duel 1 contre 1 sur réseau local, hébergé par le PC d'un joueur. La même responsabilité de serveur de parties doit pouvoir être exécutée ultérieurement sur une machine dédiée. Le moteur et les règles restent identiques dans les deux cas.
+Le premier scénario multijoueur visé est un duel 1 contre 1 sur réseau local, sur un serveur lancé par l'un des joueurs (ou par un opérateur) sur son PC. La même responsabilité de serveur de parties doit pouvoir être exécutée ultérieurement sur une machine dédiée. Le moteur et les règles restent identiques dans les deux cas.
 
 Le serveur de parties demeure l'autorité sur les commandes acceptées, la simulation et les résultats des parties réseau. Un client ne peut pas déclarer un résultat officiel. Le serveur de comptes, lorsqu'il sera ajouté, gérera les identités persistantes et les statistiques ; il ne participera pas à la simulation et ne sera pas requis pour les parties invitées ou le duel LAN initial.
 
@@ -66,7 +64,7 @@ Un salon et une partie ont des cycles de vie distincts. Un salon peut être en a
 
 La reconnexion rattache le joueur à sa participation existante et à la partie en cours. La simulation est suspendue à la déconnexion d'un joueur ; une reprise dans la fenêtre prévue permet de continuer la même partie. À expiration, le traitement dépend du contexte : retrait d'un salon en attente ou abandon d'une partie.
 
-La fin d'une partie ne ferme pas le salon ni le processus serveur. La disparition du processus serveur (fermeture de l'application hébergeuse, arrêt volontaire ou panne) interrompt la partie pour tous les participants ; il n'y a pas de migration d'hôte.
+La fin d'une partie ne ferme pas le salon ni le processus serveur. La disparition du processus serveur (arrêt volontaire ou panne) interrompt la partie pour tous les participants ; il n'y a pas de migration d'hôte.
 
 ## Participants et capacités
 

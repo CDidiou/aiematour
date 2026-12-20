@@ -33,7 +33,7 @@ Travaux attendus :
 
 **Objectif :** supprimer le lancement du serveur par le client et le chemin local historique du solo.
 
-**Critères de sortie :** plus aucun lancement de sous-processus serveur côté client ; chemin local retiré seulement après non-régression du solo vérifiée ; packaging et documentation (`network/architecture.md`, `deployment.md`, `architecture/target.md`, `client/menu.md`) cohérents avec la V3.
+**Critères de sortie :** plus aucun lancement de sous-processus serveur côté client ; chemin local retiré après non-régression du solo vérifiée (faite) ; packaging et documentation (`network/architecture.md`, `deployment.md`, `architecture/target.md`, `client/menu.md`) cohérents avec la V3.
 
 Ces étapes sont des propositions : elles ne sont engagées qu'après arbitrage de leur découpage (voir Gouvernance).
 

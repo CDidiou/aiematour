@@ -1,8 +1,9 @@
 """La vraie boucle graphique (contrôles, mise à jour, rendu) jouant un duel par le réseau.
 
 Critère de sortie de l'étape 1 : le duel utilise l'adaptateur réseau, avec les
-mêmes contrôles et le même rendu que le solo. Ici ``executer_boucle`` tourne
-sans fenêtre réelle (pilotes SDL factices), dans un fil, sur un ``PartieReseau``
+mêmes contrôles et le même rendu que le solo. Ici une boucle graphique minimale
+(contrôles, mise à jour du client, rendu : celle d'``EcranSession``) tourne sans
+fenêtre réelle (pilotes SDL factices), dans un fil, sur un ``PartieReseau``
 branché au vrai serveur ; le test, dans la boucle d'événements, joue le rôle du
 serveur (``banc.avancer``) et de la souris du joueur.
 """
@@ -18,15 +19,42 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 pygame = pytest.importorskip("pygame")
 
 from test_network_game_live import lancer
-from tests.support.network.ws_bench import POSE_B, serveur_banc  # noqa: F401  (fixture « banc »)
+from tests.support.network.ws_bench import (  # noqa: F401  (fixture « banc »)
+    POSE_A,
+    serveur_banc,
+)
 
-from aiematour.client.game import executer_boucle
+from aiematour.client.controls import traiter_evenements
+from aiematour.client.display import dessiner
 from aiematour.client.game_client import EtatConnexion
 from aiematour.common.camp import Camp
 from aiematour.common.characters import PERSONNAGES
 from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 
-RESSOURCES = SimpleNamespace(theme=SimpleNamespace(sons={}))
+# Un contrôleur sans fenêtre : l'écran réel ne sert qu'au redimensionnement.
+RESOLUTION = SimpleNamespace(
+    souris=lambda position: position, actualiser=lambda ecran: None
+)
+
+
+def boucle(ecran, surface, polices, client) -> None:
+    """Contrôles, mise à jour du client puis rendu, jusqu'à la demande de sortie."""
+    choisi, en_cours = 0, True
+    while en_cours:
+        vue = client.vue()
+        en_cours, choisi, _ = traiter_evenements(
+            pygame.event.get(),
+            client,
+            RESOLUTION,
+            choisi,
+            ecran,
+            mon_camp=vue.mon_camp if vue is not None else Camp.A,
+        )
+        client.mettre_a_jour(1 / 60)
+        vue = client.vue()
+        if vue is not None:
+            dessiner(surface, polices, vue, choisi, {})
+        pygame.time.wait(16)
 
 
 def jouer(client, resultat: dict) -> None:
@@ -40,7 +68,7 @@ def jouer(client, resultat: dict) -> None:
     pygame.time.set_timer(pygame.QUIT, 15000, loops=1)  # garde-fou
     try:
         resultat["demarre"] = True
-        executer_boucle(ecran, surface, polices, {}, client, RESSOURCES)
+        boucle(ecran, surface, polices, client)
         couleurs = {
             surface.get_at((x, y))[:3]
             for x in range(0, LARGEUR_TERRAIN, 40)
@@ -63,8 +91,9 @@ async def test_un_clic_dans_la_boucle_pose_un_soldat_sur_le_serveur_et_l_ecran_s
                 break
             await asyncio.sleep(0.01)
         await asyncio.sleep(0.2)
+        # Bob joue le camp B : il voit le terrain retourné, son côté est en bas.
         pygame.event.post(
-            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=POSE_B)
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=POSE_A)
         )
         for _ in range(300):  # le serveur juge la pose au tick suivant
             await banc.avancer()

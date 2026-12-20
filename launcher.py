@@ -1,33 +1,24 @@
-import argparse
 import sys
 
 
-def main():
-    if "--aiematour-jeu" in sys.argv:
-        from aiematour.client.game import main as jeu_main
+def main() -> None:
+    args = sys.argv[1:]
 
-        parser = argparse.ArgumentParser()
-        parser.add_argument("--aiematour-jeu", action="store_true")
-        parser.add_argument(
-            "--difficulty",
-            choices=[
-                "decouverte",
-                "facile",
-                "normal",
-                "difficile",
-                "expert",
-                "cheat",
-            ],
-            default="normal",
-        )
+    if "--server-solo" in args:
+        sys.argv = [sys.argv[0], *[a for a in args if a != "--server-solo"]]
+        from aiematour.server.solo import main as server_solo_main
 
-        args = parser.parse_args()
-        jeu_main(difficulte=args.difficulty)
+        sys.exit(server_solo_main())
 
-    else:
-        from aiematour.menu import main as menu_main
+    if "--server" in args:
+        sys.argv = [sys.argv[0], *[a for a in args if a != "--server"]]
+        from aiematour.server.__main__ import main as server_main
 
-        menu_main()
+        sys.exit(server_main())
+
+    from aiematour.client.__main__ import main as client_main
+
+    sys.exit(client_main())
 
 
 if __name__ == "__main__":

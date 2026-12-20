@@ -9,15 +9,14 @@ pygame = pytest.importorskip("pygame")
 from tests.support.client.fake_duel import (
     HOTE,
     INVITE,
-    banc_hote,
-    banc_invite,
-    hote_au_salon,
-    invite_au_salon,
+    banc_duel,
     msg_debut,
     msg_fin,
     msg_salon,
     msg_snapshot,
     participant,
+    premier_au_salon,
+    second_au_salon,
 )
 
 from aiematour.client.ecran_session import evenements_de_partie
@@ -71,7 +70,7 @@ def zone(boutons, action):
 
 
 def test_chaque_phase_se_dessine_et_rend_ses_boutons(ecran, polices):
-    banc, _ = hote_au_salon()
+    banc = premier_au_salon()
     seul = dessiner_session(ecran, polices, banc.session)
     assert [b.action for b in seul] == [Action.PRET, Action.QUITTER_SALON]
     assert not seul[0].actif  # un seul joueur : pas encore prêt
@@ -81,24 +80,18 @@ def test_chaque_phase_se_dessine_et_rend_ses_boutons(ecran, polices):
     deux = dessiner_session(ecran, polices, banc.session)
     assert deux[0].actif
 
-    attente = banc_invite()
+    attente = banc_duel()
     assert [b.action for b in dessiner_session(ecran, polices, attente.session)] == [
         Action.ANNULER
     ]
 
-    en_jeu = en_partie(invite_au_salon())
+    en_jeu = en_partie(second_au_salon())
     assert boutons_session(en_jeu.session) == []
     dessiner_session(ecran, polices, en_jeu.session)
 
 
-def test_l_hote_voit_l_adresse_a_communiquer(ecran, polices):
-    banc, _ = hote_au_salon()
-    assert banc.session.adresse_partage
-    dessiner_session(ecran, polices, banc.session)  # ne lève pas
-
-
 def test_une_session_fermee_propose_le_retour_au_menu(ecran, polices):
-    banc = banc_invite()
+    banc = banc_duel()
     banc.liaison.morte("Connexion impossible")
     banc.avancer(images=3)
     assert banc.session.phase is Phase.FERMEE
@@ -115,7 +108,7 @@ def test_une_session_fermee_propose_le_retour_au_menu(ecran, polices):
 
 
 def test_le_bouton_pret_declare_le_joueur_prêt():
-    banc, _ = hote_au_salon()
+    banc = premier_au_salon()
     banc.liaison.recoit(msg_salon(DEUX))
     banc.avancer()
     boutons = boutons_session(banc.session)
@@ -128,7 +121,7 @@ def test_le_bouton_pret_declare_le_joueur_prêt():
 
 
 def test_pret_est_sans_effet_tant_que_l_adversaire_manque():
-    banc, _ = hote_au_salon()
+    banc = premier_au_salon()
     boutons = boutons_session(banc.session)
 
     traiter_evenements_session(
@@ -141,8 +134,8 @@ def test_pret_est_sans_effet_tant_que_l_adversaire_manque():
     assert "pret" not in banc.liaison.types_envoyes()
 
 
-def test_quitter_le_salon_par_le_bouton_arrete_le_serveur_de_l_hote():
-    banc, serveur = hote_au_salon()
+def test_quitter_le_salon_par_le_bouton_ferme_la_session():
+    banc = premier_au_salon()
     boutons = boutons_session(banc.session)
 
     traiter_evenements_session(
@@ -152,12 +145,12 @@ def test_quitter_le_salon_par_le_bouton_arrete_le_serveur_de_l_hote():
         boutons,
     )
 
-    assert serveur.arrets == 1
+    assert banc.liaison.envoyes[-1][0] == "quitter_salon"
     assert banc.session.phase is Phase.FERMEE
 
 
 def test_echap_quitte_le_salon_et_un_clic_hors_bouton_ne_fait_rien():
-    banc = invite_au_salon()
+    banc = second_au_salon()
     boutons = boutons_session(banc.session)
     traiter_evenements_session([clic((1, 1))], banc.session, RESOLUTION, boutons)
     assert banc.session.phase is Phase.SALON
@@ -170,14 +163,14 @@ def test_echap_quitte_le_salon_et_un_clic_hors_bouton_ne_fait_rien():
 
 
 def test_fermer_la_fenetre_quitte_la_boucle():
-    banc = invite_au_salon()
+    banc = second_au_salon()
     assert not traiter_evenements_session(
         [pygame.event.Event(pygame.QUIT)], banc.session, RESOLUTION, []
     )
 
 
 def test_un_clic_hors_fenetre_est_ignore():
-    banc = invite_au_salon()
+    banc = second_au_salon()
     boutons = boutons_session(banc.session)
     resolution = SimpleNamespace(souris=lambda position: None)
 
@@ -192,7 +185,7 @@ def test_un_clic_hors_fenetre_est_ignore():
 
 
 def test_echap_en_partie_demande_confirmation_puis_entree_abandonne():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     autres = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(5, 5))
 
     restants, confirmation = evenements_de_partie(
@@ -210,7 +203,7 @@ def test_echap_en_partie_demande_confirmation_puis_entree_abandonne():
 
 
 def test_echap_deux_fois_annule_la_confirmation():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     _, confirmation = evenements_de_partie(
         [touche(pygame.K_ESCAPE)], banc.session, False
     )
@@ -222,7 +215,7 @@ def test_echap_deux_fois_annule_la_confirmation():
 
 
 def test_echap_sur_une_partie_finie_revient_au_salon_sans_abandon():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     banc.liaison.recoit(msg_fin(), msg_salon(DEUX))
     banc.avancer()
 
@@ -233,7 +226,7 @@ def test_echap_sur_une_partie_finie_revient_au_salon_sans_abandon():
 
 
 def test_les_evenements_normaux_vont_au_terrain():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     evenement = clic((10, 10))
 
     restants, confirmation = evenements_de_partie([evenement], banc.session, False)
@@ -242,7 +235,7 @@ def test_les_evenements_normaux_vont_au_terrain():
 
 
 def test_la_surcouche_se_dessine_dans_tous_les_cas(ecran, polices):
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     dessiner_surcouche_partie(ecran, polices, banc.session, confirmation_abandon=True)
 
     banc.partie.secondes_sans_snapshot = 5.0
@@ -255,7 +248,7 @@ def test_la_surcouche_se_dessine_dans_tous_les_cas(ecran, polices):
 
 
 def test_le_bandeau_signale_la_reconnexion(ecran, polices):
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     banc.liaison.coupee()
     banc.avancer()
     ecran.fill((0, 0, 0))
@@ -263,9 +256,3 @@ def test_le_bandeau_signale_la_reconnexion(ecran, polices):
     dessiner_bandeau(ecran, polices[0], banc.session)
 
     assert ecran.get_at((300, 5))[:3] != (0, 0, 0)  # une bande colorée en haut
-
-
-def test_hote_en_demarrage_affiche_l_attente(ecran, polices):
-    banc, _ = banc_hote()
-    boutons = dessiner_session(ecran, polices, banc.session)
-    assert [b.action for b in boutons] == [Action.ANNULER]

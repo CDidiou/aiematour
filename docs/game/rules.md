@@ -30,6 +30,6 @@ La simulation avance par pas fixes de 0,05 seconde, soit 20 pas par seconde. Ell
 
 Le mode triche est une variante explicitement autorisée par la configuration du serveur. En réseau, il est demandé lors de la création du salon et reste fixé pour toute la partie. Le serveur peut le refuser ; il est interdit lorsqu'un salon accueille deux joueurs humains. Le client ne peut pas s'accorder lui-même cette autorisation.
 
-Une partie utilisant les règles de triche est irréversiblement non classée. En solo local, le mode triche peut être activé localement. Il ne rend pas les résultats éligibles à un classement officiel.
+Une partie utilisant les règles de triche est irréversiblement non classée. En solo, le mode triche peut être activé par le joueur, sur le serveur solo qu'il lance lui-même. Il ne rend pas les résultats éligibles à un classement officiel.
 
 Le mode triche ne réintroduit ni pause volontaire ni redémarrage en cours de partie : pour rejouer, une nouvelle partie est créée.

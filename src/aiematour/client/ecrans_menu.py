@@ -2,7 +2,7 @@
 
 Ces écrans ne parlent pas au réseau : l'accueil choisit un parcours, la saisie
 valide pseudo, adresse et port puis demande à l'application d'ouvrir la session
-correspondante (solo, héberger ou rejoindre).
+correspondante (solo ou duel).
 """
 
 from __future__ import annotations
@@ -32,10 +32,8 @@ from aiematour.client.ecrans_duel import (
 )
 from aiematour.client.ecrans_options import DIFFICULTES, EcranCartes, EcranReglages
 from aiematour.client.parametres_duel import (
-    MODE_HEBERGER,
-    MODE_REJOINDRE,
+    MODE_DUEL,
     MODE_SOLO,
-    PORT_PAR_DEFAUT,
     ModeDuel,
     ParametresInvalides,
     SaisieDuel,
@@ -78,26 +76,21 @@ class EcranAccueil:
                 principal=True,
             ),
             BoutonMenu(
-                "HÉBERGER UN DUEL",
+                "DUEL EN RÉSEAU LOCAL",
                 _zone_bouton(1, 250),
-                lambda: self._ouvrir(MODE_HEBERGER),
-            ),
-            BoutonMenu(
-                "REJOINDRE UN DUEL",
-                _zone_bouton(2, 250),
-                lambda: self._ouvrir(MODE_REJOINDRE),
+                lambda: self._ouvrir(MODE_DUEL),
             ),
             BoutonMenu(
                 "CARTES",
-                _zone_bouton(3, 250),
+                _zone_bouton(2, 250),
                 lambda: app.aller_a(EcranCartes(app)),
             ),
             BoutonMenu(
                 "RÉGLAGES",
-                _zone_bouton(4, 250),
+                _zone_bouton(3, 250),
                 lambda: app.aller_a(EcranReglages(app)),
             ),
-            BoutonMenu("QUITTER", _zone_bouton(5, 250), app.quitter),
+            BoutonMenu("QUITTER", _zone_bouton(4, 250), app.quitter),
         ]
 
     def _ouvrir(self, mode: ModeDuel) -> None:
@@ -183,10 +176,8 @@ class EcranSaisie:
         reseau = app.preferences.network
         if mode == MODE_SOLO:
             adresse, port = reseau.solo_address, reseau.solo_port
-        elif mode == MODE_REJOINDRE:
-            adresse, port = reseau.address, reseau.port
         else:
-            adresse, port = "", PORT_PAR_DEFAUT
+            adresse, port = reseau.address, reseau.port
         codes = [code for _, code in DIFFICULTES]
         difficulte = app.preferences.game.difficulty
         self._difficulte = codes.index(difficulte) if difficulte in codes else 2
@@ -195,13 +186,9 @@ class EcranSaisie:
         y = 190
         self.pseudo = self._ajouter("Pseudo", app.preferences.pseudo.name, y, 32)
         y += 80
-        self.hote: ChampTexte | None = None
-        if mode != MODE_HEBERGER:
-            libelle = "Adresse du serveur" if mode == MODE_SOLO else "Adresse de l'hôte"
-            self.hote = self._ajouter(libelle, adresse, y, 253)
-            y += 80
-        libelle_port = "Port (0 = automatique)" if mode == MODE_HEBERGER else "Port"
-        self.port = self._ajouter(libelle_port, str(port), y, 5, chiffres=True)
+        self.hote = self._ajouter("Adresse du serveur", adresse, y, 253)
+        y += 80
+        self.port = self._ajouter("Port", str(port), y, 5, chiffres=True)
         y += 56
         self._focus = 0
 
@@ -212,11 +199,7 @@ class EcranSaisie:
             )
             self._majorer_libelle_difficulte()
             self.boutons.append(self._bouton_difficulte)
-        libelle_valider = {
-            MODE_SOLO: "JOUER",
-            MODE_HEBERGER: "HÉBERGER",
-            MODE_REJOINDRE: "REJOINDRE",
-        }[mode]
+        libelle_valider = "JOUER" if mode == MODE_SOLO else "SE CONNECTER"
         self.boutons.append(
             BoutonMenu(
                 libelle_valider,
@@ -274,12 +257,10 @@ class EcranSaisie:
                     solo_port=saisie.port,
                     difficulty=difficulte,
                 )
-            elif saisie.mode == MODE_REJOINDRE:
+            else:
                 app_config.save_user_config(
                     pseudo=saisie.pseudo, address=saisie.hote, port=saisie.port
                 )
-            else:
-                app_config.save_user_config(pseudo=saisie.pseudo)
         except (OSError, ValueError):
             log.warning("Préférences non enregistrées", exc_info=True)
 
@@ -288,7 +269,7 @@ class EcranSaisie:
             saisie = valider_saisie(
                 self.mode,
                 self.pseudo.valeur,
-                self.hote.valeur if self.hote is not None else "",
+                self.hote.valeur,
                 self.port.valeur,
             )
         except ParametresInvalides as erreur:
@@ -349,11 +330,11 @@ class EcranSaisie:
         theme = self._app.ressources.theme
         petite, grande = self._app.polices
         _fond(surface)
-        titre = {
-            MODE_SOLO: "Connexion au serveur solo",
-            MODE_HEBERGER: "Héberger un duel",
-            MODE_REJOINDRE: "Rejoindre un duel",
-        }[self.mode]
+        titre = (
+            "Connexion au serveur solo"
+            if self.mode == MODE_SOLO
+            else "Duel en réseau local"
+        )
         texte(
             surface,
             grande,
@@ -371,11 +352,11 @@ class EcranSaisie:
                 theme=theme,
                 temps=self._temps,
             )
-        aide = {
-            MODE_SOLO: "Lancez d'abord aiematour-serveur-solo (127.0.0.1:8766).",
-            MODE_HEBERGER: "Votre adresse s'affichera dans le salon.",
-            MODE_REJOINDRE: "Adresse affichée dans le salon de l'hôte.",
-        }[self.mode]
+        aide = (
+            "Lancez d'abord aiematour-serveur-solo (127.0.0.1:8766)."
+            if self.mode == MODE_SOLO
+            else "Même adresse pour les deux joueurs (aiematour-serveur)."
+        )
         if self.erreur:
             texte(surface, petite, self.erreur, CENTRE_X, HAUTEUR - 240, ROUGE, theme)
         else:

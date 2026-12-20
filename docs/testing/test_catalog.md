@@ -70,7 +70,7 @@ tests/
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
 | `unit/client/test_buffer.py` | 222 | 17 | Snapshots, interpolation, retard, gigue, trous et bornes mémoire. |
-| `unit/client/test_duel_parameters.py` | 122 | 10 | Validation des paramètres de connexion, pseudo, adresse et port. |
+| `unit/client/test_duel_parameters.py` | 82 | 6 | Validation des paramètres de connexion, pseudo, adresse et port. |
 | `unit/client/test_player_actions.py` | 103 | 8 | Acceptation/refus métier des placements. |
 | `unit/client/test_view.py` | 400 | 23 | Construction de la vue, parité local/réseau, immutabilité, camps et interpolation. |
 
@@ -116,24 +116,21 @@ tests/
 
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
-| `integration/client/test_display.py` | 80 | 2 | Rendu d'une vue et affichage des résultats. |
-| `integration/client/test_application.py` | 490 | 26 | Application Pygame : navigation, accueil, saisie, cartes, réglages et écran de session sans fenêtre réelle. |
-| `integration/client/test_duel_screens.py` | 271 | 16 | Écrans du duel, salon, attente, fin et interactions sans fenêtre réelle. |
-| `integration/client/test_game.py` | 265 | 17 | Contrôles, événements, boucle graphique et chemin solo. |
-| `integration/client/test_hosting.py` | 155 | 11 | Démarrage, annulation et erreurs d'hébergement. |
-| `integration/client/test_local_game.py` | 244 | 16 | Adaptateur local, simulation, poses, résultats et fermeture. |
-| `integration/client/test_local_server.py` | 283 | 20 | Commande, processus, port, disponibilité, timeout et arrêt du serveur local. |
+| `integration/client/test_display.py` | 103 | 3 | Rendu d'une vue et affichage des résultats. |
+| `integration/client/test_application.py` | 521 | 27 | Application Pygame : navigation, accueil (JOUER, DUEL EN RÉSEAU LOCAL, CARTES, RÉGLAGES, QUITTER), saisie solo et duel, cartes, réglages et écran de session sans fenêtre réelle. |
+| `integration/client/test_duel_screens.py` | 258 | 14 | Écrans du duel, salon, attente, fin et interactions sans fenêtre réelle. |
+| `integration/client/test_game.py` | 137 | 10 | Contrôles, événements et son de fin de partie. |
 | `integration/client/test_pygame_adapter.py` | 140 | 9 | Adaptateur de ressources Pygame. |
 
 #### Client-serveur
 
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
-| `integration/client_server/test_client_duel_session.py` | 774 | 50 | Orchestration de session héberger/rejoindre, salon, partie, retour, sortie et reprise ; dépendances simulées. |
+| `integration/client_server/test_client_duel_session.py` | 953 | 60 | Orchestration de session duel (rejoindre ou créer, salons rivaux, veille) et solo, salon, partie, retour, sortie et reprise ; dépendances simulées. |
 | `integration/client_server/test_game_client.py` | 90 | 6 | Contrat de l'abstraction `PartieClient` et garanties de connexion. |
-| `integration/client_server/test_lan_hardening_live.py` | 411 | 10 | Étape 3 : duels réels hors cas nominal (relais TCP coupable, serveur en sous-processus) ; 1 échec attendu documentant l'arrêt brutal de l'application hôte. |
+| `integration/client_server/test_lan_hardening_live.py` | 387 | 8 | Duels réels hors cas nominal (relais TCP coupable, serveur indépendant en sous-processus, serveur tué). |
 | `integration/client_server/test_link.py` | 197 | 11 | Liaison réseau côté client : ordre, séquences, reprise et fermeture. |
-| `integration/client_server/test_live_duel.py` | 75 | 1 | Deux sessions réelles et serveur local en sous-processus ; parcours logiciel local, pas test LAN sur deux machines. |
+| `integration/client_server/test_live_duel.py` | 105 | 2 | Deux sessions réelles sur un serveur indépendant en sous-processus : duel complet, et deux recherches simultanées qui convergent ; parcours logiciel local, pas test LAN sur deux machines. |
 | `integration/client_server/test_network_game.py` | 603 | 34 | Adaptateur réseau : snapshots, actions, resynchronisation, reconnexion et fermeture. |
 
 #### Serveur — gestion des parties
@@ -172,12 +169,13 @@ tests/
 | Fichier | Rôle |
 |---|---|
 | `tests/conftest.py` | Fixtures pytest partagées, notamment progression en pas fixes, fabrique de règles et aide à appliquer une pose. |
-| `tests/support/client/fake_duel.py` | Doubles et bancs de session de duel, utilisés par les tests d'écran, d'hébergement et de session. |
+| `tests/support/client/fake_duel.py` | Doubles et bancs de session de duel, utilisés par les tests d'écran et de session (duel : premier ou second joueur au salon). |
 | `tests/support/client/fake_game.py` | Double de `PartieClient` et vue minimale. |
 | `tests/support/client/game_client_contract.py` | Suite réutilisable de tests de contrat pour les adaptateurs `PartieClient`. |
 | `tests/support/client/scene_server.py` | Serveur WebSocket de scène pour les tests du client. |
 | `tests/support/network/ws_bench.py` | Banc WebSocket partagé : vrais sockets locaux, clients et horloge contrôlée. |
 | `tests/support/network/live_server.py` | Serveur démarré par son chemin de production (`demarrer()`), horloge réelle, fenêtre de reprise courte. |
+| `tests/support/network/serveur_processus.py` | Lance et arrête un vrai serveur en sous-processus (comme le ferait l'utilisateur), pour les tests de bout en bout. |
 | `tests/support/network/tcp_proxy.py` | Relais TCP qui coupe et rétablit les connexions pour simuler une coupure réseau. |
 
 Les utilitaires ont été déplacés sous `support/` et les imports des tests ont été actualisés. `tests/__init__.py` et les `__init__.py` des sous-dossiers de support rendent ces imports explicites et stables.
@@ -190,7 +188,6 @@ Les utilitaires ont été déplacés sous `support/` et les imports des tests on
 | `client/test_cli_jeu.py` | `integration/client/test_game_cli.py` |
 | `client/test_duel_reel.py` | `integration/client_server/test_live_duel.py` |
 | `client/test_ecrans_duel.py` | `integration/client/test_duel_screens.py` |
-| `client/test_hebergement.py` | `integration/client/test_hosting.py` |
 | `client/test_parametres_duel.py` | `unit/client/test_duel_parameters.py` |
 | `client/test_session_duel.py` | `integration/client_server/test_client_duel_session.py` |
 | `server/engine/test_tirs.py` | `unit/server/engine/test_shots.py` |

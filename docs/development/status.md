@@ -12,7 +12,7 @@ Ce document est l'unique référence de l'état constaté du projet. Il distingu
 | Abstraction de partie et intégration réseau (étape 1) | Réalisée selon le suivi de réalisation | Le parcours utilisateur complet de salon est couvert par l'étape 2. |
 | Parcours complet du duel (étape 2) | Réalisée ; essai sur deux PC effectué | Hébergement, jonction, salon, partie, retour au salon, états de connexion : testés en boucle locale, puis essayés sur deux PC du même réseau local. |
 | Durcissement V2 (étape 3) | Tests automatisés exécutés ; clôturée avec écarts acceptés | Voir « Étape 3 : tests automatisés » ci-dessous. Essai LAN hors cas nominal non consigné ; écart de processus orphelin accepté. |
-| V3 — client pur et serveur indépendant | En cours : étape 1, partie serveur et parcours client implémentés ; validation complète en cours | Le client peut créer un salon solo sur un serveur indépendant, se déclarer prêt automatiquement et jouer via `PartieReseau`. Tests unitaires et intégration réelle en boucle locale exécutés ; reste à vérifier la suite complète, les statistiques et l'essai utilisateur sur les postes cibles. Voir « V3 — suivi » ci-dessous. |
+| V3 — client pur et serveur indépendant | En cours : étapes 1 et 2 validées par le porteur ; étape 3 implémentée, essais manuels à faire | Le client peut créer un salon solo sur un serveur indépendant, se déclarer prêt automatiquement et jouer via `PartieReseau`. Tests unitaires et intégration réelle en boucle locale exécutés ; reste à vérifier la suite complète, les statistiques et l'essai utilisateur sur les postes cibles. Voir « V3 — suivi » ci-dessous. |
 
 ## Clôture de la V2
 
@@ -93,3 +93,25 @@ Réalisé : écrans `EcranCartes` (catalogue des six personnages) et `EcranRegla
 
 Restent pour clore l'étape 2 : l'essai sur deux machines du même réseau local avec ce menu, et l'essai à l'écran avec le thème réel (Windows). L'étape n'est pas déclarée terminée. Le chemin local historique du solo (`game.main`, `PartieLocale`) et l'hébergement par le client (`ServeurLocal`, `--aiematour-serveur`) relèvent de l'étape 3.
 
+L'essai sur deux machines du même réseau local avec le menu Pygame a été fait par le porteur (20 décembre 2026) : « ça fonctionne ». Les critères de sortie de l'étape 2 sont donc remplis.
+
+## V3 — étape 3 (retrait de l'hébergement par le client)
+
+### Réalisation (20 décembre 2026)
+
+Décisions prises avec le porteur : un seul bouton de duel, et suppression du solo local avec ses tests.
+
+Réalisé :
+
+- le client ne lance plus aucun sous-processus serveur : `client/local_server.py`, `client/hebergement.py` et le marqueur `--aiematour-serveur` de `client/__main__.py` sont supprimés ; `SessionDuel` perd la phase de démarrage, `heberger`, `rejoindre`, `est_hote` et `adresse_partage` ;
+- un seul parcours de duel (`SessionDuel.duel`, bouton « DUEL EN RÉSEAU LOCAL » de l'accueil, pseudo + adresse + port) : lister les salons, rejoindre le duel ouvert au plus petit identifiant, sinon créer le sien ; seul dans son salon, le joueur relit la liste toutes les 2 secondes et, si un salon rival d'identifiant plus petit apparaît, quitte le sien pour le rejoindre (deux recherches simultanées convergent) ; un duel rempli entre-temps relance la recherche (3 essais) ;
+- le solo local est supprimé : `client/local_game.py` (`PartieLocale`), `game.main`, `executer_boucle`, `selectionner_regles`, l'option `--difficulty` et leurs tests ; `client/game.py` ne garde que la fenêtre, le son de fin et la musique ;
+- les exceptions d'architecture du client (`EXCEPTIONS_CLIENT`) disparaissent : le client n'importe plus rien du serveur ;
+- les tests de bout en bout lancent le serveur par un utilitaire de test (`tests/support/network/serveur_processus.py`), comme le ferait l'utilisateur ; l'écart « serveur orphelin » (échec attendu) disparaît avec l'hébergement par le client ;
+- documentation alignée : `decisions.md`, `network/architecture.md`, `deployment/deployment.md`, `architecture/target.md`, `architecture/current.md`, `client/menu.md`, `client/interaction.md`, `testing/`, `README.md`.
+
+Vérifié (Linux, Python 3.13, pilote vidéo SDL factice) : suite complète, 1 327 réussis et le seul échec connu (thème `classic`, `resources/themes` absent de l'archive) ; mypy sans erreur sur les 62 fichiers de `src`. Un test existant (`test_network_graphics_loop`) cliquait en coordonnées absolues pour le camp B ; il clique maintenant dans le repère du joueur (terrain retourné), ce qui est le comportement réel.
+
+Non vérifié : essai manuel du duel avec le nouveau parcours sur deux PC, essai du solo sous Windows après retrait du chemin local, essai à l'écran avec le thème réel. L'étape n'est pas déclarée terminée tant que ces essais ne sont pas faits.
+
+Note : la documentation cite `scripts/lancer_serveur_solo.sh` et `.bat`, absents de l'archive fournie.

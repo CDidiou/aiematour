@@ -18,25 +18,10 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2] / "src" / "aiematour"
 
-# Écarts connus : (fichier du client, module importé). Ils sont tous voulus ou
-# suivis : l'adaptateur local du solo, la sélection des règles et l'aiguillage
-# de l'exécutable gelé.
-EXCEPTIONS_CLIENT: frozenset[tuple[str, str]] = frozenset(
-    {
-        # Aiguillage de l'exécutable gelé (``--aiematour-serveur``). À supprimer
-        # si le packaging livre un exécutable serveur distinct.
-        ("client/__main__.py", "aiematour.server.cli"),
-        # Adaptateur local de ``PartieClient`` : seul chemin voulu vers le
-        # gestionnaire de parties et le sérialiseur (solo). Les contrôles et le
-        # rendu ne parlent qu'à ``PartieClient`` et ``VueJeu``.
-        ("client/local_game.py", "aiematour.server.game_manager"),
-        ("client/local_game.py", "aiematour.server.engine.rules"),
-        ("client/local_game.py", "aiematour.server.serializer"),
-        # Sélection du profil de règles du solo (``selectionner_regles``) : à
-        # exposer par la configuration/common, comme pour ``__main__``.
-        ("client/game.py", "aiematour.server.engine.rules"),
-    }
-)
+# Écarts connus : (fichier du client, module importé). Aucun aujourd'hui : le
+# client ne dépend plus du serveur (plus d'hébergement ni de solo local). Toute
+# nouvelle entrée doit être voulue et suivie.
+EXCEPTIONS_CLIENT: frozenset[tuple[str, str]] = frozenset()
 
 # Paquets neutres : ils ne dépendent ni du serveur ni du client.
 PAQUETS_NEUTRES = ("common", "config", "resources")

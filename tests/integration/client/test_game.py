@@ -1,4 +1,4 @@
-"""Contrôles Pygame et boucle du jeu : ils ne parlent qu'à un ``PartieClient``."""
+"""Contrôles Pygame et son de fin : ils ne parlent qu'à un ``PartieClient``."""
 
 from types import SimpleNamespace
 
@@ -6,35 +6,13 @@ import pytest
 
 pygame = pytest.importorskip("pygame")
 
-from tests.support.client.fake_game import PartieClientFactice, vue_minimale
+from tests.support.client.fake_game import PartieClientFactice
 
 from aiematour.client.controls import traiter_evenements
 from aiematour.client.display import rectangle_carte
-from aiematour.client.game import executer_boucle, selectionner_regles, son_de_fin
-from aiematour.client.local_game import PartieLocale
+from aiematour.client.game import son_de_fin
 from aiematour.common.camp import Camp
 from aiematour.common.characters import PERSONNAGES
-from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
-from aiematour.server.engine.rules import NIVEAUX, REGLES_CHEAT, REGLES_NORMAL
-
-
-@pytest.mark.parametrize("difficulte", list(NIVEAUX))
-def test_selectionner_regles_retourne_le_profil_demande(difficulte):
-    config = SimpleNamespace(game=SimpleNamespace(cheat=False))
-
-    assert selectionner_regles(difficulte, config) is NIVEAUX[difficulte]
-
-
-def test_selectionner_regles_utilise_normal_si_niveau_inconnu():
-    config = SimpleNamespace(game=SimpleNamespace(cheat=False))
-
-    assert selectionner_regles("inconnu", config) is REGLES_NORMAL
-
-
-def test_selectionner_regles_active_le_mode_triche():
-    config = SimpleNamespace(game=SimpleNamespace(cheat=True))
-
-    assert selectionner_regles("facile", config) is REGLES_CHEAT
 
 
 def clic(x, y):
@@ -151,119 +129,6 @@ def test_espace_ne_relance_rien_et_ctrl_p_ne_met_pas_en_pause(evenement):
 )
 def test_son_de_fin(avant, apres, attendu):
     assert son_de_fin(avant, apres) == attendu
-
-
-# ----------------------------------------------------------------------
-# Boucle : événements, mise à jour du client, rendu, sans moteur ni serveur
-# ----------------------------------------------------------------------
-
-
-class ClientQuiQuitte(PartieClientFactice):
-    """Faux client qui demande la fermeture de la fenêtre à la n-ième image."""
-
-    def __init__(self, images_avant_de_quitter, **kw):
-        super().__init__(**kw)
-        self.mises_a_jour = 0
-        self._limite = images_avant_de_quitter
-        super().mettre_a_jour(
-            0.05
-        )  # déjà connecté : les poses sont acceptées dès la 1re image
-
-    def mettre_a_jour(self, ecoule):
-        self.mises_a_jour += 1
-        assert ecoule >= 0
-        super().mettre_a_jour(ecoule)
-        if self.mises_a_jour == self._limite:
-            pygame.event.post(pygame.event.Event(pygame.QUIT))
-
-
-@pytest.fixture
-def fenetre():
-    pygame.init()
-    pygame.font.init()
-    hauteur = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
-    ecran = pygame.display.set_mode((LARGEUR_TERRAIN, hauteur))
-    yield (
-        ecran,
-        pygame.Surface((LARGEUR_TERRAIN, hauteur)),
-        (pygame.font.Font(None, 16), pygame.font.Font(None, 36)),
-    )
-    pygame.quit()
-
-
-RESSOURCES = SimpleNamespace(theme=SimpleNamespace(sons={}))
-
-
-def lancer(fenetre, client):
-    ecran, surface, polices = fenetre
-    # Garde-fou : une boucle qui ne rend plus la main fait échouer le test au lieu de le bloquer.
-    pygame.time.set_timer(pygame.QUIT, 2000, loops=1)
-    executer_boucle(ecran, surface, polices, {}, client, RESSOURCES)
-
-
-def test_la_boucle_fait_vivre_le_client_a_chaque_image_puis_s_arrete(fenetre):
-    client = ClientQuiQuitte(4)
-
-    lancer(fenetre, client)
-
-    assert client.mises_a_jour == 5  # la fermeture demandée à la 4e est vue à la 5e
-
-
-def test_la_boucle_transmet_les_clics_au_client(fenetre):
-    pygame.event.clear()
-    pygame.event.post(clic(100, 450))
-    client = ClientQuiQuitte(3)
-
-    lancer(fenetre, client)
-
-    assert client.poses_envoyees == [("Golem", 100, 450)]
-
-
-def test_la_boucle_ne_bloque_pas_tant_que_la_partie_n_a_pas_de_vue(fenetre):
-    class SansVue(ClientQuiQuitte):
-        def vue(self):
-            return None
-
-    client = SansVue(3)
-
-    lancer(fenetre, client)  # ne s'attend pas à une vue et ne plante pas
-
-    assert client.mises_a_jour == 4  # même cadence qu'avec une vue
-
-
-def test_la_boucle_sait_afficher_un_refus_du_jeu(fenetre):
-    pygame.event.clear()
-    client = ClientQuiQuitte(4, vue=vue_minimale(energie=0.0))
-    pygame.event.post(clic(100, 450))
-
-    lancer(fenetre, client)  # le refus « energie_insuffisante » est dessiné sans erreur
-
-    assert client.poses_envoyees == [("Golem", 100, 450)]
-
-
-def test_le_solo_v1_joue_par_la_vraie_boucle_sur_le_chemin_local(fenetre):
-    """Non-régression : clic -> pose -> tick du moteur local -> vue dessinée, sans réseau."""
-
-    class SoloQuiQuitte(PartieLocale):
-        mises_a_jour = 0
-
-        def mettre_a_jour(self, ecoule):
-            super().mettre_a_jour(ecoule)
-            SoloQuiQuitte.mises_a_jour += 1
-            if SoloQuiQuitte.mises_a_jour == 20:  # ~0,3 s : plusieurs ticks à 20 Hz
-                pygame.event.post(pygame.event.Event(pygame.QUIT))
-
-    pygame.event.clear()
-    pygame.event.post(clic(100, 450))
-    client = SoloQuiQuitte("normal", REGLES_NORMAL, seed=1)
-    try:
-        lancer(fenetre, client)
-        vue = client.vue()
-    finally:
-        client.fermer()
-
-    assert [s.nom for s in vue.soldats] == [PERSONNAGES[0].nom]
-    assert vue.soldats[0].camp is vue.mon_camp
 
 
 def test_un_clic_du_camp_b_est_converti_dans_le_repere_absolu():

@@ -10,7 +10,7 @@ Les points d'entrée installés sont :
 
 | Commande | Rôle |
 |---|---|
-| `aiematour` | Lance le menu du client desktop ; le jeu peut également être lancé par son aiguillage interne |
+| `aiematour` | Lance le client desktop (menu, salon et partie dans une seule fenêtre) ; il ne démarre aucun serveur |
 | `aiematour-serveur` | Lance le serveur WebSocket autonome |
 | `aiematour-serveur-solo` | Lance le serveur solo sur la boucle locale |
 
@@ -24,16 +24,15 @@ Le serveur accepte un fichier de configuration et des surcharges de ligne de com
 
 ## Modes d'exécution
 
-Le projet distingue trois façons d'obtenir un serveur de parties :
+Le client ne lance jamais de serveur. Le projet distingue deux façons de démarrer un serveur de parties, toujours indépendamment du client :
 
 | Mode | Qui démarre le processus | Usage |
 |---|---|---|
-| **Serveur local** | Le client desktop, en sous-processus, à la demande d'hébergement | Duel hébergé depuis le menu ; le client confirme la disponibilité avant de se connecter |
-| **Serveur autonome** | L'opérateur, via `aiematour-serveur` | Machine dédiée ou session longue sur le LAN |
-| **Serveur solo** | Le joueur, via `aiematour-serveur-solo` | Écoute sur la boucle locale ; affiche l'adresse et le port à saisir dans le client ; s'arrête après 60 minutes sans connexion. Utilisé par le client solo V3 (étape 1) |
-| **Client seul** | Aucun serveur | Ancien solo local V1, conservé temporairement pendant la transition |
+| **Serveur autonome** | L'opérateur ou l'un des joueurs, via `aiematour-serveur` | Duel sur le LAN : les deux joueurs saisissent l'adresse de cette machine (menu « Duel en réseau local ») ; peut aussi tourner sur une machine dédiée |
+| **Serveur solo** | Le joueur, via `aiematour-serveur-solo` | Écoute sur la boucle locale ; affiche l'adresse et le port à saisir dans le client ; s'arrête après 60 minutes sans connexion. Utilisé par le bouton `JOUER` du client |
 
-Le serveur local et le serveur autonome exposent la même responsabilité logique. Ni l'un ni l'autre ne rend obligatoire la découverte automatique de parties, l'accès Internet ou une infrastructure externe (relais, matchmaking, cloud).
+
+Le serveur autonome et le serveur solo exposent la même responsabilité logique. Ni l'un ni l'autre ne rend obligatoire la découverte automatique de parties, l'accès Internet ou une infrastructure externe (relais, matchmaking, cloud).
 
 Pour lancer rapidement le serveur solo depuis une copie du dépôt : `scripts/lancer_serveur_solo.sh` sous Linux/macOS ou `scripts\lancer_serveur_solo.bat` sous Windows. Ces scripts utilisent `src/` sans installation préalable du paquet. Le point d'entrée `aiematour-serveur-solo` est également disponible après installation.
 
@@ -43,16 +42,15 @@ Un serveur autonome peut être installé sur une autre machine du réseau local.
 
 - **Port par défaut duel/LAN** : 8765 (surchargeable ; `0` : le système choisit un port libre, annoncé au démarrage). Le serveur solo utilise 8766, ou un port libre si 8766 est occupé.
 - **Adresse d'écoute** : `0.0.0.0` pour accepter des clients du réseau local ; `127.0.0.1` pour limiter à la machine.
-- **Accessibilité** : les clients doivent pouvoir ouvrir une connexion TCP (puis WebSocket) vers l'IP de l'hébergeur et le port choisi. Cela suppose en pratique d'être sur le même LAN et que le pare-feu de l'hôte autorise le port. Aucun mécanisme de découverte, de NAT traversal ou de publication Internet n'est requis ni fourni pour le duel LAN initial.
+- **Accessibilité** : les clients doivent pouvoir ouvrir une connexion TCP (puis WebSocket) vers l'IP de la machine du serveur et son port. Cela suppose en pratique d'être sur le même LAN et que le pare-feu de cette machine autorise le port. Aucun mécanisme de découverte, de NAT traversal ou de publication Internet n'est requis ni fourni pour le duel LAN initial.
 
 ## Erreurs de démarrage et arrêt du processus
 
-**Démarrage (serveur local)** : le client lance le sous-processus, sonde l'acceptation TCP pendant un délai borné, puis se connecte. Échec (port occupé, processus mort, délai dépassé) → le client abandonne l'hébergement, arrête le sous-processus le cas échéant et informe l'utilisateur.
+**Démarrage** : le serveur est lancé par l'opérateur. Si le port est occupé ou si la configuration est invalide, la commande journalise l'erreur et se termine (code de sortie 2). Côté client, un serveur injoignable est expliqué à l'écran (adresse, port, serveur à lancer, pare-feu) sans qu'aucun processus ne soit lancé.
 
 **Arrêt** :
 
-- quitter le salon côté hébergeur arrête le serveur local associé ;
-- la fermeture de l'application hébergeuse arrête le serveur local qu'elle a lancé ;
+- quitter le salon ou fermer l'application ne concerne que le client : le serveur continue d'écouter ;
 - un serveur autonome s'arrête sur signal d'interruption ou fin de processus ;
 - un serveur peut s'arrêter seul après N minutes sans aucune connexion (`features.idle_shutdown_min`, option `--inactivite-min`) ou au bout d'une durée de vie maximale (`features.max_lifetime_min`, option `--duree-max-min`). Ces limites sont désactivées par défaut ; le serveur solo applique 60 minutes d'inactivité ;
 - la disparition du processus serveur interrompt les parties en cours ; il n'y a pas de migration d'hôte.
@@ -61,6 +59,40 @@ Les décisions de cycle de vie (fin de partie qui conserve salon et serveur, dis
 
 ## Distribution
 
-PyInstaller figure parmi les dépendances de développement, mais la présence de cette dépendance ne constitue pas à elle seule une chaîne de packaging prête à distribuer. Un paquet exécutable doit inclure les données externes nécessaires, en particulier les fichiers de configuration et le répertoire `resources/`, et vérifier leur résolution depuis le répertoire de lancement. Dans un exécutable gelé, le serveur local est relancé via le même binaire avec un marqueur dédié.
+PyInstaller figure dans le groupe packaging, mais sa seule présence ne suffit pas à fournir une chaîne de packaging prête à distribuer. Un exécutable doit embarquer les données externes nécessaires (configurations, répertoire resources/), vérifier leur résolution hors du répertoire courant et permettre le lancement du serveur local via le même binaire avec un marqueur dédié.
 
-Aucune procédure Android ou Buildozer n'est définie pour le client actuel. Le client décrit par le projet repose sur Pygame pour le menu et la partie ; sa compatibilité mobile ne doit pas être présumée.
+Android et Buildozer sont hors périmètre pour l'instant.
+
+### Préparation de l'environnement
+
+Installer les dépendances runtime, l'extra client et le groupe packaging (en excluant dev) :
+> poetry install --extras client --with packaging --without dev
+
+### Vérification du paquet Python
+
+Construire l'archive et contrôler que dist/*.whl contient bien aiematour/ (et non src/aiematour/) :
+> poetry build
+
+### Compilation
+
+Depuis la racine du projet (où se trouvent launcher.py et Aiematour.spec) :
+> poetry run pyinstaller --clean --noconfirm Aiematour.spec
+L'exécutable généré est produit dans dist/Aiematour.exe (sur Windows).
+
+### Distribution du code du serveur
+
+Le .spec actuel utilise console=False, adapté au lanceur graphique (launcher.py).
+Le serveur local est relancé depuis le même binaire via un marqueur/argument dédié.
+Pour exposer séparément aiematour-serveur ou aiematour-serveur-solo, il faut prévoir un point d'entrée dédié ou un binaire console distinct.
+
+### Distribution des ressources
+
+Adapter le chemin réel des ressources (src/aiematour/resources).
+Les déclarer dans Analysis(..., datas=[('src/aiematour/resources', 'aiematour/resources')]) (en complétant datas=[] dans Aiematour.spec).
+Les résoudre dans le code via sys._MEIPASS quand getattr(sys, "frozen", False), avec repli sur importlib.resources en exécution normale.
+
+### Packaging final pour utilisateurs
+
+Objectif court terme : Windows uniquement (pas de cross-compilation fiable avec PyInstaller ; un build par OS/architecture reste requis si le périmètre s'élargit).
+Compresser dist/Aiematour.exe dans une archive .zip accompagnée d'un court README (version 2.1.0, consignes pare-feu / SmartScreen).
+Garder en tête que le mode onefile actuel (sans bloc COLLECT) est pratique à diffuser, mais génère plus de faux positifs antivirus qu'un mode onedir.

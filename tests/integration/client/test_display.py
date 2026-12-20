@@ -9,14 +9,13 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 pygame = pytest.importorskip("pygame")
 
+from tests.support.client.fake_game import vue_minimale
+
 from aiematour.client.display import dessiner
-from aiematour.client.local_game import PartieLocale
+from aiematour.client.view import SoldatVue, TourVue
 from aiematour.common.actions import ResultatAction
 from aiematour.common.camp import Camp
 from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
-from aiematour.common.timing import DT
-from aiematour.server.engine.parameters import ParametresCamp
-from aiematour.server.engine.rules import REGLES_NORMAL
 
 
 @pytest.fixture
@@ -34,19 +33,16 @@ def polices():
 
 
 def vue_en_cours():
-    """Une vraie vue de solo, avec deux soldats posés."""
-    regles = replace(
-        REGLES_NORMAL, camp_a=ParametresCamp(energie_initiale=10, energie_max=10)
+    """Une vue de partie en cours, avec deux soldats posés."""
+    soldats = tuple(
+        SoldatVue(i, Camp.A, nom, x, 450.0, 100.0, 100.0, 12.0, 40.0)
+        for i, (nom, x) in enumerate((("Golem", 100.0), ("Archer", 200.0)), start=1)
     )
-    client = PartieLocale("normal", regles, seed=1)
-    try:
-        client.poser("Golem", 100, 450)
-        client.poser("Archer", 200, 450)
-        client.mettre_a_jour(DT)
-        client.retirer_resultats()
-        return client.vue()
-    finally:
-        client.fermer()
+    tours = (
+        TourVue(1, Camp.A, 240.0, 600.0, 500.0, 500.0, True, 30.0),
+        TourVue(2, Camp.B, 240.0, 100.0, 500.0, 500.0, True, 30.0),
+    )
+    return replace(vue_minimale(energie=10.0), soldats=soldats, tours=tours)
 
 
 def test_le_rendu_dessine_une_vue_sans_toucher_au_moteur(surface, polices):

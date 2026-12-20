@@ -26,12 +26,6 @@ def test_le_port_est_un_entier_de_1_a_65535():
             valider_port(mauvais)
 
 
-def test_zero_n_est_un_port_que_pour_l_hebergement():
-    assert valider_port("0", automatique_autorise=True) == 0
-    with pytest.raises(ParametresInvalides):
-        valider_port("0")
-
-
 @pytest.mark.parametrize(
     ("hote", "port", "attendu"),
     [
@@ -50,8 +44,8 @@ def test_adresse_saisie_ou_collee(hote, port, attendu):
 @pytest.mark.parametrize(
     ("hote", "port", "message"),
     [
-        ("", "8765", "adresse de l'ordinateur"),
-        ("   ", "8765", "adresse de l'ordinateur"),
+        ("", "8765", "adresse du serveur"),
+        ("   ", "8765", "adresse du serveur"),
         ("a b", "8765", "invalide"),
         ("-x", "8765", "invalide"),
         ("x;rm", "8765", "invalide"),
@@ -65,25 +59,18 @@ def test_adresse_refusee_avec_un_message(hote, port, message):
         lire_adresse(hote, port)
 
 
-def test_valider_saisie_hote_accepte_le_port_automatique():
-    from aiematour.client.parametres_duel import valider_saisie
+def test_valider_saisie_duel_lit_l_adresse_et_refuse_le_port_zero():
+    from aiematour.client.parametres_duel import MODE_DUEL, valider_saisie
 
-    saisie = valider_saisie("heberger", " Alice ", "", "0")
-
-    assert (saisie.pseudo, saisie.hote, saisie.port) == ("Alice", None, 0)
-
-
-def test_valider_saisie_invite_lit_l_adresse_et_refuse_le_port_zero():
-    import pytest
-
-    from aiematour.client.parametres_duel import ParametresInvalides, valider_saisie
-
-    saisie = valider_saisie("rejoindre", "Bob", "192.168.1.20:9000", "8765")
+    saisie = valider_saisie(MODE_DUEL, " Bob ", "192.168.1.20:9000", "8765")
+    assert (saisie.mode, saisie.pseudo) == (MODE_DUEL, "Bob")
     assert (saisie.hote, saisie.port) == ("192.168.1.20", 9000)
     with pytest.raises(ParametresInvalides):
-        valider_saisie("rejoindre", "Bob", "192.168.1.20", "0")
+        valider_saisie(MODE_DUEL, "Bob", "192.168.1.20", "0")
     with pytest.raises(ParametresInvalides):
-        valider_saisie("rejoindre", "", "192.168.1.20", "8765")
+        valider_saisie(MODE_DUEL, "", "192.168.1.20", "8765")
+    with pytest.raises(ParametresInvalides):
+        valider_saisie(MODE_DUEL, "Bob", "", "8765")
 
 
 def test_valider_saisie_solo_exige_adresse_et_port():

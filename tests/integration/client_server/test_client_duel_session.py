@@ -1,7 +1,9 @@
-"""``SessionDuel`` : le parcours héberger / rejoindre, salon, partie, retour au salon.
+"""``SessionDuel`` : le parcours duel en réseau local, salon, partie, retour au salon.
 
-Liaison, serveur et partie sont des doubles (``fake_duel``) : chaque test écrit
-les messages du serveur un par un et lit ce que la session a envoyé.
+Liaison et partie sont des doubles (``fake_duel``) : chaque test écrit les
+messages du serveur un par un et lit ce que la session a envoyé. Un seul
+parcours pour les deux joueurs : lister les salons, rejoindre le duel ouvert,
+sinon en créer un.
 """
 
 from tests.support.client.fake_duel import (
@@ -9,12 +11,9 @@ from tests.support.client.fake_duel import (
     INVITE,
     SALON_ID,
     Banc,
-    FauxServeur,
     PartieEspion,
-    banc_hote,
-    banc_invite,
-    hote_au_salon,
-    invite_au_salon,
+    banc_connecte,
+    banc_duel,
     message,
     msg_debut,
     msg_fin,
@@ -23,13 +22,16 @@ from tests.support.client.fake_duel import (
     msg_salons,
     msg_snapshot,
     participant,
+    premier_au_salon,
     salon,
+    second_au_salon,
 )
 
 from aiematour.client.game_client import EtatConnexion
-from aiematour.client.local_server import PortOccupeErreur, ServeurLocalErreur
 from aiematour.client.session_duel import (
     DELAI_NOUVELLE_RECHERCHE_S,
+    INTERVALLE_VEILLE_SALON_S,
+    RECHERCHES_MAX,
     Phase,
     SessionDuel,
     VueSalon,
@@ -40,153 +42,32 @@ DEUX = [participant("Alice", HOTE), participant("Bob", INVITE, camp="B")]
 
 
 # ----------------------------------------------------------------------
-# 2.1 Hébergement : serveur local -> connexion -> salon
+# 2.1 Duel : connexion -> recherche -> salon (rejoint ou créé)
 # ----------------------------------------------------------------------
 
 
-def test_heberger_demarre_le_serveur_puis_se_connecte_puis_cree_le_salon():
-    banc, serveur = banc_hote()
-    assert banc.session.phase is Phase.DEMARRAGE
-    assert banc.session.est_hote
-
-    banc.jusqu_a(lambda: banc.liaisons)  # le serveur a répondu : la liaison s'ouvre
+def test_le_duel_se_connecte_a_l_adresse_saisie_puis_cherche_un_duel_ouvert():
+    banc = banc_duel()
     assert banc.session.phase is Phase.CONNEXION
-    assert (banc.liaison.parametres.hote, banc.liaison.parametres.port) == (
-        "127.0.0.1",
-        8765,
-    )
-    assert banc.liaison.parametres.pseudo == "Alice"
-    banc.avancer()
-    assert banc.liaison.types_envoyes() == []  # pas de salon avant la connexion
-
-    banc.liaison.connecter(HOTE)
-    banc.avancer()
-    assert banc.liaison.envoyes == [("creer_salon", {"mode": "duel"}, {})]
-
-    banc.liaison.recoit(msg_salon([participant("Alice", HOTE)]))
-    banc.avancer()
-    assert banc.session.phase is Phase.SALON
-    assert [j.pseudo for j in banc.session.salon.joueurs] == ["Alice"]
-    assert serveur.arrets == 0
-
-
-def test_l_hote_connait_l_adresse_a_communiquer():
-    banc, _ = hote_au_salon()
-
-    assert banc.session.adresse_partage == "192.168.1.20:8765"
-
-
-def test_l_adresse_a_communiquer_se_rabat_sur_la_boucle_locale_sans_reseau():
-    banc, _ = banc_hote(adresse_lan_hote=lambda: None)
-    banc.jusqu_a(lambda: banc.liaisons)
-
-    assert banc.session.adresse_partage == "127.0.0.1:8765"
-
-
-def test_un_port_occupe_ne_laisse_ni_salon_ni_serveur_ni_liaison():
-    banc, serveur = banc_hote(FauxServeur(echec=PortOccupeErreur(8765)))
-
-    banc.jusqu_a(lambda: banc.session.phase is Phase.FERMEE)
-
-    assert banc.session.erreur
-    assert "port 8765 est déjà utilisé" in banc.session.message
-    assert banc.liaisons == []  # aucune connexion, donc aucun salon créé
-    assert serveur.arrets >= 1  # rien ne reste actif
-
-
-def test_un_serveur_qui_s_arrete_au_demarrage_est_explique():
-    erreur = ServeurLocalErreur("Le serveur s'est arrêté (code 1) : boom")
-    banc, serveur = banc_hote(FauxServeur(echec=erreur))
-
-    banc.jusqu_a(lambda: banc.session.phase is Phase.FERMEE)
-
-    assert banc.session.erreur
-    assert banc.session.message.startswith("Le serveur local n'a pas pu démarrer.")
-    assert banc.liaisons == []
-    assert serveur.arrets >= 1
-
-
-def test_une_liaison_impossible_arrete_le_serveur_qu_on_vient_de_lancer():
-    banc, serveur = banc_hote()
-    banc.jusqu_a(lambda: banc.liaisons)
-
-    banc.liaison.morte("Impossible de joindre le serveur 127.0.0.1:8765.")
-    banc.avancer()
-
-    assert banc.session.phase is Phase.FERMEE and banc.session.erreur
-    assert "Impossible de joindre le serveur" in banc.session.message
-    assert serveur.arrets == 1  # pas d'orphelin
-
-
-def test_un_salon_refuse_a_la_creation_arrete_le_serveur():
-    banc, serveur = banc_hote()
-    banc.jusqu_a(lambda: banc.liaisons)
-    banc.liaison.connecter(HOTE)
-    banc.avancer()
-
-    banc.liaison.recoit(msg_refus("deja_dans_un_salon", "creer_salon"))
-    banc.avancer()
-
-    assert banc.session.phase is Phase.FERMEE and banc.session.erreur
-    assert banc.session.message == "Vous êtes déjà dans un salon."
-    assert serveur.arrets == 1
-    assert banc.liaison.fermee
-
-
-def test_un_serveur_qui_ne_repond_pas_a_la_creation_est_abandonne():
-    banc, serveur = banc_hote(delai_reponse_s=2.0)
-    banc.jusqu_a(lambda: banc.liaisons)
-    banc.liaison.connecter(HOTE)
-    banc.avancer()  # creer_salon envoyé
-
-    banc.avancer(1.0)
-    assert banc.session.phase is Phase.CONNEXION  # patience
-    banc.avancer(1.5)
-
-    assert banc.session.phase is Phase.FERMEE and banc.session.erreur
-    assert banc.session.message == "Le serveur ne répond pas."
-    assert serveur.arrets == 1
-
-
-def test_annuler_pendant_le_demarrage_n_attend_pas_et_n_ouvre_aucune_liaison():
-    banc, serveur = banc_hote(FauxServeur(bloque=True))
-    assert banc.session.phase is Phase.DEMARRAGE
-    banc.avancer(images=3)  # l'interface continue de tourner
-
-    banc.session.fermer()
-    serveur.liberer.set()  # le serveur finit de démarrer après l'annulation
-    banc.session._demarrage._fil.join(2)
-
-    assert banc.session.phase is Phase.FERMEE and not banc.session.erreur
-    assert banc.liaisons == []
-    assert serveur.arrets >= 2  # arrêté à l'annulation, puis dès qu'il a répondu
-
-
-# ----------------------------------------------------------------------
-# 2.2 Rejoindre : adresse et port saisis -> salon de l'hôte
-# ----------------------------------------------------------------------
-
-
-def test_rejoindre_se_connecte_a_l_adresse_saisie_et_entre_dans_le_salon_ouvert():
-    banc = banc_invite()
-    assert banc.session.phase is Phase.CONNEXION and not banc.session.est_hote
     assert (banc.liaison.parametres.hote, banc.liaison.parametres.port) == (
         "192.168.1.20",
         8765,
     )
-    assert banc.liaison.parametres.pseudo == "Bob"
+    assert banc.liaison.parametres.pseudo == "Alice"
 
-    banc.liaison.connecter(INVITE)
+    banc.liaison.connecter(HOTE)
     banc.avancer()
+
     assert banc.liaison.types_envoyes() == ["lister_salons"]
+    assert banc.session.message == "Recherche d'un duel…"
+
+
+def test_un_duel_ouvert_est_rejoint():
+    banc = banc_connecte(INVITE)
 
     banc.liaison.recoit(msg_salons(salon([participant("Alice", HOTE)])))
     banc.avancer()
-    assert banc.liaison.envoyes[-1] == (
-        "rejoindre_salon",
-        {"salon_id": SALON_ID},
-        {},
-    )
+    assert banc.liaison.envoyes[-1] == ("rejoindre_salon", {"salon_id": SALON_ID}, {})
 
     banc.liaison.recoit(msg_salon(DEUX))
     banc.avancer()
@@ -194,72 +75,115 @@ def test_rejoindre_se_connecte_a_l_adresse_saisie_et_entre_dans_le_salon_ouvert(
     assert [j.pseudo for j in banc.session.salon.joueurs] == ["Alice", "Bob"]
 
 
-def test_l_invite_ignore_les_salons_pleins_solo_ou_en_cours():
-    banc = banc_invite()
-    banc.liaison.connecter(INVITE)
+def test_sans_duel_ouvert_le_joueur_cree_le_sien_et_l_attend():
+    banc = banc_connecte(HOTE)
+
+    banc.liaison.recoit(msg_salons())
     banc.avancer()
-    ferme_aux_invites = [
+    assert banc.liaison.envoyes[-1] == ("creer_salon", {"mode": "duel"}, {})
+    assert banc.session.message == "Création du salon…"
+
+    banc.liaison.recoit(msg_salon([participant("Alice", HOTE)]))
+    banc.avancer()
+
+    assert banc.session.phase is Phase.SALON
+    assert banc.session.message is None
+    assert banc.session.salon.consigne == "En attente d'un second joueur…"
+
+
+def test_le_duel_ignore_les_salons_pleins_solo_ou_en_cours():
+    banc = banc_connecte(INVITE)
+    ferme_aux_joueurs = [
         salon(DEUX, salon_id="plein"),
         salon([participant("Zoé", "z")], mode="solo", salon_id="solo"),
         salon([participant("Léo", "l")], statut="en_cours", salon_id="en-cours"),
         salon([participant("Ana", "a")], salon_id="bon"),
     ]
 
-    banc.liaison.recoit(msg_salons(*ferme_aux_invites))
+    banc.liaison.recoit(msg_salons(*ferme_aux_joueurs))
     banc.avancer()
 
     assert banc.liaison.envoyes[-1][1] == {"salon_id": "bon"}
 
 
-def test_sans_salon_ouvert_l_invite_reessaie_puis_explique():
-    banc = banc_invite()
-    banc.liaison.connecter(INVITE)
+def test_avec_plusieurs_duels_ouverts_le_plus_petit_identifiant_est_rejoint():
+    banc = banc_connecte(INVITE)
+
+    banc.liaison.recoit(
+        msg_salons(
+            salon([participant("Zoé", "z")], salon_id="salon-9"),
+            salon([participant("Ana", "a")], salon_id="salon-2"),
+        )
+    )
     banc.avancer()
 
-    for _ in range(3):
-        banc.liaison.recoit(msg_salons())
-        banc.avancer()
-        banc.avancer(DELAI_NOUVELLE_RECHERCHE_S + 0.1)
-
-    assert banc.session.phase is Phase.FERMEE and banc.session.erreur
-    assert "Aucun salon ouvert" in banc.session.message
-    assert banc.liaison.types_envoyes().count("lister_salons") == 3
-    assert banc.liaison.fermee
+    assert banc.liaison.envoyes[-1][1] == {"salon_id": "salon-2"}
 
 
-def test_l_invite_trouve_le_salon_a_la_deuxieme_recherche():
-    """L'hôte n'avait pas encore créé son salon à la première."""
-    banc = banc_invite()
-    banc.liaison.connecter(INVITE)
-    banc.avancer()
-    banc.liaison.recoit(msg_salons())
-    banc.avancer()
-    assert banc.session.phase is Phase.CONNEXION
+def test_une_deuxieme_reponse_a_la_recherche_ne_cree_pas_un_second_salon():
+    banc = banc_connecte(HOTE)
+    banc.liaison.recoit(msg_salons(), msg_salons())
 
-    banc.avancer(DELAI_NOUVELLE_RECHERCHE_S + 0.1)
-    assert banc.liaison.types_envoyes().count("lister_salons") == 2
-    banc.liaison.recoit(msg_salons(salon([participant("Alice", HOTE)])))
     banc.avancer()
 
-    assert banc.liaison.envoyes[-1][0] == "rejoindre_salon"
+    assert banc.liaison.types_envoyes().count("creer_salon") == 1
 
 
-def test_un_salon_devenu_complet_est_refuse_avec_un_message_clair():
-    banc = banc_invite()
-    banc.liaison.connecter(INVITE)
-    banc.avancer()
+def test_un_duel_devenu_complet_est_cherche_a_nouveau():
+    banc = banc_connecte(INVITE)
     banc.liaison.recoit(msg_salons(salon([participant("Alice", HOTE)])))
     banc.avancer()
 
     banc.liaison.recoit(msg_refus("salon_complet", "rejoindre_salon"))
     banc.avancer()
+    assert banc.session.phase is Phase.CONNEXION  # pas d'abandon au premier refus
+
+    banc.avancer(DELAI_NOUVELLE_RECHERCHE_S + 0.1)
+    assert banc.liaison.types_envoyes().count("lister_salons") == 2
+    banc.liaison.recoit(msg_salons())
+    banc.avancer()
+
+    assert banc.liaison.envoyes[-1] == ("creer_salon", {"mode": "duel"}, {})
+
+
+def test_des_refus_repetes_finissent_par_expliquer():
+    banc = banc_connecte(INVITE)
+
+    for _ in range(RECHERCHES_MAX):
+        banc.liaison.recoit(msg_salons(salon([participant("Alice", HOTE)])))
+        banc.avancer()
+        banc.liaison.recoit(msg_refus("salon_complet", "rejoindre_salon"))
+        banc.avancer()
+        banc.avancer(DELAI_NOUVELLE_RECHERCHE_S + 0.1)
 
     assert banc.session.phase is Phase.FERMEE and banc.session.erreur
     assert "complet" in banc.session.message
+    assert banc.liaison.fermee
 
 
-def test_un_serveur_injoignable_donne_un_message_qui_aide_l_invite():
-    banc = banc_invite()
+def test_un_autre_refus_de_salon_explique_tout_de_suite():
+    banc = banc_connecte(HOTE)
+    banc.liaison.recoit(msg_salons())
+    banc.avancer()
+
+    banc.liaison.recoit(msg_refus("salon_non_disponible", "creer_salon"))
+    banc.avancer()
+
+    assert banc.session.phase is Phase.FERMEE and banc.session.erreur
+
+
+def test_un_serveur_qui_ne_repond_pas_a_la_recherche_est_abandonne():
+    banc = banc_connecte(HOTE, delai_reponse_s=2.0)
+
+    banc.avancer(2.5)
+
+    assert banc.session.phase is Phase.FERMEE and banc.session.erreur
+    assert "ne répond pas" in banc.session.message
+    assert banc.liaison.fermee
+
+
+def test_un_serveur_injoignable_donne_un_message_qui_aide():
+    banc = banc_duel()
 
     banc.liaison.morte("Impossible de joindre le serveur 192.168.1.20:8765.")
     banc.avancer()
@@ -267,11 +191,11 @@ def test_un_serveur_injoignable_donne_un_message_qui_aide_l_invite():
     assert banc.session.phase is Phase.FERMEE and banc.session.erreur
     message = banc.session.message
     assert message.startswith("Impossible de joindre le serveur 192.168.1.20:8765.")
-    assert "adresse" in message and "pare-feu" in message
+    assert "aiematour-serveur" in message and "pare-feu" in message
 
 
 def test_un_refus_d_identification_laisse_la_liaison_expliquer():
-    banc = banc_invite()
+    banc = banc_duel()
     banc.liaison.recoit(msg_refus("jeton_invalide", "connexion"))
     banc.avancer()
     assert banc.session.phase is Phase.CONNEXION  # on attend le statut de la liaison
@@ -280,6 +204,80 @@ def test_un_refus_d_identification_laisse_la_liaison_expliquer():
     banc.avancer()
 
     assert banc.session.message.startswith("Session expirée")
+
+
+# ----------------------------------------------------------------------
+# 2.2 Deux salons créés en même temps : un seul survit
+# ----------------------------------------------------------------------
+
+
+def test_le_salon_au_plus_grand_identifiant_cede_au_rival():
+    banc = premier_au_salon()  # mon salon : SALON_ID = "salon-1"
+    banc.liaison.envoyes.clear()
+    rival = salon([participant("Zoé", "z")], salon_id="salon-0")
+
+    banc.liaison.recoit(msg_salons(salon([participant("Alice", HOTE)]), rival))
+    banc.avancer()
+
+    assert banc.liaison.types_envoyes() == ["quitter_salon", "rejoindre_salon"]
+    assert banc.liaison.envoyes[-1][1] == {"salon_id": "salon-0"}
+    assert banc.session.phase is Phase.CONNEXION and banc.session.salon is None
+
+
+def test_le_salon_au_plus_petit_identifiant_reste_et_attend():
+    banc = premier_au_salon()
+    banc.liaison.envoyes.clear()
+    rival = salon([participant("Zoé", "z")], salon_id="salon-2")
+
+    banc.liaison.recoit(msg_salons(salon([participant("Alice", HOTE)]), rival))
+    banc.avancer()
+
+    assert banc.liaison.envoyes == []
+    assert banc.session.phase is Phase.SALON
+
+
+def test_le_salon_quitte_pour_un_rival_n_est_pas_repris_par_son_echo():
+    banc = premier_au_salon()
+    rival = salon([participant("Zoé", "z")], salon_id="salon-0")
+    banc.liaison.recoit(msg_salons(salon([participant("Alice", HOTE)]), rival))
+    banc.avancer()
+
+    # Le serveur répond à ``quitter_salon`` en annonçant le salon fermé, puis au
+    # ``rejoindre_salon`` par le salon du rival.
+    banc.liaison.recoit(
+        msg_salon([participant("Alice", HOTE)], statut="ferme"),
+        msg_salon(
+            [participant("Zoé", "z"), participant("Alice", HOTE, camp="B")],
+            salon_id="salon-0",
+        ),
+    )
+    banc.avancer()
+
+    assert banc.session.phase is Phase.SALON
+    assert banc.session.salon.complet
+    assert banc.session.salon.salon_id == "salon-0"
+
+
+def test_un_joueur_seul_veille_les_salons_rivaux_a_intervalle_regulier():
+    banc = premier_au_salon()
+    banc.liaison.envoyes.clear()
+
+    banc.avancer(INTERVALLE_VEILLE_SALON_S - 0.5)
+    assert banc.liaison.envoyes == []
+    banc.avancer(0.6)
+
+    assert banc.liaison.types_envoyes() == ["lister_salons"]
+
+
+def test_la_veille_s_arrete_quand_le_second_joueur_est_arrive():
+    banc = premier_au_salon()
+    banc.liaison.recoit(msg_salon(DEUX))
+    banc.avancer()
+    banc.liaison.envoyes.clear()
+
+    banc.avancer(INTERVALLE_VEILLE_SALON_S * 3)
+
+    assert banc.liaison.envoyes == []
 
 
 # ----------------------------------------------------------------------
@@ -317,7 +315,7 @@ def test_deux_joueurs_de_meme_pseudo_se_distinguent_par_leur_identifiant():
 
 
 def test_un_joueur_seul_ne_peut_pas_se_declarer_pret():
-    banc, _ = hote_au_salon()
+    banc = premier_au_salon()
 
     banc.session.pret()
 
@@ -325,7 +323,7 @@ def test_un_joueur_seul_ne_peut_pas_se_declarer_pret():
 
 
 def test_se_declarer_pret_envoie_une_seule_fois_puis_attend_l_adversaire():
-    banc = invite_au_salon()
+    banc = second_au_salon()
 
     banc.session.pret()
     banc.session.pret()  # double clic
@@ -345,7 +343,7 @@ def test_se_declarer_pret_envoie_une_seule_fois_puis_attend_l_adversaire():
 
 
 def test_l_arrivee_d_un_second_joueur_est_visible_au_salon_de_l_hote():
-    banc, _ = hote_au_salon()
+    banc = premier_au_salon()
     assert not banc.session.salon.complet
 
     banc.liaison.recoit(msg_salon(DEUX))
@@ -356,7 +354,7 @@ def test_l_arrivee_d_un_second_joueur_est_visible_au_salon_de_l_hote():
 
 
 def test_la_partie_demarre_quand_le_serveur_l_annonce():
-    banc = invite_au_salon()
+    banc = second_au_salon()
     banc.session.pret()
     banc.liaison.recoit(
         msg_salon(
@@ -378,7 +376,7 @@ def test_la_partie_demarre_quand_le_serveur_l_annonce():
 
 
 def test_un_refus_de_pret_n_arrete_pas_la_session():
-    banc = invite_au_salon()
+    banc = second_au_salon()
 
     banc.liaison.recoit(msg_refus("salon_non_disponible", "pret"))
     banc.avancer()
@@ -388,7 +386,7 @@ def test_un_refus_de_pret_n_arrete_pas_la_session():
 
 
 def test_les_notices_disparaissent_d_elles_memes():
-    banc = invite_au_salon()
+    banc = second_au_salon()
     banc.liaison.recoit(msg_refus("salon_non_disponible", "pret"))
     banc.avancer()
 
@@ -398,7 +396,7 @@ def test_les_notices_disparaissent_d_elles_memes():
 
 
 def test_la_perte_du_joueur_dans_le_salon_ferme_la_session():
-    banc = invite_au_salon()
+    banc = second_au_salon()
 
     banc.liaison.recoit(msg_salon([participant("Alice", HOTE)]))  # plus Bob
     banc.avancer()
@@ -419,7 +417,7 @@ def en_partie(banc):
 
 
 def test_la_partie_ne_recoit_que_les_messages_de_jeu():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
 
     banc.liaison.recoit(msg_snapshot(2), msg_salon(DEUX, statut="en_cours"))
     banc.avancer()
@@ -429,7 +427,7 @@ def test_la_partie_ne_recoit_que_les_messages_de_jeu():
 
 
 def test_les_refus_d_action_vont_a_la_partie_les_autres_a_la_session():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
 
     banc.liaison.recoit(
         msg_refus("energie_insuffisante", "action"),
@@ -442,7 +440,7 @@ def test_les_refus_d_action_vont_a_la_partie_les_autres_a_la_session():
 
 
 def test_la_fin_de_partie_conserve_le_salon_et_la_session():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
 
     banc.liaison.recoit(
         msg_fin("abandon"),
@@ -458,7 +456,7 @@ def test_la_fin_de_partie_conserve_le_salon_et_la_session():
 
 
 def test_quitter_une_partie_terminee_ramene_au_salon_sans_abandon():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     banc.liaison.recoit(msg_fin(), msg_salon(DEUX))
     banc.avancer()
 
@@ -472,7 +470,7 @@ def test_quitter_une_partie_terminee_ramene_au_salon_sans_abandon():
 
 
 def test_quitter_une_partie_en_cours_l_abandonne_et_ramene_au_salon():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
 
     banc.session.quitter_partie()
 
@@ -484,7 +482,7 @@ def test_quitter_une_partie_en_cours_l_abandonne_et_ramene_au_salon():
 
 def test_quitter_une_partie_deja_terminee_cote_serveur_n_envoie_pas_d_abandon():
     """Le joueur appuie sur Échap juste après la fin : sans double abandon."""
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     banc.liaison.recoit(msg_fin())
     banc.avancer()
 
@@ -494,7 +492,7 @@ def test_quitter_une_partie_deja_terminee_cote_serveur_n_envoie_pas_d_abandon():
 
 
 def test_les_messages_tardifs_d_une_partie_quittee_sont_ignores():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     banc.session.quitter_partie()
 
     banc.liaison.recoit(msg_snapshot(9), msg_fin("abandon"))
@@ -506,7 +504,7 @@ def test_les_messages_tardifs_d_une_partie_quittee_sont_ignores():
 
 
 def test_on_rejoue_dans_le_meme_salon_avec_une_nouvelle_partie():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     banc.liaison.recoit(msg_fin(), msg_salon(DEUX))
     banc.avancer()
     banc.session.quitter_partie()
@@ -527,7 +525,7 @@ def test_on_rejoue_dans_le_meme_salon_avec_une_nouvelle_partie():
 
 
 def test_on_peut_se_redeclarer_pret_a_chaque_manche():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     banc.session.pret()  # sans effet en partie
     banc.liaison.recoit(msg_fin(), msg_salon(DEUX))
     banc.avancer()
@@ -539,7 +537,7 @@ def test_on_peut_se_redeclarer_pret_a_chaque_manche():
 
 
 def test_quitter_le_salon_cote_invite_previent_le_serveur_puis_ferme():
-    banc = invite_au_salon()
+    banc = second_au_salon()
 
     banc.session.quitter_salon()
 
@@ -549,20 +547,8 @@ def test_quitter_le_salon_cote_invite_previent_le_serveur_puis_ferme():
     assert banc.session.message == "Salon quitté."
 
 
-def test_quitter_le_salon_cote_hote_arrete_le_serveur_apres_la_liaison():
-    banc, serveur = hote_au_salon()
-
-    banc.session.quitter_salon()
-
-    assert banc.liaison.envoyes[-1][0] == "quitter_salon"
-    assert banc.session.phase is Phase.FERMEE and not banc.session.erreur
-    assert serveur.arrets == 1
-    # La liaison part d'abord (le départ est envoyé), le serveur ensuite.
-    assert banc.journal == ["liaison fermée", "serveur arrêté"]
-
-
 def test_quitter_le_salon_en_pleine_partie_abandonne_d_abord():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
 
     banc.session.quitter_salon()
 
@@ -571,19 +557,18 @@ def test_quitter_le_salon_en_pleine_partie_abandonne_d_abord():
     assert banc.session.phase is Phase.FERMEE
 
 
-def test_fermer_l_application_arrete_le_serveur_et_se_repete_sans_effet():
-    banc, serveur = hote_au_salon()
+def test_fermer_l_application_ferme_la_liaison_et_se_repete_sans_effet():
+    banc = premier_au_salon()
 
     banc.session.fermer()
     banc.session.fermer()
 
     assert banc.session.phase is Phase.FERMEE
-    assert serveur.arrets == 1
     assert banc.liaison.fermee
 
 
 def test_une_session_fermee_ne_traite_plus_rien():
-    banc, _ = hote_au_salon()
+    banc = premier_au_salon()
     banc.session.fermer()
     deja_envoyes = list(banc.liaison.envoyes)
 
@@ -601,7 +586,7 @@ def test_une_session_fermee_ne_traite_plus_rien():
 
 
 def test_la_connexion_de_la_session_est_celle_de_la_liaison():
-    banc = invite_au_salon()
+    banc = second_au_salon()
     assert banc.session.connexion.etat is EtatConnexion.CONNECTEE
 
     banc.liaison.coupee()
@@ -612,7 +597,7 @@ def test_la_connexion_de_la_session_est_celle_de_la_liaison():
 
 
 def test_une_reprise_reussie_est_annoncee_puis_oubliee():
-    banc = invite_au_salon()
+    banc = second_au_salon()
     banc.liaison.coupee()
     banc.avancer()
 
@@ -627,7 +612,7 @@ def test_une_reprise_reussie_est_annoncee_puis_oubliee():
 
 
 def test_au_retour_le_salon_est_remplace_par_celui_que_le_serveur_renvoie():
-    banc = invite_au_salon()
+    banc = second_au_salon()
     banc.liaison.coupee()
     banc.liaison.connecter(INVITE)
     banc.liaison.reprise()
@@ -646,7 +631,7 @@ def test_au_retour_le_salon_est_remplace_par_celui_que_le_serveur_renvoie():
 
 
 def test_la_reprise_est_transmise_a_la_partie_pour_renvoyer_ses_poses():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
 
     banc.liaison.reprise()
     banc.avancer()
@@ -656,7 +641,7 @@ def test_la_reprise_est_transmise_a_la_partie_pour_renvoyer_ses_poses():
 
 
 def test_la_partie_est_dite_suspendue_apres_un_silence_du_serveur():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     assert not banc.session.partie_suspendue
 
     banc.partie.secondes_sans_snapshot = 2.0
@@ -665,7 +650,7 @@ def test_la_partie_est_dite_suspendue_apres_un_silence_du_serveur():
 
 
 def test_la_partie_n_est_pas_dite_suspendue_si_la_liaison_est_coupee_ou_finie():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
     banc.partie.secondes_sans_snapshot = 5.0
 
     banc.liaison.coupee()
@@ -677,18 +662,17 @@ def test_la_partie_n_est_pas_dite_suspendue_si_la_liaison_est_coupee_ou_finie():
 
 
 def test_la_perte_definitive_de_la_liaison_ferme_la_session_avec_son_message():
-    banc, serveur = hote_au_salon()
+    banc = premier_au_salon()
 
     banc.liaison.morte("Connexion perdue : le délai de reprise est dépassé.")
     banc.avancer()
 
     assert banc.session.phase is Phase.FERMEE and banc.session.erreur
     assert banc.session.message == "Connexion perdue : le délai de reprise est dépassé."
-    assert serveur.arrets == 1
 
 
 def test_la_perte_definitive_en_partie_ferme_aussi_la_partie():
-    banc = en_partie(invite_au_salon())
+    banc = en_partie(second_au_salon())
 
     banc.liaison.morte("Session expirée : la partie a été abandonnée.")
     banc.avancer()
@@ -714,7 +698,7 @@ def test_la_vraie_partie_reseau_construit_sa_vue_depuis_la_liaison_partagee():
     from aiematour.client.session_duel import SessionDuel
 
     def fabriquer(banc):
-        return SessionDuel.rejoindre(
+        return SessionDuel.duel(
             "Bob", "127.0.0.1", 8765, fabrique_liaison=banc.fabrique_liaison
         )  # PartieReseau par défaut
 
@@ -760,26 +744,6 @@ def test_les_modeles_de_salon_sont_immuables():
     except AttributeError:
         return
     raise AssertionError("VueSalon doit être immuable")
-
-
-def test_un_port_zero_laisse_le_systeme_choisir(monkeypatch):
-    from aiematour.client import session_duel
-
-    recus = {}
-
-    class Serveur(FauxServeur):
-        def __init__(self, **options):
-            super().__init__(bloque=True)
-            recus.update(options)
-
-    monkeypatch.setattr(session_duel, "ServeurLocal", Serveur)
-
-    session = session_duel.SessionDuel.heberger(
-        "Alice", 0, serveur=None, fabrique_liaison=lambda p: None
-    )
-    session.fermer()
-
-    assert recus == {"ouvert_au_lan": True, "port": None}
 
 
 # ----------------------------------------------------------------------

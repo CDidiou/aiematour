@@ -12,9 +12,8 @@ from typing import Literal
 
 PORT_PAR_DEFAUT = 8765
 PSEUDO_MAX = 32  # limite du protocole (``Pseudo``)
-ModeDuel = Literal["heberger", "rejoindre", "solo"]
-MODE_HEBERGER: ModeDuel = "heberger"
-MODE_REJOINDRE: ModeDuel = "rejoindre"
+ModeDuel = Literal["duel", "solo"]
+MODE_DUEL: ModeDuel = "duel"
 MODE_SOLO: ModeDuel = "solo"
 
 _HOTE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$")
@@ -35,21 +34,19 @@ def valider_pseudo(texte: str) -> str:
     return pseudo
 
 
-def valider_port(texte: str, *, automatique_autorise: bool = False) -> int:
-    """Port TCP saisi. ``0`` (hébergement seulement) : le système en choisit un."""
+def valider_port(texte: str) -> int:
+    """Port TCP saisi, entre 1 et 65535."""
     brut = texte.strip()
     if not brut.isdigit():
         raise ParametresInvalides("Le port doit être un nombre entier.")
     port = int(brut)
-    if port == 0 and automatique_autorise:
-        return 0
     if not 1 <= port <= 65535:
         raise ParametresInvalides("Le port doit être compris entre 1 et 65535.")
     return port
 
 
 def lire_adresse(hote: str, port: str) -> tuple[str, int]:
-    """Adresse et port saisis par l'invité.
+    """Adresse et port du serveur saisis par le joueur.
 
     L'adresse peut être collée avec son port (``192.168.1.20:8765``) et avec un
     préfixe ``ws://`` : le port ainsi donné l'emporte sur le champ du port.
@@ -57,7 +54,7 @@ def lire_adresse(hote: str, port: str) -> tuple[str, int]:
     adresse = hote.strip()
     adresse = re.sub(r"^wss?://", "", adresse, flags=re.IGNORECASE).rstrip("/")
     if not adresse:
-        raise ParametresInvalides("Saisissez l'adresse de l'ordinateur hôte.")
+        raise ParametresInvalides("Saisissez l'adresse du serveur.")
     if adresse.count(":") > 1:
         raise ParametresInvalides("Les adresses IPv6 ne sont pas prises en charge.")
     if ":" in adresse:
@@ -75,27 +72,19 @@ class SaisieDuel:
 
     mode: ModeDuel
     pseudo: str
-    hote: str | None
+    hote: str
     port: int
 
 
 def valider_saisie(mode: ModeDuel, pseudo: str, hote: str, port: str) -> SaisieDuel:
     """Valide les champs du formulaire ; lève `ParametresInvalides` (message lisible)."""
     pseudo_valide = valider_pseudo(pseudo)
-    if mode in (MODE_REJOINDRE, MODE_SOLO):
-        adresse, numero = lire_adresse(hote, port)
-        return SaisieDuel(mode, pseudo_valide, adresse, numero)
-    return SaisieDuel(
-        mode,
-        pseudo_valide,
-        None,
-        valider_port(port, automatique_autorise=True),
-    )
+    adresse, numero = lire_adresse(hote, port)
+    return SaisieDuel(mode, pseudo_valide, adresse, numero)
 
 
 __all__ = [
-    "MODE_HEBERGER",
-    "MODE_REJOINDRE",
+    "MODE_DUEL",
     "MODE_SOLO",
     "PORT_PAR_DEFAUT",
     "ModeDuel",

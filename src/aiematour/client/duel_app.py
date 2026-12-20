@@ -1,4 +1,4 @@
-"""Création de la session réseau (solo, héberger, rejoindre) demandée par le menu.
+"""Création de la session réseau (solo ou duel) demandée par le menu.
 
 La session (voir ``session_duel``) porte tout le parcours du joueur : une seule
 liaison au serveur, donc une seule identité, du salon à la partie et retour.
@@ -12,8 +12,7 @@ from typing import Any
 
 from aiematour.client.ecran_session import evenements_de_partie
 from aiematour.client.parametres_duel import (
-    MODE_HEBERGER,
-    MODE_REJOINDRE,
+    MODE_DUEL,
     MODE_SOLO,
     PORT_PAR_DEFAUT,
     ModeDuel,
@@ -33,7 +32,7 @@ def creer_session(
     difficulte: str,
     preferences: UserConfig,
 ) -> SessionDuel:
-    """Session réseau du mode demandé (solo, héberger ou rejoindre)."""
+    """Session réseau du mode demandé, sur le serveur indiqué."""
     if mode == MODE_SOLO:
         if not hote:
             raise ValueError("Le solo réseau demande l'adresse du serveur.")
@@ -47,12 +46,10 @@ def creer_session(
             difficulte=difficulte_serveur,
             sur_resultat=_enregistrer_resultat_solo,
         )
-    if mode == MODE_HEBERGER:
-        return SessionDuel.heberger(pseudo, PORT_PAR_DEFAUT if port is None else port)
-    if mode == MODE_REJOINDRE:
+    if mode == MODE_DUEL:
         if not hote:
-            raise ValueError("Rejoindre demande l'adresse de l'hôte.")
-        return SessionDuel.rejoindre(pseudo, hote, port or PORT_PAR_DEFAUT)
+            raise ValueError("Le duel demande l'adresse du serveur.")
+        return SessionDuel.duel(pseudo, hote, port or PORT_PAR_DEFAUT)
     raise ValueError(f"Mode de duel inconnu : {mode}")
 
 

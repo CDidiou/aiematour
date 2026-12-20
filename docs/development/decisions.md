@@ -8,7 +8,7 @@ Ce document conserve les arbitrages qui engagent durablement le produit ou son a
 - Les identités de joueur, les connexions, les salons et les parties sont des notions distinctes. La fermeture d'une connexion ne détruit pas immédiatement l'identité du joueur ni la partie.
 - Le salon organise les participants avant le jeu ; la partie porte la simulation.
 - Le client utilise un contrat de partie indépendant de l'exécution locale ou réseau.
-- Le mode solo V1 reste local et ne dépend pas du serveur, jusqu'à la V3 (voir « V3 — Client pur et serveur indépendant »).
+- Depuis la V3 (étape 3), le client n'embarque plus ni serveur ni moteur : le solo comme le duel passent par un serveur indépendant (voir « V3 — Client pur et serveur indépendant »).
 - Les données transmises au client sont des vues nécessaires à son rôle ; les secrets et données d'autorisation ne sont pas diffusés.
 
 ## Décisions de la V2
@@ -50,9 +50,9 @@ Une connexion peut disparaître sans détruire immédiatement le joueur, le salo
 |---|---|
 | **Fin de partie** | La simulation se termine ; le salon et le serveur sont conservés pour une éventuelle nouvelle partie. |
 | **Quitter la partie** | Retour au salon ; le serveur continue d'écouter ; le salon demeure. |
-| **Quitter le salon** | Fermeture du salon ; côté hébergeur, arrêt du serveur local associé. |
-| **Fermeture de l'application** | Arrêt du serveur local lancé par ce client, avec l'application. |
-| **Perte de l'hébergeur** | Interruption de la partie pour tous ; pas de migration d'hôte. |
+| **Quitter le salon** | Le joueur quitte le salon et la session client se ferme ; le serveur continue d'écouter. Un salon de duel resté sans joueur est fermé par le serveur. |
+| **Fermeture de l'application** | Fermeture de la liaison du joueur ; le serveur, indépendant, n'est pas concerné. |
+| **Arrêt du serveur** | Interruption de la partie pour tous ; pas de migration d'hôte. |
 
 La reconnexion dans la fenêtre de 60 secondes concerne la perte temporaire de **connexion** d'un joueur, pas la perte du processus serveur.
 
@@ -89,8 +89,8 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 2. Le serveur reste en Python et le transport reste WebSocket (protocole inchangé).
 3. Le moteur de simulation reste unique et autoritaire côté serveur ; l'IA s'exécute côté serveur.
 4. Le client se limite à la présentation et à la transmission des commandes.
-5. Le client n'héberge plus : le code de lancement du serveur en sous-processus et les parcours « héberger » qui en dépendent sont retirés.
-6. Le chemin local historique du solo (moteur dans le client) n'est retiré qu'une fois la non-régression du solo via serveur vérifiée.
+5. Le client n'héberge plus : le code de lancement du serveur en sous-processus et les parcours « héberger » qui en dépendent sont retirés (étape 3). Un seul parcours de duel : le client se connecte à l'adresse du serveur, rejoint le duel ouvert s'il en existe, sinon crée le sien ; si deux salons sont créés en même temps, celui dont l'identifiant est le plus grand cède et son joueur rejoint l'autre.
+6. Le chemin local historique du solo (moteur dans le client : `PartieLocale`, `game.main`) est retiré (étape 3), la non-régression du solo via serveur ayant été vérifiée par le porteur.
 7. Le menu est reconstruit en écrans Pygame-ce, en remplacement de Tkinter. La navigation par écrans suit les états du protocole (connexion, salon, partie, résultat) et reste volontairement mince.
 8. Le serveur oublie une partie à sa fin. Le client peut conserver des agrégats locaux du solo à partir du résultat signé par le serveur ; aucune statistique de duel ni statistique officielle n'est conservée. Les comptes et statistiques persistantes partagées (V7) feront l'objet d'une réflexion distincte ; le champ `statistiques` du message de fin reste extensible.
 9. La triche reste une règle du moteur dont le serveur seul autorise l'usage (`cheat_mode` dans sa configuration). Le client ne propose l'option que si le serveur annonce qu'elle est autorisée. Aucun développement n'est prévu à court terme.

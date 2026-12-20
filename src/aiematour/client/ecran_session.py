@@ -103,7 +103,7 @@ class EcranSession:
         if self._musique:
             self._musique = False
             jouer_musique(self._ressources, active=False)
-        self.session.fermer()  # idempotent ; hôte historique : arrête son serveur
+        self.session.fermer()  # idempotent ; aucun serveur à arrêter côté client
         log.info("Fin de la session %s", "solo" if self.session.mode_solo else "duel")
 
     # -- Boucle ---------------------------------------------------------------------

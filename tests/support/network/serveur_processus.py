@@ -1,13 +1,9 @@
-"""Serveur de parties lancé par le client dans un sous-processus.
+"""Serveur de parties lancé dans un sous-processus, pour les tests en temps réel.
 
-Le client parle toujours au serveur par le protocole, à une adresse.
-Cette classe fournit l'adresse d'un serveur local :
-
-- solo (V3) : ``ServeurLocal()``, écoute sur la boucle locale seulement, port libre ;
-- hébergement d'un duel : ``ServeurLocal(ouvert_au_lan=True, port=8765)``.
-
-Le serveur est le même programme qu'un serveur dédié. Ce module n'importe rien
-du paquet ``server`` : il le lance comme un programme externe.
+Le client ne lance plus de serveur : ce module n'existe que pour les tests qui
+ont besoin d'un vrai programme serveur (arrêt brutal, relais TCP coupé, temps
+réel) sans le faire tourner dans la boucle du test. Il lance
+``python -m aiematour.server`` comme un programme externe.
 """
 
 from __future__ import annotations
@@ -26,7 +22,6 @@ from typing import IO, Any, Self
 
 logger = logging.getLogger(__name__)
 
-MARQUEUR_SERVEUR = "--aiematour-serveur"
 HOTE_LOCAL = "127.0.0.1"
 HOTE_LAN = "0.0.0.0"
 DELAI_DEMARRAGE_S = 10.0
@@ -37,11 +32,11 @@ INTERVALLE_SONDE_S = 0.05
 _DEMARRAGE_ANNULE = "Le démarrage du serveur a été annulé."
 
 
-class ServeurLocalErreur(RuntimeError):
+class ServeurProcessusErreur(RuntimeError):
     """Le serveur local n'a pas pu démarrer ou n'est plus joignable."""
 
 
-class PortOccupeErreur(ServeurLocalErreur):
+class PortOccupeErreur(ServeurProcessusErreur):
     """Le port demandé est déjà pris : un autre serveur (ou programme) l'écoute."""
 
     def __init__(self, port: int) -> None:
@@ -61,21 +56,17 @@ class AdresseServeur:
         return f"ws://{self.hote}:{self.port}"
 
 
-def commande_serveur(
-    hote: str, port: int, config: Path | None = None, *, gele: bool | None = None
-) -> list[str]:
-    """Commande qui lance le serveur.
-
-    Dans l'exécutable PyInstaller, on relance ce même exécutable avec
-    ``--aiematour-serveur`` (voir ``client/__main__.py``).
-    """
-    est_gele = getattr(sys, "frozen", False) if gele is None else gele
-    base = (
-        [sys.executable, MARQUEUR_SERVEUR]
-        if est_gele
-        else [sys.executable, "-m", "aiematour.server"]
-    )
-    commande = [*base, "--host", hote, "--port", str(port)]
+def commande_serveur(hote: str, port: int, config: Path | None = None) -> list[str]:
+    """Commande qui lance le serveur."""
+    commande = [
+        sys.executable,
+        "-m",
+        "aiematour.server",
+        "--host",
+        hote,
+        "--port",
+        str(port),
+    ]
     if config is not None:
         commande += ["--config", str(config)]
     return commande
@@ -97,7 +88,7 @@ def port_joignable(hote: str, port: int, delai_s: float = 0.2) -> bool:
         return False
 
 
-class ServeurLocal:
+class ServeurProcessus:
     """Cycle de vie d'un serveur local : démarrer, attendre qu'il réponde, arrêter."""
 
     def __init__(
@@ -136,12 +127,12 @@ class ServeurLocal:
     def demarrer(self) -> AdresseServeur:
         """Lance le serveur et attend qu'il accepte les connexions.
 
-        Lève ``ServeurLocalErreur`` si le port est occupé, si le processus
+        Lève ``ServeurProcessusErreur`` si le port est occupé, si le processus
         s'arrête, si le délai de démarrage est dépassé, ou si ``arreter()`` est
         appelé (depuis un autre fil) avant que le serveur ne réponde.
         """
         if self._processus is not None:
-            raise ServeurLocalErreur("Le serveur local est déjà démarré.")
+            raise ServeurProcessusErreur("Le serveur local est déjà démarré.")
         port = self._port_demande if self._port_demande is not None else port_libre()
         if self._sonde(HOTE_LOCAL, port):
             raise PortOccupeErreur(port)
@@ -162,16 +153,16 @@ class ServeurLocal:
             )
         except OSError as erreur:
             self._nettoyer()
-            raise ServeurLocalErreur(f"Lancement impossible : {erreur}") from erreur
+            raise ServeurProcessusErreur(f"Lancement impossible : {erreur}") from erreur
         atexit.register(self.arreter)
 
         try:
             self._attendre(port)
-        except ServeurLocalErreur:
+        except ServeurProcessusErreur:
             self.arreter()
             raise
         if self._processus is None:  # arrêté depuis un autre fil pendant l'attente
-            raise ServeurLocalErreur(_DEMARRAGE_ANNULE)
+            raise ServeurProcessusErreur(_DEMARRAGE_ANNULE)
         self._adresse = AdresseServeur(HOTE_LOCAL, port)
         return self._adresse
 
@@ -180,16 +171,16 @@ class ServeurLocal:
         while True:
             processus = self._processus
             if processus is None:  # ``arreter()`` appelé depuis un autre fil
-                raise ServeurLocalErreur(_DEMARRAGE_ANNULE)
+                raise ServeurProcessusErreur(_DEMARRAGE_ANNULE)
             code = processus.poll()
             if code is not None:
-                raise ServeurLocalErreur(
+                raise ServeurProcessusErreur(
                     f"Le serveur s'est arrêté (code {code}) : {self._fin_du_journal()}"
                 )
             if self._sonde(HOTE_LOCAL, port):
                 return
             if self._horloge() >= fin:
-                raise ServeurLocalErreur(
+                raise ServeurProcessusErreur(
                     f"Le serveur ne répond pas après {self._delai_demarrage_s:g} s."
                 )
             self._pause(INTERVALLE_SONDE_S)
@@ -239,8 +230,8 @@ class ServeurLocal:
 __all__ = [
     "AdresseServeur",
     "PortOccupeErreur",
-    "ServeurLocal",
-    "ServeurLocalErreur",
+    "ServeurProcessus",
+    "ServeurProcessusErreur",
     "commande_serveur",
     "port_joignable",
     "port_libre",

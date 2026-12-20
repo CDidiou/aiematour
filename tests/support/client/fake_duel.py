@@ -1,4 +1,4 @@
-"""Doubles de test d'une ``SessionDuel`` : fausse liaison, faux serveur, fausse partie.
+"""Doubles de test d'une ``SessionDuel`` : fausse liaison, fausse partie.
 
 Rien ne touche le réseau ni un processus : le test écrit le scénario message par
 message et lit ce que la session a envoyé.
@@ -6,7 +6,6 @@ message et lit ce que la session a envoyé.
 
 from __future__ import annotations
 
-import threading
 from typing import Any
 
 from aiematour.client.game_client import EtatConnexion, StatutConnexion
@@ -16,7 +15,6 @@ from aiematour.client.link import (
     MessageRecu,
     ParametresLiaison,
 )
-from aiematour.client.local_server import AdresseServeur
 from aiematour.client.session_duel import Phase, SessionDuel
 from tests.support.client.fake_game import vue_minimale
 
@@ -51,8 +49,8 @@ def salon(participants, statut: str = "attente", mode: str = "duel", salon_id=SA
     }
 
 
-def msg_salon(participants, statut: str = "attente"):
-    return message("salon", {"salon": salon(participants, statut)})
+def msg_salon(participants, statut: str = "attente", salon_id: str = SALON_ID):
+    return message("salon", {"salon": salon(participants, statut, salon_id=salon_id)})
 
 
 def msg_salons(*salons):
@@ -131,29 +129,6 @@ class FausseLiaison:
 
     def types_envoyes(self) -> list[str]:
         return [t for t, _, _ in self.envoyes]
-
-
-class FauxServeur:
-    """``ServeurHebergeable`` : démarre tout de suite, échoue, ou attend le test."""
-
-    def __init__(self, port: int = 8765, echec: Exception | None = None, bloque=False):
-        self.port = port
-        self.echec = echec
-        self.arrets = 0
-        self.liberer = threading.Event()
-        self.bloque = bloque
-        self.journal: list[str] = []
-
-    def demarrer(self) -> AdresseServeur:
-        if self.bloque:
-            assert self.liberer.wait(5), "le test devait libérer le démarrage"
-        if self.echec is not None:
-            raise self.echec
-        return AdresseServeur("127.0.0.1", self.port)
-
-    def arreter(self) -> None:
-        self.arrets += 1
-        self.journal.append("serveur arrêté")
 
 
 class PartieEspion:
@@ -236,31 +211,12 @@ class Banc:
         raise AssertionError(f"condition non atteinte ; phase={self.session.phase}")
 
 
-def banc_hote(
-    serveur: FauxServeur | None = None, **options
-) -> tuple[Banc, FauxServeur]:
-    serveur = serveur or FauxServeur()
-
-    options.setdefault("adresse_lan_hote", lambda: "192.168.1.20")
+def banc_duel(**options) -> Banc:
+    """Un joueur qui vient de lancer « duel en réseau local » (adresse du serveur saisie)."""
 
     def fabriquer(banc: Banc) -> SessionDuel:
-        serveur.journal = banc.journal
-        return SessionDuel.heberger(
+        return SessionDuel.duel(
             "Alice",
-            serveur.port,
-            serveur=serveur,
-            fabrique_liaison=banc.fabrique_liaison,
-            fabrique_partie=banc.fabrique_partie,
-            **options,
-        )
-
-    return Banc(fabriquer), serveur
-
-
-def banc_invite(**options) -> Banc:
-    def fabriquer(banc: Banc) -> SessionDuel:
-        return SessionDuel.rejoindre(
-            "Bob",
             "192.168.1.20",
             8765,
             fabrique_liaison=banc.fabrique_liaison,
@@ -271,25 +227,31 @@ def banc_invite(**options) -> Banc:
     return Banc(fabriquer)
 
 
-def hote_au_salon() -> tuple[Banc, FauxServeur]:
-    """Hôte arrivé au salon, seul."""
-    banc, serveur = banc_hote()
-    banc.jusqu_a(lambda: banc.liaisons)
-    banc.liaison.connecter(HOTE)
+def banc_connecte(joueur_id: str = HOTE, **options) -> Banc:
+    """Duel connecté, ``lister_salons`` envoyé, réponse du serveur attendue."""
+    banc = banc_duel(**options)
+    banc.liaison.connecter(joueur_id)
     banc.avancer()
+    assert banc.liaison.types_envoyes() == ["lister_salons"]
+    return banc
+
+
+def premier_au_salon() -> Banc:
+    """Aucun duel ouvert : le joueur crée le sien et y attend, seul."""
+    banc = banc_connecte(HOTE)
+    banc.liaison.recoit(msg_salons())
+    banc.avancer()
+    assert banc.liaison.envoyes[-1] == ("creer_salon", {"mode": "duel"}, {})
     banc.liaison.recoit(msg_salon([participant("Alice", HOTE)]))
     banc.avancer()
     assert banc.session.phase is Phase.SALON
-    return banc, serveur
+    return banc
 
 
-def invite_au_salon(deux: bool = True) -> Banc:
-    banc = banc_invite()
-    banc.liaison.connecter(INVITE)
-    banc.avancer()
-    banc.liaison.recoit(
-        msg_salons(salon([participant("Alice", HOTE)])),
-    )
+def second_au_salon() -> Banc:
+    """Un duel est ouvert : le joueur le rejoint, ils sont deux."""
+    banc = banc_connecte(INVITE)
+    banc.liaison.recoit(msg_salons(salon([participant("Alice", HOTE)])))
     banc.avancer()
     banc.liaison.recoit(
         msg_salon([participant("Alice", HOTE), participant("Bob", INVITE, camp="B")])

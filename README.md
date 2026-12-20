@@ -105,23 +105,11 @@ Ou directement avec Python :
 python -m aiematour.client
 ```
 
-Le menu permet de consulter les caractéristiques des personnages, de choisir un niveau de difficulté, de modifier les réglages et de lancer une partie. La partie s'ouvre dans un processus séparé.
+Le menu, le salon et la partie s'affichent dans une seule fenêtre. Le menu permet de jouer en solo (`JOUER`), de jouer un duel en réseau local (`DUEL EN RÉSEAU LOCAL`), de consulter les caractéristiques des personnages et de modifier les réglages (thème, difficulté).
 
-### Lancement direct d'une partie
+Le client ne lance aucun serveur : il se connecte à un serveur démarré séparément (voir ci-dessous). Pour `JOUER`, lancer d'abord `aiematour-serveur-solo` (adresse et port préremplis : `127.0.0.1:8766`). Pour un duel, lancer `aiematour-serveur` sur l'un des PC, puis saisir son adresse et son port (8765) sur les deux postes : le premier arrivé crée le salon, le second le rejoint.
 
-Il est également possible de lancer directement le jeu sans passer par le menu :
-
-```bash
-python -m aiematour.client.game
-```
-
-Pour choisir une difficulté :
-
-```bash
-python -m aiematour.client.game --difficulty normal
-```
-
-Les niveaux proposés par le menu sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. La ligne de commande accepte en plus des profils de développement (`cheat`, `duel`). Leurs paramètres sont décrits dans [`docs/game/balance.md`](docs/game/balance.md).
+Les niveaux proposés sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. Leurs paramètres sont décrits dans [`docs/game/balance.md`](docs/game/balance.md).
 
 ### Serveur (duel sur réseau local)
 
@@ -131,9 +119,9 @@ aiematour-serveur
 python -m aiematour.server --config config/serveur.yaml
 ```
 
-Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans `config/serveur.yaml`). Il accueille deux joueurs par partie : identification, salons, démarrage de la partie quand les joueurs sont prêts, simulation à 20 Hz, snapshots, actions, abandon et reprise après une coupure (60 s). Il peut aussi héberger une partie solo contre l'IA. Le client graphique ne sait pas encore s'y connecter : le protocole se teste aujourd'hui par les tests d'acceptation (`tests/server/network/test_acceptance_lan.py`). Voir [État du développement](#état-du-développement).
+Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans `config/serveur.yaml`). Il accueille deux joueurs par partie : identification, salons, démarrage de la partie quand les joueurs sont prêts, simulation à 20 Hz, snapshots, actions, abandon et reprise après une coupure (60 s). Il peut aussi héberger une partie solo contre l'IA. Le client graphique s'y connecte (duel en réseau local, ou solo via `aiematour-serveur-solo`). Voir [État du développement](#état-du-développement).
 
-Les options `--host` et `--port` remplacent `network.address` et `network.port` du fichier (le client s'en sert pour lancer un serveur local). Si le fichier par défaut `config/serveur.yaml` est absent, les valeurs par défaut s'appliquent avec un avertissement. Si un fichier demandé avec `--config` est introuvable, ou si la configuration est invalide, la commande journalise l'erreur et se termine avec le code de sortie 2.
+Les options `--host` et `--port` remplacent `network.address` et `network.port` du fichier. Si le fichier par défaut `config/serveur.yaml` est absent, les valeurs par défaut s'appliquent avec un avertissement. Si un fichier demandé avec `--config` est introuvable, ou si la configuration est invalide, la commande journalise l'erreur et se termine avec le code de sortie 2.
 
 ## Règles du jeu
 
@@ -196,7 +184,7 @@ Les configurations ont des responsabilités séparées :
 
 Le fichier utilisateur est enregistré dans le répertoire de configuration de l'utilisateur déterminé par `platformdirs` (par exemple `%APPDATA%/AieMaTour` sous Windows et `~/.config/AieMaTour` sous Linux). Le `config/config_user.yaml` livré avec le projet sert de configuration initiale/de repli pour les installations existantes. Le chargement ne crée ni fichier ni répertoire ; la première sauvegarde crée le dossier personnel. Si un ancien `config_user.yaml` existe encore dans le dossier `config/` de l’installation, il sert de repli et ses préférences sont reprises lors de la première sauvegarde explicite dans le dossier personnel.
 
-Le mode triche du solo local s'active avec `game.cheat: true` dans `config_user.yaml`, ou avec la variable d'environnement `AIEMATOUR_CHEAT=1` (par exemple dans `.env`), qui l'emporte sur le YAML. Ce n'est pas un secret : il ne sert qu'en solo. En réseau, seul le serveur décidera. L'ancienne variable `CHEAT_KEY` est ignorée.
+Le mode triche du solo s'active avec `game.cheat: true` dans `config_user.yaml`, ou avec la variable d'environnement `AIEMATOUR_CHEAT=1` (par exemple dans `.env`), qui l'emporte sur le YAML. Ce n'est pas un secret : le client ne fait que demander ce mode en solo, et le serveur (`cheat_mode` dans sa configuration) l'autorise ou le refuse. L'ancienne variable `CHEAT_KEY` est ignorée.
 
 Exemple de `config_user.yaml` :
 

@@ -216,20 +216,6 @@ def dessiner_session(
         for rang, joueur in enumerate(joueurs[:2]):
             _ligne_joueur(ecran, petite, joueur, 160 + rang * 66, theme)
         y = 240 if salon.mode == "solo" else 320
-        if session.adresse_partage:
-            texte(
-                ecran,
-                petite,
-                "Adresse à communiquer à l'autre joueur :",
-                CENTRE_X,
-                y,
-                TEXTE_DISCRET,
-                theme,
-            )
-            texte(
-                ecran, grande, session.adresse_partage, CENTRE_X, y + 34, TEXTE, theme
-            )
-            y += 90
         _paragraphe(ecran, petite, salon.consigne, y, TEXTE, theme)
     elif session.phase is Phase.FERMEE:
         couleur = ROUGE if session.erreur else TEXTE

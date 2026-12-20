@@ -17,10 +17,12 @@ Le serveur de comptes est un service indépendant, ajouté après validation du 
 
 Le moteur est utilisé dans les deux modes principaux :
 
-- **Solo local** : le client héberge localement la partie et la fait avancer ; aucune connexion ni aucun compte n'est requis.
+- **Solo** : le joueur lance un serveur sur sa machine (`aiematour-serveur-solo`) ; le serveur exécute la partie contre l'IA. Aucun compte n'est requis.
 - **Duel réseau** : le serveur de parties héberge la session et constitue l'autorité sur les commandes acceptées, la simulation et le résultat.
 
-Le premier mode multijoueur visé est un duel 1 contre 1 sur le réseau local, hébergé par le PC d'un joueur. La même responsabilité de serveur de parties doit pouvoir être exécutée sur une machine dédiée par la suite.
+Dans les deux modes le client se limite à la présentation et à la transmission des commandes : il ne contient ni moteur ni lancement de serveur.
+
+Le premier mode multijoueur visé est un duel 1 contre 1 sur le réseau local, sur un serveur lancé séparément, par exemple sur le PC d'un joueur. La même responsabilité de serveur de parties doit pouvoir être exécutée sur une machine dédiée par la suite.
 
 ## Frontières de responsabilité
 
@@ -34,7 +36,7 @@ L'interface graphique utilise un contrat commun pour accéder à une partie loca
 
 Le moteur conserve l'autorité métier : validation des actions, application des règles, évolution de l'état et détermination de l'issue. Il ne connaît ni les sockets, ni les salons, ni l'authentification, ni les composants graphiques.
 
-La simulation est pilotée par son hôte. Le serveur de parties fournit l'horloge des parties réseau ; le client local fournit celle du solo. La fréquence de simulation de référence est de 20 Hz. La fréquence de diffusion des états est un paramètre distinct.
+La simulation est pilotée par son hôte. Le serveur de parties fournit l'horloge de toutes les parties, solo comprises. La fréquence de simulation de référence est de 20 Hz. La fréquence de diffusion des états est un paramètre distinct.
 
 ### Serveur de parties
 
@@ -61,8 +63,8 @@ La fréquence de simulation et la fréquence d'envoi des états sont indépendan
 
 ## Décisions structurantes validées
 
-- Le premier multijoueur livré est un duel 1 contre 1 sur LAN, hébergé par le PC d'un joueur.
-- Le mode solo reste autonome et sans serveur.
+- Le premier multijoueur livré est un duel 1 contre 1 sur LAN, sur un serveur lancé séparément du client.
+- Le solo passe par le même chemin que le duel : un serveur indépendant, sur la boucle locale (V3).
 - Le serveur de parties est l'autorité de toute partie réseau.
 - Le salon est distinct de la partie.
 - Chaque joueur possède son propre jeton de session et de reprise.
