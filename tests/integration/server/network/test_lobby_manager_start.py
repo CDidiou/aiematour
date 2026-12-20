@@ -151,15 +151,19 @@ def test_apres_conclure_les_deux_joueurs_peuvent_relancer_une_partie(salons):
     assert salon.partie_id == "partie-2"
 
 
-def test_conclure_ferme_un_salon_solo(salons):
+def test_conclure_conserve_un_salon_solo_et_permet_de_rejouer(salons):
     salon = salons.creer("a", "Alice", "solo")
     salons.definir_pret("a")
     salons.demarrer(salon.salon_id, "p1")
 
     salons.conclure(salon.salon_id)
 
-    assert salon.statut == "ferme"
-    assert salons.salon_du_joueur("a") is None
+    assert (salon.statut, salon.partie_id) == ("attente", None)
+    assert salons.salon_du_joueur("a") is salon
+    assert not salons.peut_demarrer(salon)  # le joueur doit se redéclarer prêt
+    salons.definir_pret("a")
+    salons.demarrer(salon.salon_id, "p2")
+    assert salon.partie_id == "p2"
 
 
 def test_reouvrir_est_sans_effet_sur_un_salon_qui_n_est_pas_en_cours(salons):

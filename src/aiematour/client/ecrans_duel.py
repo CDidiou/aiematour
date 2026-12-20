@@ -66,9 +66,13 @@ def boutons_session(session: SessionDuel) -> list[Bouton]:
     if session.phase is Phase.FERMEE:
         return [_bouton(Action.RETOUR_MENU, "Retour au menu", HAUTEUR - 130)]
     if session.phase is Phase.SALON and session.salon is not None:
+        libelle_pret = "Jouer" if session.salon.mode == "solo" else "Prêt"
         return [
             _bouton(
-                Action.PRET, "Prêt", HAUTEUR - 200, session.salon.peut_se_declarer_pret
+                Action.PRET,
+                libelle_pret,
+                HAUTEUR - 200,
+                session.salon.peut_se_declarer_pret,
             ),
             _bouton(Action.QUITTER_SALON, "Quitter le salon", HAUTEUR - 130),
         ]
@@ -192,15 +196,26 @@ def dessiner_session(
     """Dessine l'écran de la session (hors partie) et rend ses boutons."""
     petite, grande = polices
     ecran.fill(couleur_theme(theme, ("interface", "fond"), defaut=FOND))
-    texte(ecran, grande, "Duel en réseau local", CENTRE_X, 70, TEXTE, theme)
+    titre = "Solo contre l'IA" if session.mode_solo else "Duel en réseau local"
+    texte(ecran, grande, titre, CENTRE_X, 70, TEXTE, theme)
 
     if session.phase is Phase.SALON and session.salon is not None:
         salon = session.salon
-        joueurs = list(salon.joueurs) + [None] * (2 - len(salon.joueurs))
-        texte(ecran, petite, "Salon", CENTRE_X, 130, TEXTE_DISCRET, theme)
+        joueurs: list[JoueurSalon | None] = list(salon.joueurs)
+        if salon.mode != "solo":
+            joueurs += [None] * (2 - len(joueurs))
+        texte(
+            ecran,
+            petite,
+            "Salon solo" if salon.mode == "solo" else "Salon",
+            CENTRE_X,
+            130,
+            TEXTE_DISCRET,
+            theme,
+        )
         for rang, joueur in enumerate(joueurs[:2]):
             _ligne_joueur(ecran, petite, joueur, 160 + rang * 66, theme)
-        y = 320
+        y = 240 if salon.mode == "solo" else 320
         if session.adresse_partage:
             texte(
                 ecran,

@@ -12,6 +12,7 @@ from aiematour.client.menu.components.button import creer_bouton
 from aiematour.client.parametres_duel import (
     MODE_HEBERGER,
     MODE_REJOINDRE,
+    MODE_SOLO,
     ModeDuel,
     ParametresInvalides,
     SaisieDuel,
@@ -23,9 +24,15 @@ logger = logging.getLogger(__name__)
 
 
 def _memoriser(saisie: SaisieDuel) -> None:
-    """Retient pseudo (et adresse/port de l'invité) ; un échec n'empêche pas de jouer."""
+    """Retient le pseudo et les coordonnées du serveur choisi."""
     try:
-        if saisie.mode == MODE_REJOINDRE:
+        if saisie.mode == MODE_SOLO:
+            app_config.save_user_config(
+                pseudo=saisie.pseudo,
+                solo_address=saisie.hote,
+                solo_port=saisie.port,
+            )
+        elif saisie.mode == MODE_REJOINDRE:
             app_config.save_user_config(
                 pseudo=saisie.pseudo, address=saisie.hote, port=saisie.port
             )
@@ -45,15 +52,23 @@ def ouvrir_duel(
     polices: Mapping[str, tkfont.Font],
     on_valide: Callable[[SaisieDuel], None],
 ) -> tk.Toplevel:
-    """Formulaire d'hébergement ou de connexion ; `on_valide` reçoit la saisie."""
+    """Formulaire de connexion ou d'hébergement ; `on_valide` reçoit la saisie."""
     fond = couleurs["fond"]
     surface = couleurs.get("surface", fond)
     texte = couleurs["texte"]
     texte_secondaire = couleurs.get("secondaire_texte", texte)
     heberger = mode == MODE_HEBERGER
+    solo = mode == MODE_SOLO
+    titre = (
+        "Connexion au serveur solo"
+        if solo
+        else "Héberger un duel"
+        if heberger
+        else "Rejoindre un duel"
+    )
 
     fenetre = tk.Toplevel(parent)
-    fenetre.title("Héberger un duel" if heberger else "Rejoindre un duel")
+    fenetre.title(titre)
     fenetre.configure(bg=fond)
     fenetre.resizable(False, False)
     fenetre.transient(parent)
@@ -61,7 +76,7 @@ def ouvrir_duel(
 
     tk.Label(
         fenetre,
-        text="Héberger un duel" if heberger else "Rejoindre un duel",
+        text=titre,
         bg=fond,
         fg=texte,
         font=polices["titre"],
@@ -97,14 +112,18 @@ def ouvrir_duel(
 
     premier = champ(0, "Pseudo", pseudo)
     if not heberger:
-        champ(1, "Adresse de l'hôte", hote)
+        champ(1, "Adresse du serveur" if solo else "Adresse de l'hôte", hote)
     champ(2, "Port (0 = automatique)" if heberger else "Port", port)
 
     aide = (
-        "Votre adresse sur le réseau local s'affichera dans le salon : "
-        "communiquez-la à l'autre joueur."
-        if heberger
-        else "Demandez à l'hôte l'adresse affichée dans son salon."
+        "Lancez d'abord aiematour-serveur-solo. Par défaut : 127.0.0.1:8766."
+        if solo
+        else (
+            "Votre adresse sur le réseau local s'affichera dans le salon : "
+            "communiquez-la à l'autre joueur."
+            if heberger
+            else "Demandez à l'hôte l'adresse affichée dans son salon."
+        )
     )
     tk.Label(
         fenetre,
@@ -130,7 +149,7 @@ def ouvrir_duel(
     barre.pack(pady=14)
     creer_bouton(
         barre,
-        "HÉBERGER" if heberger else "REJOINDRE",
+        "HÉBERGER" if heberger else ("JOUER" if solo else "REJOINDRE"),
         couleurs["primaire"],
         polices["normale"],
         valider,

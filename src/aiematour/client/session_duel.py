@@ -1,4 +1,4 @@
-"""Session de duel LAN côté client : héberger ou rejoindre, salon, partie, retour au salon.
+"""Session réseau côté client : solo et duel, salon, partie et retour.
 
 Une ``SessionDuel`` porte tout le parcours d'un joueur, d'un bout à l'autre, avec
 **une seule** liaison au serveur et donc une seule identité :
@@ -61,6 +61,7 @@ SILENCE_PARTIE_SUSPENDUE_S = 1.5  # sans snapshot, la simulation est suspendue
 # Le serveur n'envoie qu'un code ; le texte affiché au joueur est ici.
 MESSAGES_REFUS = {
     "deja_dans_un_salon": "Vous êtes déjà dans un salon.",
+    "triche_interdite": "Le mode triche n'est pas autorisé sur ce serveur.",
     "salon_complet": "Ce salon est complet : deux joueurs y sont déjà.",
     "salon_introuvable": "Ce salon n'existe plus.",
     "salon_solo_prive": "Ce salon est réservé à un seul joueur.",
@@ -100,10 +101,12 @@ class VueSalon:
 
     statut: str  # "attente" | "en_cours" | "ferme"
     joueurs: tuple[JoueurSalon, ...]
+    mode: str = "duel"
 
     @property
     def complet(self) -> bool:
-        return len(self.joueurs) >= 2
+        attendus = 1 if self.mode == "solo" else 2
+        return len(self.joueurs) >= attendus
 
     @property
     def moi(self) -> JoueurSalon | None:
@@ -129,6 +132,10 @@ class VueSalon:
         moi, adversaire = self.moi, self.adversaire
         if self.statut == "en_cours":
             return "La partie démarre…"
+        if self.mode == "solo":
+            if moi is not None and moi.pret:
+                return "Démarrage de votre partie contre l'IA…"
+            return "Salon prêt. Cliquez sur « Jouer » pour lancer une partie."
         if adversaire is None:
             return "En attente d'un second joueur…"
         if moi is not None and not moi.pret:
@@ -142,6 +149,7 @@ def vue_salon(salon: dict[str, Any], mon_id: str | None) -> VueSalon:
     """``VueSalon`` d'un salon public reçu du serveur."""
     return VueSalon(
         statut=salon["statut"],
+        mode=salon.get("mode", "duel"),
         joueurs=tuple(
             JoueurSalon(
                 pseudo=p["pseudo"],
@@ -227,11 +235,19 @@ class SessionDuel:
         fabrique_partie: Callable[[Any], PartieClient] = PartieReseau,
         adresse_lan_hote: Callable[[], str | None] = adresse_lan,
         delai_reponse_s: float = DELAI_REPONSE_S,
+        mode_solo: bool = False,
+        difficulte: str = "normal",
+        sur_resultat: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         """Voir ``heberger`` et ``rejoindre``, qui sont les constructeurs à utiliser."""
         self.pseudo = pseudo
         self._hote, self._port = hote, port
         self._serveur = serveur
+        self.mode_solo = mode_solo
+        self.difficulte = difficulte
+        self.resultat_fin: dict[str, Any] | None = None
+        self._sur_resultat = sur_resultat  # solo : appelé à la fin de chaque partie
+        self.triche_autorisee: bool | None = None
         self._fabrique_liaison = fabrique_liaison
         self._fabrique_partie = fabrique_partie
         self._adresse_lan = adresse_lan_hote
@@ -297,6 +313,25 @@ class SessionDuel:
         """Rejoint le duel ouvert sur le serveur ``hote:port`` (saisis par le joueur)."""
         return cls(pseudo=pseudo, hote=hote, port=port, **options)
 
+    @classmethod
+    def solo(
+        cls,
+        pseudo: str,
+        hote: str = "127.0.0.1",
+        port: int = 8766,
+        difficulte: str = "normal",
+        **options: Any,
+    ) -> SessionDuel:
+        """Crée automatiquement un salon solo sur un serveur déjà démarré."""
+        return cls(
+            pseudo=pseudo,
+            hote=hote,
+            port=port,
+            mode_solo=True,
+            difficulte=difficulte,
+            **options,
+        )
+
     # -- État lisible par l'interface --------------------------------------------
 
     @property
@@ -357,9 +392,12 @@ class SessionDuel:
         """
         if self.phase is not Phase.PARTIE:
             return
-        if not self.partie_terminee and self._partie_id is not None:
+        terminee = self.partie_terminee
+        if not terminee and self._partie_id is not None:
             self._envoyer("abandonner", partie_id=self._partie_id)
         self._fermer_partie()
+        # Solo comme duel : le salon est conservé, on peut relancer une partie
+        # sans repasser par le menu. Seul « quitter le salon » ferme la session.
         self.phase = Phase.SALON
         self.message = None
 
@@ -432,7 +470,9 @@ class SessionDuel:
                 self._demande_envoyee = True
                 self._attente = 0.0
                 self.message = (
-                    "Création du salon…" if self.est_hote else "Recherche du salon…"
+                    "Création du salon…"
+                    if self.est_hote or self.mode_solo
+                    else "Recherche du salon…"
                 )
             return
         self._attente += ecoule
@@ -447,6 +487,10 @@ class SessionDuel:
             self._cloturer("Le serveur ne répond pas.", erreur=True)
 
     def _demander_salon(self) -> bool:
+        if self.mode_solo:
+            return self._envoyer(
+                "creer_salon", {"mode": "solo", "difficulte": self.difficulte}
+            )
         if self.est_hote:
             return self._envoyer("creer_salon", {"mode": "duel"})
         return self._envoyer("lister_salons")
@@ -473,7 +517,17 @@ class SessionDuel:
     def _message_recu(self, message: dict[str, Any]) -> None:
         type_message = message["type"]
         payload = message["payload"]
-        if type_message == "connecte":
+        if type_message == "welcome":
+            self.triche_autorisee = payload.get("triche_autorisee", False)
+            if (
+                self.mode_solo
+                and self.difficulte == "cheat"
+                and not self.triche_autorisee
+            ):
+                self._cloturer(
+                    "Le mode triche n'est pas autorisé sur ce serveur.", erreur=True
+                )
+        elif type_message == "connecte":
             self._joueur_id = payload["profil"]["joueur_id"]
         elif type_message == "salon":
             self._salon_recu(payload["salon"])
@@ -485,8 +539,13 @@ class SessionDuel:
             self._debut_partie(message)
         elif type_message in TYPES_DE_JEU:
             if type_message == "partie_finished":
+                premiere_fois = not self._fin_recue
                 self._fin_recue = True
                 self.raison_fin = payload.get("raison")
+                if self.mode_solo:
+                    self.resultat_fin = dict(payload)
+                    if premiere_fois:
+                        self._notifier_resultat(self.resultat_fin)
             if self._facette is not None:
                 self._facette.pousser(MessageRecu(message))
         elif type_message == "error":
@@ -503,9 +562,23 @@ class SessionDuel:
         self.salon = vue
         if vue.moi is not None and not vue.moi.pret:
             self._pret_envoye = False
-        if self.phase is Phase.CONNEXION:
+        entree = self.phase is Phase.CONNEXION
+        if entree:
             self.phase = Phase.SALON
             self.message = None
+        if entree and self.mode_solo and vue.statut == "attente":
+            # Première entrée dans le salon solo (serveur joignable, salon créé) :
+            # le joueur est déclaré prêt et le serveur démarre la partie. Aux
+            # retours de partie, il relance lui-même (« Jouer »).
+            self.pret()
+
+    def _notifier_resultat(self, resultat: dict[str, Any]) -> None:
+        if self._sur_resultat is None:
+            return
+        try:
+            self._sur_resultat(resultat)
+        except Exception:
+            log.exception("Traitement du résultat de partie impossible")
 
     def _salons_recus(self, salons: list[dict[str, Any]]) -> None:
         """Invité : choisit le duel ouvert, ou réessaie un peu avant de renoncer."""
@@ -571,7 +644,12 @@ class SessionDuel:
             and self._liaison.statut.etat is EtatConnexion.FERMEE
         ):
             raison = self._liaison.statut.message or "Connexion fermée."
-            if self.phase is Phase.CONNEXION and not self.est_hote:
+            if self.phase is Phase.CONNEXION and self.mode_solo:
+                raison += (
+                    " Lancez le serveur solo (aiematour-serveur-solo), puis vérifiez"
+                    " l'adresse et le port affichés dans sa console."
+                )
+            elif self.phase is Phase.CONNEXION and not self.est_hote:
                 raison += (
                     " Vérifiez l'adresse et le port, que l'hôte a créé son salon"
                     " et que son pare-feu autorise la connexion."

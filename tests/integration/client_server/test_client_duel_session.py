@@ -8,12 +8,14 @@ from tests.support.client.fake_duel import (
     HOTE,
     INVITE,
     SALON_ID,
+    Banc,
     FauxServeur,
     PartieEspion,
     banc_hote,
     banc_invite,
     hote_au_salon,
     invite_au_salon,
+    message,
     msg_debut,
     msg_fin,
     msg_refus,
@@ -29,6 +31,7 @@ from aiematour.client.local_server import PortOccupeErreur, ServeurLocalErreur
 from aiematour.client.session_duel import (
     DELAI_NOUVELLE_RECHERCHE_S,
     Phase,
+    SessionDuel,
     VueSalon,
     vue_salon,
 )
@@ -777,3 +780,210 @@ def test_un_port_zero_laisse_le_systeme_choisir(monkeypatch):
     session.fermer()
 
     assert recus == {"ouvert_au_lan": True, "port": None}
+
+
+# ----------------------------------------------------------------------
+# Solo V3 : serveur indépendant, salon et démarrage automatiques
+# ----------------------------------------------------------------------
+
+
+def _banc_solo(difficulte="difficile"):
+    def fabriquer(banc):
+        return SessionDuel.solo(
+            "Alice",
+            "127.0.0.1",
+            8766,
+            difficulte=difficulte,
+            fabrique_liaison=banc.fabrique_liaison,
+            fabrique_partie=banc.fabrique_partie,
+        )
+
+    return Banc(fabriquer)
+
+
+def test_solo_cree_un_salon_et_se_declare_pret_automatiquement():
+    banc = _banc_solo()
+    banc.liaison.connecter(HOTE)
+    banc.avancer()
+
+    assert banc.liaison.envoyes == [
+        ("creer_salon", {"mode": "solo", "difficulte": "difficile"}, {})
+    ]
+
+    banc.liaison.recoit(
+        message("salon", {"salon": salon([participant("Alice", HOTE)], mode="solo")})
+    )
+    banc.avancer()
+
+    assert banc.session.phase is Phase.SALON
+    assert banc.session.salon.mode == "solo"
+    assert banc.liaison.types_envoyes() == ["creer_salon", "pret"]
+    assert banc.session._pret_envoye is True
+
+
+def test_solo_passe_en_partie_quand_le_serveur_annonce_le_demarrage():
+    banc = _banc_solo("expert")
+    banc.liaison.connecter(HOTE)
+    banc.avancer()
+    banc.liaison.recoit(
+        message("salon", {"salon": salon([participant("Alice", HOTE)], mode="solo")})
+    )
+    banc.avancer()
+    banc.liaison.recoit(
+        message(
+            "salon",
+            {
+                "salon": salon(
+                    [participant("Alice", HOTE, pret=True)],
+                    statut="en_cours",
+                    mode="solo",
+                )
+            },
+        ),
+        msg_debut(),
+    )
+    banc.avancer()
+
+    assert banc.session.phase is Phase.PARTIE
+    assert banc.partie.types_recus() == ["debut_partie"]
+
+
+def test_solo_conserve_le_resultat_final_recu_du_serveur():
+    banc = _banc_solo()
+    banc.liaison.connecter(HOTE)
+    banc.avancer()
+    banc.liaison.recoit(
+        message("salon", {"salon": salon([participant("Alice", HOTE)], mode="solo")})
+    )
+    banc.avancer()
+    banc.liaison.recoit(msg_debut(), msg_fin())
+    banc.avancer()
+
+    assert banc.session.resultat_fin == {"vainqueur": "A", "raison": "tours_detruites"}
+    assert banc.session.partie_terminee
+
+
+def test_solo_explique_comment_lancer_le_serveur_si_injoignable():
+    banc = _banc_solo()
+    banc.liaison.morte("Impossible de joindre le serveur 127.0.0.1:8766.")
+    banc.avancer()
+
+    assert banc.session.phase is Phase.FERMEE
+    assert "aiematour-serveur-solo" in banc.session.message
+    assert "127.0.0.1:8766" in banc.session.message
+
+
+def test_solo_affiche_un_refus_explicite_si_le_serveur_interdit_la_triche():
+    banc = _banc_solo("cheat")
+    banc.liaison.connecter(HOTE)
+    banc.avancer()
+    banc.liaison.recoit(msg_refus("triche_interdite", "creer_salon"))
+    banc.avancer()
+
+    assert banc.session.phase is Phase.FERMEE
+    assert banc.session.message == "Le mode triche n'est pas autorisé sur ce serveur."
+
+
+def test_solo_ne_demande_pas_la_triche_si_le_serveur_ne_l_annonce_pas():
+    banc = _banc_solo("cheat")
+    banc.liaison.connecter(HOTE)
+    banc.liaison.recoit(
+        message("welcome", {"triche_autorisee": False}),
+        msg_refus("triche_interdite", "creer_salon"),
+    )
+    banc.avancer()
+
+    assert banc.session.phase is Phase.FERMEE
+    assert banc.session.message == "Le mode triche n'est pas autorisé sur ce serveur."
+    assert banc.liaison.types_envoyes() == []
+
+
+def _solo_en_partie(banc):
+    banc.liaison.connecter(HOTE)
+    banc.avancer()
+    banc.liaison.recoit(
+        message("salon", {"salon": salon([participant("Alice", HOTE)], mode="solo")})
+    )
+    banc.avancer()
+    banc.liaison.recoit(msg_debut())
+    banc.avancer()
+    assert banc.session.phase is Phase.PARTIE
+
+
+def test_solo_n_affiche_pas_le_salon_avant_d_y_etre_entre():
+    banc = _banc_solo()
+    banc.liaison.connecter(HOTE)
+    banc.avancer()
+
+    assert banc.session.phase is Phase.CONNEXION
+    assert banc.session.salon is None
+    assert banc.liaison.types_envoyes() == ["creer_salon"]  # pas encore prêt
+
+
+def test_solo_fin_de_partie_revient_au_salon_sans_fermer_la_session():
+    banc = _banc_solo()
+    _solo_en_partie(banc)
+    banc.liaison.recoit(msg_fin())
+    banc.avancer()
+
+    banc.session.quitter_partie()
+    banc.avancer()
+
+    assert banc.session.phase is Phase.SALON
+    assert banc.session.partie is None
+    assert banc.session.erreur is False
+
+
+def test_solo_relance_une_partie_depuis_le_salon_sans_repasser_par_le_menu():
+    banc = _banc_solo()
+    _solo_en_partie(banc)
+    banc.liaison.recoit(msg_fin())
+    banc.avancer()
+    banc.session.quitter_partie()
+    banc.liaison.recoit(
+        message("salon", {"salon": salon([participant("Alice", HOTE)], mode="solo")})
+    )
+    banc.avancer()
+
+    # Pas de relance automatique : le joueur choisit quand rejouer.
+    assert banc.liaison.types_envoyes().count("pret") == 1
+    assert banc.session.salon.peut_se_declarer_pret
+    assert banc.session.salon.consigne.startswith("Salon prêt")
+
+    banc.session.pret()
+    assert banc.liaison.types_envoyes().count("pret") == 2
+
+    banc.liaison.recoit(msg_debut())
+    banc.avancer()
+    assert banc.session.phase is Phase.PARTIE
+
+
+def test_solo_abandon_revient_au_salon_et_previent_le_serveur():
+    banc = _banc_solo()
+    _solo_en_partie(banc)
+
+    banc.session.quitter_partie()
+
+    assert banc.session.phase is Phase.SALON
+    assert "abandonner" in banc.liaison.types_envoyes()
+
+
+def test_solo_notifie_le_resultat_de_chaque_partie_une_seule_fois():
+    recus = []
+
+    def fabriquer(banc):
+        return SessionDuel.solo(
+            "Alice",
+            "127.0.0.1",
+            8766,
+            fabrique_liaison=banc.fabrique_liaison,
+            fabrique_partie=banc.fabrique_partie,
+            sur_resultat=recus.append,
+        )
+
+    banc = Banc(fabriquer)
+    _solo_en_partie(banc)
+    banc.liaison.recoit(msg_fin(), msg_fin())  # doublon éventuel
+    banc.avancer()
+
+    assert len(recus) == 1

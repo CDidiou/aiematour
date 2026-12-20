@@ -38,9 +38,3 @@ Le mode solo doit rester disponible sans Internet. Le duel LAN ne doit pas intro
 | V9        | Proposer plusieurs cartes                                             |
 
 Ces versions expriment une direction, pas des engagements de livraison. Chaque évolution doit être évaluée et arbitrée avant d'entrer dans la planification. En particulier, Godot, les serveurs publics, Internet, le matchmaking, Android et les comptes ne sont pas des prérequis de la V2.
-
-## Périmètre de la V2
-
-La V2 vise un démonstrateur jouable du duel LAN entre deux joueurs invités, tout en conservant le client graphique actuel. Le parcours de référence est volontairement simple : un joueur héberge un salon et communique ses informations ; le second le rejoint. Le serveur est autoritaire pendant le duel.
-
-Le mode solo V1 est préservé et reste indépendant du serveur. La découverte automatique du LAN et la préparation de données adaptées à plusieurs catégories de participants sont des compléments facultatifs : elles ne conditionnent pas la livraison du duel.

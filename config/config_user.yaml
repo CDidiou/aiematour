@@ -7,6 +7,8 @@ network:
   server: local
   address: 127.0.0.1
   port: 8765
+  solo_address: 127.0.0.1
+  solo_port: 8766
 
 display:
   theme: classic

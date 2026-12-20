@@ -12,13 +12,9 @@ Ce document est l'unique référence de l'état constaté du projet. Il distingu
 | Abstraction de partie et intégration réseau (étape 1) | Réalisée selon le suivi de réalisation | Le parcours utilisateur complet de salon est couvert par l'étape 2. |
 | Parcours complet du duel (étape 2) | Réalisée ; essai sur deux PC effectué | Hébergement, jonction, salon, partie, retour au salon, états de connexion : testés en boucle locale, puis essayés sur deux PC du même réseau local. |
 | Durcissement V2 (étape 3) | Tests automatisés exécutés ; clôturée avec écarts acceptés | Voir « Étape 3 : tests automatisés » ci-dessous. Essai LAN hors cas nominal non consigné ; écart de processus orphelin accepté. |
-| V3 — client pur et serveur indépendant | Décidée, non commencée | Voir `decisions.md` et `roadmap.md`. |
+| V3 — client pur et serveur indépendant | En cours : étape 1, partie serveur et parcours client implémentés ; validation complète en cours | Le client peut créer un salon solo sur un serveur indépendant, se déclarer prêt automatiquement et jouer via `PartieReseau`. Tests unitaires et intégration réelle en boucle locale exécutés ; reste à vérifier la suite complète, les statistiques et l'essai utilisateur sur les postes cibles. Voir « V3 — suivi » ci-dessous. |
 
 ## Clôture de la V2
-
-Constat du 19 décembre 2026, rapporté par le porteur du projet : essai sur deux PC du même réseau local. Le serveur a été lancé sur le premier PC avec le bouton « héberger une partie ». Le jeu fonctionne.
-
-Non consigné à ce jour : le détail du déroulé (version des machines, système d'exploitation, adresse utilisée) et tout scénario hors cas nominal (déconnexion, fermeture de l'hôte). Le fichier `docs/testing/lan-trial.md`, cité par `testing.md`, n'est pas présent dans l'archive examinée.
 
 Points de validation de la V2 :
 
@@ -33,26 +29,44 @@ Points de validation de la V2 :
 | Tests automatisés nécessaires passants | 1 333 réussis ; 1 échec attendu (orphelin) et 1 échec préexistant (thème absent de l'archive) |
 | Essai réel sur deux machines physiques du même réseau | Réalisé |
 
-## Étape 3 : tests automatisés
+## V3 — suivi
 
-Exécution du 19 décembre 2026 sur l'archive fournie, Python 3.13, boucle locale : `PYTHONPATH=src python -m pytest -q` donne 1 333 réussis, 1 échec attendu (voir ci-dessous) et 1 échec préexistant. Les 45 tests ajoutés pour l'étape 3 passent, sur trois exécutions consécutives pour les deux fichiers temps réel. Les 1 289 tests déjà présents avant l'ajout, y compris le moteur et le solo, passent toujours, à l'exception du test d'environnement signalé ci-dessous.
+### Étape 0 : état des lieux (20 décembre 2026)
 
-| Travail de l'étape 3 | Couverture automatisée |
-|---|---|
-| Déconnexion, suspension, reprise, expiration | Bornes exactes du délai, coupures répétées, deux joueurs absents, coupure courte et longue sur duels réels (`test_hardening_reconnection.py`, `test_lan_hardening_live.py`). |
-| Perte de l'hébergeur | Fermeture de l'application hôte et serveur tué : l'invité voit la session se fermer avec un message, aucune migration, aucun processus restant. |
-| Séquences, snapshots, resynchronisation, actions non autorisées | Rafale de `resync_request`, tiers identifié, pose hors zone, actions mal formées, message trop gros (`test_hardening_protocol.py`). |
-| Arrêts et erreurs serveur | Arrêt en pleine partie, configuration refusée, port occupé, fin normale de l'application hôte (`test_lan_hardening_live.py`). |
-| Non-régression moteur et solo | Suite existante inchangée et réexécutée. |
+Exécution sur l'archive fournie, sous Linux, Python 3.13, en boucle locale ; Windows n'a pas été essayé. 1 349 tests collectés : 1 347 réussis, 1 échec (`test_theme_classic_livre_avec_le_projet_se_charge`, car `resources/themes` est absent de l'archive) et 1 échec attendu (serveur orphelin, écart accepté dans `decisions.md`). Ce relevé remplace celui de 1 333 réussis cité plus bas, qui ne correspondait pas à l'archive.
 
-Écarts constatés :
+Solo côté serveur, constaté sur un vrai serveur et un client WebSocket en boucle locale : salon `solo` créé, partie démarrée au message `pret`, pose acceptée, IA du camp B active en moins de 12 secondes, snapshots à 20 par seconde, difficulté `cheat` refusée (`triche_interdite`) tant que le serveur ne l'autorise pas, abandon suivi de `partie_finished`, salon solo fermé. Le serveur annonce `triche_autorisee` à la connexion.
 
-- **Serveur local orphelin après arrêt brutal de l'application hôte.** Si l'application est tuée (kill -9, plantage), le serveur qu'elle a lancé continue d'écouter : seule la fin normale est couverte par le nettoyage de sortie. Vérifié à la main et consigné par un test en échec attendu strict. Le critère de sortie « sans processus orphelin côté client local » n'est donc tenu que pour les arrêts ordinaires. L'écart est accepté explicitement dans `decisions.md` (clôture de la V2), le lancement du serveur par le client étant supprimé en V3.
-- **Attente de l'hôte quand son propre serveur meurt.** La session hôte ne surveille pas le processus : elle ne s'arrête que lorsque sa liaison épuise sa fenêtre de reprise (60 s par défaut). Les tests réduisent ce délai ; l'effet visible pour un joueur n'a pas été mesuré avec la valeur par défaut.
-- **Test préexistant en échec :** `test_theme_classic_livre_avec_le_projet_se_charge`, car le dossier `resources/themes` est absent de l'archive fournie. Sans rapport avec le duel ; à revérifier sur le dépôt complet.
+Écarts relevés, traités à l'étape 1 : le port 0 était refusé par la configuration ; le journal affichait le port demandé et non le port réel ; aucun arrêt automatique n'existait.
 
-L'essai sur deux machines physiques est réalisé, sans scénario hors cas nominal consigné. L'étape est close avec les écarts acceptés dans `decisions.md` (« Clôture de la V2 »).
+### Étape 1 : partie serveur (20 décembre 2026)
 
-## Limites de l'état documenté
+Réalisé et testé :
 
-Les anciens relevés de tests, nombres de tests, dates de vérification, inventaires de classes et listes détaillées de tâches ne constituent pas une preuve d'état actuel et ne sont pas reconduits ici. Les résultats doivent être actualisés à partir d'une exécution réelle de la suite et des essais d'acceptation avant toute annonce de validation.
+- port 0 accepté, port réel annoncé (journal et rappel `pret`) ;
+- arrêt automatique configurable (`idle_shutdown_min`, `max_lifetime_min`, options `--inactivite-min` et `--duree-max-min`), désactivé par défaut ; l'inactivité se mesure en l'absence de toute connexion, y compris si personne ne s'est connecté depuis le démarrage ;
+- commande `aiematour-serveur-solo` (ou `python -m aiematour.server.solo`) : écoute sur la boucle locale, port 8766 puis repli sur un port libre s'il est occupé, console ouverte avec l'adresse et le port, arrêt après 60 minutes sans connexion.
+
+Vérifié : suite complète à 1 389 réussis, 1 échec (thème, voir ci-dessus) et 1 échec attendu (serveur orphelin). Essais réels du programme solo : bandeau affiché, repli de port quand 8766 est occupé, arrêt constaté à 60 secondes avec `--inactivite-min 1`, partie solo démarrée contre le programme. Non vérifié : Windows (console, fermeture de la fenêtre, code d'erreur d'un port occupé) et essai sur vos machines.
+
+La partie client de l'étape 1 est maintenant implémentée : `JOUER` demande adresse et port (valeurs solo `127.0.0.1:8766`), crée un salon solo et se déclare prêt automatiquement ; un échec de connexion indique de lancer `aiematour-serveur-solo`. Les préférences solo sont mémorisées séparément du duel. Les résultats `partie_finished` alimentent des agrégats locaux dans `statistiques_solo.yaml`. Des scripts `scripts/lancer_serveur_solo.sh` et `.bat` facilitent le démarrage.
+
+Validation automatisée effectuée par groupes (Python 3.13, Linux) :
+
+- tests unitaires : 615 réussis ; 1 échec préexistant car `resources/themes/classic.toml` et le répertoire `resources/themes` sont absents de l'archive ;
+- intégration client : 95 réussis, 4 ignorés ;
+- intégration client/serveur : 146 réussis, 2 ignorés ; inclut un vrai serveur WebSocket local, création automatique du salon solo, apparition de soldats IA du camp B, livraison de `partie_finished` et cumul des statistiques locales ;
+- intégration serveur (CLI) : 22 réussis ;
+- intégration serveur (moteur) : 219 réussis ;
+- intégration serveur (réseau) : 225 réussis, 1 ignoré ;
+- tests d'architecture : 8 réussis.
+
+Soit 1 330 réussites, 7 tests ignorés et le seul échec connu lié au contenu `resources/themes` manquant. L'exécution monolithique `pytest -q` dépasse la limite d'exécution de cet environnement ; les groupes ci-dessus ont été exécutés séparément. Un défaut de compatibilité WebSocket (`legacy=True`) a été corrigé après l'essai réel. Les cas de difficulté/triche en bout en bout, l'essai sur les postes cibles et la vérification Windows des scripts restent à faire ; l'étape n'est pas encore déclarée terminée.
+
+### Étape 1 : correctifs du salon solo (20 décembre 2026)
+
+- Le salon solo n'est plus fermé par le serveur en fin de partie : il repasse en `attente` (comme le duel) et son joueur en est informé.
+- Côté client, quitter ou terminer une partie solo ramène au salon ; le bouton `Jouer` relance une partie sans repasser par le menu. L'auto-« prêt » n'a lieu qu'à la première entrée dans le salon, une fois celui-ci affiché.
+- Les statistiques solo sont enregistrées à la fin de chaque partie (et non plus une seule fois à la fermeture).
+
+Validé par groupes (Linux, Python 3.13) : tous les tests passent, hors l'échec connu du thème `classic` absent de l'archive. Non vérifié : essai manuel avec fenêtre graphique et Windows.

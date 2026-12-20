@@ -220,7 +220,7 @@ class ServeurLocal:
                     logger.warning("Le serveur local ne s'arrête pas : arrêt forcé.")
                     processus.kill()
 
-            processus.wait()        
+            processus.wait()
         self._nettoyer()
 
     def _nettoyer(self) -> None:

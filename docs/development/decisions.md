@@ -27,7 +27,7 @@ Ce document conserve les arbitrages qui engagent durablement le produit ou son a
 | Jetons | Les jetons de reprise sont opaques, distincts des identifiants publics et jamais exposés dans les données de partie. |
 | Erreurs | Les erreurs de protocole, refus métier et erreurs serveur sont distingués ; un refus métier ne ferme pas systématiquement la connexion. |
 | Triche | Le serveur seul autorise le mode triche ; son activation est fixée pour la partie et rend celle-ci non classée. |
-| Statistiques | Aucune statistique de partie n'est conservée (ni côté client, ni côté serveur) ; le champ `statistiques` du message de fin de partie reste extensible. Les duels invités ne produisent pas de résultats officiels classés en V2. |
+| Statistiques | Aucune statistique de partie n'est conservée en V2 ; le champ `statistiques` du message de fin de partie reste extensible. Les duels invités ne produisent pas de résultats officiels classés. |
 | Client | Le menu actuel est conservé pour la V2 ; aucune migration graphique n'est requise pour livrer le duel. |
 
 ## Distinctions : serveur, salon, partie, connexion
@@ -43,40 +43,6 @@ Ces quatre notions ne se confondent pas.
 
 Une connexion peut disparaître sans détruire immédiatement le joueur, le salon ou la partie. La disparition du **processus serveur** met fin à tout ce qu'il héberge.
 
-
-## Serveur local : propriété et cycle de vie (V2)
-
-> Cette section décrit le comportement livré en V2. L'hébergement du serveur par le client est **remplacé en V3** (voir « V3 — Client pur et serveur indépendant »).
-
-### Propriété du processus
-
-Lorsqu'un joueur héberge depuis le client desktop, le serveur de parties est lancé en **sous-processus** du client hébergeur. C'est le même programme qu'un serveur autonome (`aiematour-serveur` ou équivalent), exécuté localement. Le client ne partage pas de mémoire avec ce processus : il s'y connecte uniquement par le protocole, à une adresse fournie après démarrage.
-
-Le client hébergeur est propriétaire du cycle de vie de ce sous-processus : il le démarre, en confirme la disponibilité et l'arrête.
-
-### Conditions et moment du démarrage
-
-Le serveur local démarre **à la demande d'hébergement** (création de salon / héberger une partie), pas au lancement du menu. Deux modes d'écoute sont prévus :
-- écoute limitée à la machine (`127.0.0.1`) pour un usage strictement local ;
-- écoute ouverte au réseau local (`0.0.0.0`) pour un duel LAN, avec un port configurable (défaut 8765) ou un port libre choisi par le système.
-
-Le démarrage n'implique ni découverte automatique, ni accès Internet, ni infrastructure externe.
-
-### Confirmation de disponibilité
-
-Après le lancement du sous-processus, le client **sonde** l'adresse d'écoute (acceptation TCP) pendant un délai borné. Ce n'est qu'après confirmation de disponibilité que le client se connecte en WebSocket et que l'adresse est considérée comme utilisable. Tant que la sonde n'a pas réussi, aucune partie ni salon n'est engagé sur ce serveur.
-
-### Traitement des erreurs de démarrage
-
-Si le port est déjà occupé, si le processus s'arrête prématurément, ou si le délai de démarrage est dépassé, le démarrage échoue de façon explicite. Le client annule alors le sous-processus le cas échéant, n'entre pas en salon, et signale l'échec à l'utilisateur. Un échec de démarrage ne laisse pas de serveur orphelin volontairement actif.
-
-### Conséquences de la fermeture du client hébergeur
-
-La fermeture de l'application hébergeuse **arrête le processus serveur** qu'elle a lancé (y compris via un enregistrement de nettoyage en sortie de processus). Il n'y a **pas de migration d'hôte** : les autres clients voient la perte du serveur et la partie en cours est interrompue. La reconnexion prévue pour un joueur déconnecté ne s'applique pas à la disparition du processus serveur lui-même.
-
-### Comportement après une fin de partie
-
-La fin d'une partie (victoire, défaite, égalité ou abandon métier) **ne ferme ni le salon ni le serveur**. Le salon et le processus restent disponibles pour permettre une nouvelle partie entre les mêmes participants, tant que le salon n'est pas quitté explicitement et que le serveur n'est pas arrêté.
 
 ## Navigation : fin de partie, retour au menu, fermeture
 
@@ -95,22 +61,6 @@ La reconnexion dans la fenêtre de 60 secondes concerne la perte temporaire de *
 L'identité de joueur est distincte de l'identité de connexion et, si elle existe un jour, de l'identité de compte. Un joueur invité possède une identité temporaire. Le pseudo est une donnée de présentation, jamais une clé d'identité.
 
 Une connexion est éphémère. Le joueur peut reprendre sa session dans la fenêtre prévue, avec un nouveau jeton après reprise. Une partie survit aux connexions tant que son cycle de vie le permet. Le salon et la partie ont des responsabilités et des cycles de vie distincts ; le serveur leur est commun tant qu'il tourne.
-
-## Clôture de la V2 (19 décembre 2026)
-
-### Décision
-
-La V2 est déclarée close par arbitrage du porteur du projet, après un essai du duel sur deux PC du même réseau local : le serveur a été lancé sur le premier PC avec le bouton « héberger une partie », le second PC l'a rejoint et le jeu a fonctionné. Les constats détaillés sont dans `status.md`.
-
-### Écarts acceptés à la clôture
-
-| Écart | Justification de l'acceptation |
-|---|---|
-| Un serveur lancé par le client reste actif si l'application hôte est tuée brutalement (kill -9, plantage). Le critère « sans processus orphelin côté client local » n'est tenu que pour les arrêts ordinaires. | Le lancement du serveur par le client est supprimé en V3. Corriger un mécanisme destiné à disparaître n'est pas justifié. |
-| Quand son propre serveur meurt, la session hôte n'est informée qu'à l'épuisement de sa fenêtre de reprise (60 s par défaut). | Même justification : cette situation n'existera plus lorsque le client ne lancera plus de serveur. |
-| Aucun scénario hors cas nominal n'est consigné pour l'essai sur deux machines. Ces cas sont couverts par les tests automatisés en boucle locale (voir `status.md`). | Dérogation au critère de l'étape 3 prévoyant au moins un scénario hors nominal lors de l'essai LAN. Elle est à lever si un essai complémentaire est réalisé. |
-
-Le test `test_theme_classic_livre_avec_le_projet_se_charge` échoue parce que `resources/themes` est absent de l'archive examinée. Il n'a pas de rapport avec le duel et reste à revérifier sur le dépôt complet.
 
 ## V3 — Client pur et serveur indépendant
 
@@ -142,7 +92,7 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 5. Le client n'héberge plus : le code de lancement du serveur en sous-processus et les parcours « héberger » qui en dépendent sont retirés.
 6. Le chemin local historique du solo (moteur dans le client) n'est retiré qu'une fois la non-régression du solo via serveur vérifiée.
 7. Le menu est reconstruit en écrans Pygame-ce, en remplacement de Tkinter. La navigation par écrans suit les états du protocole (connexion, salon, partie, résultat) et reste volontairement mince.
-8. Le serveur oublie une partie à sa fin : aucune statistique n'est conservée. Ce choix ne ferme pas la porte aux comptes et aux statistiques persistantes (V7), qui feront l'objet d'une réflexion distincte ; le champ `statistiques` du message de fin de partie reste extensible.
+8. Le serveur oublie une partie à sa fin. Le client peut conserver des agrégats locaux du solo à partir du résultat signé par le serveur ; aucune statistique de duel ni statistique officielle n'est conservée. Les comptes et statistiques persistantes partagées (V7) feront l'objet d'une réflexion distincte ; le champ `statistiques` du message de fin reste extensible.
 9. La triche reste une règle du moteur dont le serveur seul autorise l'usage (`cheat_mode` dans sa configuration). Le client ne propose l'option que si le serveur annonce qu'elle est autorisée. Aucun développement n'est prévu à court terme.
 
 ### Conséquences assumées

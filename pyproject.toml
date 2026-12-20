@@ -28,6 +28,7 @@ include = ["aiematour*"]
 [project.scripts]
 aiematour = "aiematour.client.__main__:main"
 aiematour-serveur = "aiematour.server.__main__:main"
+aiematour-serveur-solo = "aiematour.server.solo:main"
 
 # Configuration spécifique à Poetry
 [tool.poetry]

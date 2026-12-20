@@ -193,7 +193,7 @@ def test_apres_une_coupure_courte_la_partie_va_jusqu_a_son_terme(lancer_duel):
 
     invite.quitter_partie()  # abandon explicite de l'invité
 
-    #attendre(lambda: hote.partie_terminee and invite.phase is Phase.SALON, hote, invite)
+    # attendre(lambda: hote.partie_terminee and invite.phase is Phase.SALON, hote, invite)
     attendre(
         lambda: (
             hote.partie_terminee
@@ -363,7 +363,6 @@ def _lancer_application_hote(mode: str) -> tuple[subprocess.Popen[str], int, int
     return programme, port, pid
 
 
-
 def _existe(pid: int) -> bool:
     """Vrai si le processus ``pid`` est encore vivant (pas un zombie)."""
     if sys.platform == "win32":
@@ -391,9 +390,7 @@ def _existe(pid: int) -> bool:
         kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
         kernel32.CloseHandle.restype = wintypes.BOOL
 
-        handle = kernel32.OpenProcess(
-            PROCESS_QUERY_LIMITED_INFORMATION, False, pid
-        )
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
         if not handle:
             return False
 
@@ -483,7 +480,7 @@ def test_une_pose_en_vol_survit_a_une_coupure_puis_reprise(lancer_duel):
 
     resultats = []
     attendre(
-        lambda: (resultats.extend(partie.retirer_resultats()) or len(resultats) == 1),
+        lambda: resultats.extend(partie.retirer_resultats()) or len(resultats) == 1,
         hote,
         invite,
     )
@@ -500,7 +497,9 @@ def test_des_coupures_rapides_repetees_ne_font_pas_abandonner(lancer_duel):
 
     for _ in range(3):
         duel.relais.couper()
-        attendre(lambda: invite.connexion.etat is EtatConnexion.RECONNEXION, hote, invite)
+        attendre(
+            lambda: invite.connexion.etat is EtatConnexion.RECONNEXION, hote, invite
+        )
         duel.relais.retablir()
         attendre(lambda: invite.connexion.etat is EtatConnexion.CONNECTEE, hote, invite)
 
@@ -525,9 +524,11 @@ def test_une_coupure_pendant_la_fin_de_partie_laisse_rejouer(lancer_duel):
 
     attendre(lambda: invite.connexion.etat is EtatConnexion.CONNECTEE, hote, invite)
     attendre(
-        lambda: invite.partie_terminee
-        and invite.raison_fin == "abandon"
-        and invite.phase is Phase.PARTIE,
+        lambda: (
+            invite.partie_terminee
+            and invite.raison_fin == "abandon"
+            and invite.phase is Phase.PARTIE
+        ),
         hote,
         invite,
     )

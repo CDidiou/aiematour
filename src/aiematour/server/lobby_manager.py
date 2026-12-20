@@ -149,14 +149,13 @@ class GestionnaireSalons:
             return salon
 
     def conclure(self, salon_id: str) -> SalonInterne:
-        """Fin de partie : un duel garde son salon, un solo le ferme.
+        """Fin de partie : le salon (duel ou solo) est conservé et repasse en attente.
 
-        Un duel revient en attente avec ses deux joueurs (``reouvrir``) ; le solo
-        n'a pas de revanche à organiser, son salon est fermé (``terminer``).
+        Les participants restent au salon et se déclarent prêts de nouveau pour
+        rejouer (``reouvrir``). Le salon ne se ferme que lorsque son joueur le
+        quitte (``quitter``).
         """
         with self._lock:
-            if self._salons[salon_id].mode == "solo":
-                return self.terminer(salon_id)
             return self.reouvrir(salon_id)
 
     def reouvrir(self, salon_id: str) -> SalonInterne:

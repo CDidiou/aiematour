@@ -13,7 +13,7 @@ Les responsabilités réseau sont séparées :
 
 La version actuelle prend en charge les salons à deux joueurs au maximum et n'admet pas de spectateurs. Le serveur gère la reconnexion au moyen d'un jeton de reprise. Les échanges applicatifs utilisent le protocole JSON VP1.0 décrit dans le document de protocole.
 
-Le client dispose d'un adaptateur réseau et d'un chemin local. L'architecture permet de séparer la boucle graphique des échanges réseau ; le raccordement complet du parcours graphique au mode réseau reste distinct de l'existence du serveur.
+Le client dispose d'un adaptateur réseau et d'un parcours solo et duel qui utilisent le même contrat de partie. Le solo crée automatiquement un salon `solo` sur le serveur indiqué ; le serveur démarre la partie dès que l'unique participant est prêt. L'IA, la simulation et les règles restent côté serveur.
 
 ## Serveur local et serveur autonome
 
@@ -23,6 +23,7 @@ La même responsabilité de **serveur de parties** s'exécute de deux façons :
 |---|---|
 | **Serveur local** | Sous-processus lancé par le client hébergeur pour une session d'hébergement. Le client s'y connecte par le protocole après confirmation de disponibilité. |
 | **Serveur autonome** | Processus démarré indépendamment (`aiematour-serveur` ou équivalent), éventuellement sur une autre machine du réseau local. |
+| **Serveur solo** | Processus démarré indépendamment (`aiematour-serveur-solo`), limité à `127.0.0.1:8766` par défaut. |
 
 Dans les deux cas, le serveur est l'autorité sur les commandes acceptées, la simulation et les résultats. Un client ne peut pas déclarer un résultat officiel. Le moteur et les règles sont identiques.
 
@@ -34,11 +35,11 @@ Le serveur écoute une adresse et un port configurables :
 
 - adresse typique d'écoute ouverte au LAN : `0.0.0.0` ;
 - adresse limitée à la machine : `127.0.0.1` ;
-- port par défaut : **8765** (surchargeable en configuration ou en ligne de commande).
+- port par défaut LAN : **8765** (surchargeable en configuration ou en ligne de commande) ; serveur solo : **8766** (repli sur un port libre si nécessaire).
 
 Pour un duel sur réseau local, les clients doivent pouvoir joindre l'adresse IP de la machine hébergeuse et le port d'écoute. L'accessibilité dépend du réseau et du pare-feu de l'environnement ; le projet ne fournit pas de mécanisme de traversée NAT, de relais ou de publication Internet.
 
-Le client qui lance un serveur local se connecte en pratique via la boucle locale (`127.0.0.1`) une fois le processus prêt ; les autres joueurs utilisent l'adresse LAN de l'hébergeur.
+Le client solo se connecte à `127.0.0.1:8766` par défaut ; le joueur lance le serveur indépendamment du client. Les joueurs d'un duel utilisent l'adresse LAN du serveur.
 
 ## Architecture logique et exploitation
 

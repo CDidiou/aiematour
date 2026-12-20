@@ -100,14 +100,14 @@ def ouvrir_settings(
     bloc_serveur.pack(fill="x", pady=6)
     tk.Label(
         bloc_serveur,
-        text="Mode disponible : Solo (partie locale)",
+        text="Solo via serveur (127.0.0.1:8766) ou duel sur serveur réseau",
         bg=surface,
         fg=texte,
         font=polices["normale"],
     ).pack(anchor="w", padx=10, pady=(8, 2))
     tk.Label(
         bloc_serveur,
-        text="Le choix d'un serveur réseau sera disponible lorsqu'il sera opérationnel.",
+        text="Le solo nécessite le lancement préalable de aiematour-serveur-solo.",
         bg=surface,
         fg=texte_secondaire,
         font=polices["normale"],

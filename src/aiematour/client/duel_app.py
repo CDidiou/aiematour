@@ -1,4 +1,4 @@
-"""Processus de jeu d'un duel LAN : fenêtre, boucle, écrans de la session.
+"""Processus de jeu d'une session réseau : fenêtre, boucle et écrans.
 
 Lancé par le menu (``--mode heberger|rejoindre``). Ce processus porte tout le
 parcours du joueur (voir ``session_duel``) : une seule liaison au serveur, donc
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable, Mapping
+from typing import Any
 
 import pygame
 
@@ -31,11 +32,13 @@ from aiematour.client.game import (
 from aiematour.client.parametres_duel import (
     MODE_HEBERGER,
     MODE_REJOINDRE,
+    MODE_SOLO,
     PORT_PAR_DEFAUT,
     ModeDuel,
 )
 from aiematour.client.resolution import Resolution
 from aiematour.client.session_duel import Phase, SessionDuel
+from aiematour.client.statistiques_solo import enregistrer_resultat
 from aiematour.client.view import Issue
 from aiematour.common.actions import ResultatAction
 from aiematour.common.terrain import LARGEUR_TERRAIN
@@ -96,7 +99,7 @@ def executer_duel(
     resultat_action: ResultatAction | None = None
     issue_precedente: Issue | None = None
     musique = False
-    log.info("Début de la session de duel")
+    log.info("Début de la session %s", "solo" if session.mode_solo else "duel")
 
     en_cours = True
     while en_cours:
@@ -171,7 +174,12 @@ def executer_duel(
         resolution.afficher(ecran, surface_jeu)
         pygame.display.flip()
 
-    log.info("Fin de la session de duel")
+    log.info("Fin de la session %s", "solo" if session.mode_solo else "duel")
+
+
+def _enregistrer_resultat_solo(resultat: dict[str, Any]) -> None:
+    """Cumule chaque partie solo terminée (le salon en enchaîne plusieurs)."""
+    enregistrer_resultat(resultat)
 
 
 def main_duel(
@@ -179,13 +187,27 @@ def main_duel(
     pseudo: str,
     hote: str | None = None,
     port: int | None = None,
+    difficulte: str = "normal",
 ) -> None:
-    """Ouvre la fenêtre et mène un duel jusqu'à sa fin ; ferme tout en sortant."""
+    """Ouvre la fenêtre et mène une session réseau jusqu'à sa fin."""
     config = app_config.load_config()
     preferences = app_config.load_user_config()
     logging_setup.configure_logging(config.logging)
 
-    if mode == MODE_HEBERGER:
+    if mode == MODE_SOLO:
+        if not hote:
+            raise ValueError("Le solo réseau demande l'adresse du serveur.")
+        # Le serveur reste l'autorité : le client ne transmet que la difficulté
+        # demandée et le serveur refuse lui-même le mode triche s'il est interdit.
+        difficulte_serveur = "cheat" if preferences.game.cheat else difficulte
+        session = SessionDuel.solo(
+            pseudo,
+            hote,
+            port or 8766,
+            difficulte=difficulte_serveur,
+            sur_resultat=_enregistrer_resultat_solo,
+        )
+    elif mode == MODE_HEBERGER:
         session = SessionDuel.heberger(
             pseudo, PORT_PAR_DEFAUT if port is None else port
         )
@@ -210,7 +232,7 @@ def main_duel(
         log.exception("Erreur pendant le duel")
         raise
     finally:
-        session.fermer()  # hôte : arrête aussi le serveur local, quoi qu'il arrive
+        session.fermer()  # hôte historique : arrête aussi son serveur local
 
 
 __all__ = ["evenements_de_partie", "executer_duel", "main_duel"]

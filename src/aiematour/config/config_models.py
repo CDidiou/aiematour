@@ -45,7 +45,7 @@ class GameSettings(ConfigModel):
     difficulty: Literal["decouverte", "facile", "normal", "difficile", "expert"] = (
         "normal"
     )
-    # Interrupteur de triche pour le solo local uniquement.
+    # Demande de règles triche en solo ; le serveur doit explicitement l'autoriser.
     cheat: bool = False
 
 
@@ -54,6 +54,8 @@ class NetworkSettings(ConfigModel):
     server: Literal["local"] = "local"
     address: str = "127.0.0.1"
     port: int = Field(default=8765, gt=0, le=65535)
+    solo_address: str = "127.0.0.1"
+    solo_port: int = Field(default=8766, gt=0, le=65535)
 
 
 class PseudoSettings(ConfigModel):

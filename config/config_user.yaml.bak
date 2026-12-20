@@ -1,0 +1,21 @@
+# Préférences utilisateur initiales. Le fichier personnel est enregistré dans
+# le répertoire de configuration de l'utilisateur (platformdirs).
+pseudo:
+  name: ""
+
+network:
+  server: local
+  address: 127.0.0.1
+  port: 8765
+
+display:
+  theme: classic
+  window:
+    mode: windowed
+    width: 500
+    height: 900
+    resizable: true
+
+game:
+  difficulty: normal
+  cheat: false

@@ -240,8 +240,7 @@ def test_un_type_serveur_inconnu_est_ignore(serveur, ouvrir):
     collecter(liaison, lambda e: "snapshot" in types(e))
 
     serveur.emettre_brut(
-        '{"version_protocole":"1.0","type":"teleportation","seq":99,'
-        '"payload":{}}'
+        '{"version_protocole":"1.0","type":"teleportation","seq":99,"payload":{}}'
     )
     # Le seq 99 n'a pas été accepté : le prochain message légitime reprend
     # la numérotation du serveur de scène (pas un trou côté client).

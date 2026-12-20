@@ -38,7 +38,8 @@ def _lancer_jeu(arguments: Sequence[str]) -> None:
     parser.add_argument("--hote", help="adresse de l'hôte à rejoindre (duel)")
     parser.add_argument("--port", type=int, help="port du serveur (duel)")
     options = parser.parse_args(arguments)
-    if options.mode == "solo":
+    if options.mode == "solo" and not options.hote:
+        # Compatibilité historique : appel direct sans serveur réseau.
         lancer_partie(difficulte=options.difficulty)
         return
     if options.mode == "rejoindre" and not options.hote:
@@ -46,7 +47,13 @@ def _lancer_jeu(arguments: Sequence[str]) -> None:
     from aiematour.client.duel_app import main_duel
 
     pseudo = options.pseudo or ("Hôte" if options.mode == "heberger" else "Invité")
-    main_duel(options.mode, pseudo, hote=options.hote, port=options.port)
+    main_duel(
+        options.mode,
+        pseudo,
+        hote=options.hote,
+        port=options.port,
+        difficulte=options.difficulty,
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> None:

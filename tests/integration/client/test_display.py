@@ -93,7 +93,7 @@ def test_le_camp_b_voit_le_terrain_retourne_sans_retourner_le_panneau(surface, p
     terrain_a = surface_a.subsurface((0, 0, LARGEUR_TERRAIN, HAUTEUR_TERRAIN)).copy()
     terrain_b = surface_b.subsurface((0, 0, LARGEUR_TERRAIN, HAUTEUR_TERRAIN)).copy()
     attendu = pygame.transform.rotate(terrain_a, 180)
-    assert pygame.image.tostring(terrain_b, "RGBA") == pygame.image.tostring(
+    assert pygame.image.tobytes(terrain_b, "RGBA") == pygame.image.tobytes(
         attendu, "RGBA"
     )
     panneau_a = surface_a.subsurface(
@@ -102,6 +102,6 @@ def test_le_camp_b_voit_le_terrain_retourne_sans_retourner_le_panneau(surface, p
     panneau_b = surface_b.subsurface(
         (0, HAUTEUR_TERRAIN, LARGEUR_TERRAIN, HAUTEUR_PANNEAU)
     )
-    assert pygame.image.tostring(panneau_b, "RGBA") == pygame.image.tostring(
+    assert pygame.image.tobytes(panneau_b, "RGBA") == pygame.image.tobytes(
         panneau_a, "RGBA"
     )

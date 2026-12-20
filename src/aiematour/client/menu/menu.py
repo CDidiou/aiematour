@@ -21,6 +21,7 @@ from aiematour.client.menu.windows.settings_window import (
 from aiematour.client.parametres_duel import (
     MODE_HEBERGER,
     MODE_REJOINDRE,
+    MODE_SOLO,
     PORT_PAR_DEFAUT,
     ModeDuel,
     SaisieDuel,
@@ -105,7 +106,7 @@ def lancer_jeu(
         logger.info("Lancement du jeu - difficulté : %s", difficulte)
         commande = commande_jeu(["--difficulty", difficulte])
     else:
-        logger.info("Lancement d'un duel LAN (%s)", arguments[1])
+        logger.info("Lancement d'une session réseau (%s)", arguments[1])
         commande = commande_jeu(arguments)
 
     fenetre.withdraw()
@@ -321,7 +322,27 @@ def main() -> None:
             )
 
         def jouer() -> None:
-            lancer_jeu(fenetre_menu, DIFFICULTES[etat["difficulte"]])
+            reseau = preferences.network
+
+            def lancer(saisie: SaisieDuel) -> None:
+                lancer_jeu(
+                    fenetre_menu,
+                    DIFFICULTES[etat["difficulte"]],
+                    arguments_duel(
+                        MODE_SOLO, saisie.pseudo, hote=saisie.hote, port=saisie.port
+                    ),
+                )
+
+            ouvrir_duel(
+                fenetre_menu,
+                MODE_SOLO,
+                preferences.pseudo.name,
+                reseau.solo_address,
+                reseau.solo_port,
+                couleurs,
+                polices,
+                lancer,
+            )
 
         def ouvrir_duel_lan(mode: ModeDuel) -> None:
             reseau = preferences.network

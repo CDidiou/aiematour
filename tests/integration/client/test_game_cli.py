@@ -31,7 +31,9 @@ def test_heberger_transmet_pseudo_et_port(appels):
         ["--aiematour-jeu", "--mode", "heberger", "--pseudo", "Alice", "--port", "0"]
     )
 
-    assert appels == [("heberger", "Alice", {"hote": None, "port": 0})]
+    assert appels == [
+        ("heberger", "Alice", {"hote": None, "port": 0, "difficulte": "normal"})
+    ]
 
 
 def test_rejoindre_transmet_l_adresse(appels):
@@ -40,7 +42,13 @@ def test_rejoindre_transmet_l_adresse(appels):
          "--hote", "192.168.1.20", "--port", "8765"]
     )  # fmt: skip
 
-    assert appels == [("rejoindre", "Bob", {"hote": "192.168.1.20", "port": 8765})]
+    assert appels == [
+        (
+            "rejoindre",
+            "Bob",
+            {"hote": "192.168.1.20", "port": 8765, "difficulte": "normal"},
+        )
+    ]
 
 
 def test_rejoindre_sans_hote_est_refuse(appels):

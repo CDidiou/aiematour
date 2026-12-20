@@ -44,6 +44,9 @@ from aiematour.server.serializer import parametres_partie_vers_dict
 
 logger = logging.getLogger(__name__)
 
+RAISON_INACTIVITE = "inactivite"
+RAISON_DUREE_MAX = "duree_max"
+
 # Code de fermeture (plage privée 4000-4999) envoyé à une connexion remplacée par
 # une reprise de session : le client sait qu'il ne doit pas se reconnecter en boucle.
 CODE_CONNEXION_REMPLACEE = 4001
@@ -260,6 +263,8 @@ class ServeurWebSocket:
         horloge: Callable[[], float] | None = None,
         intervalle_expiration_s: float = 1.0,
         parties: GestionnaireParties | None = None,
+        inactivite_max_s: float | None = None,
+        duree_vie_max_s: float | None = None,
     ) -> None:
         self.host, self.port = host, port
         self.triche_autorisee = triche_autorisee
@@ -268,6 +273,14 @@ class ServeurWebSocket:
         # Horloge injectable : les tests simulent l'écoulement des 60 s.
         self._horloge = horloge or time.monotonic
         self.intervalle_expiration_s = intervalle_expiration_s
+        # Arrêt automatique (désactivé par défaut) : voir ``raison_d_arret``.
+        self.inactivite_max_s = inactivite_max_s
+        self.duree_vie_max_s = duree_vie_max_s
+        self.raison_arret: str | None = None
+        self._connexions_ouvertes = 0
+        self._demarre_a = self._horloge()
+        self._vide_depuis: float | None = self._demarre_a
+        self._evenement_arret: asyncio.Event | None = None
         self._tache_expiration: asyncio.Task[None] | None = None
         # Tâches détachées (fermetures, notifications) : on garde une référence
         # pour qu'elles ne soient pas ramassées avant la fin.
@@ -305,7 +318,19 @@ class ServeurWebSocket:
     # Cycle de vie du serveur
     # ------------------------------------------------------------------
 
-    async def demarrer(self) -> None:
+    @property
+    def port_effectif(self) -> int:
+        """Port réellement écouté : celui du système si le port demandé est 0."""
+        if self._server is None:
+            return self.port
+        return int(self._server.sockets[0].getsockname()[1])
+
+    async def demarrer(self, *, pret: Callable[[str, int], None] | None = None) -> None:
+        """Écoute jusqu'à l'arrêt (``demander_arret``, arrêt automatique ou annulation).
+
+        ``pret(adresse, port)`` est appelé une fois la socket ouverte, avec le port
+        réellement utilisé.
+        """
         self._server = await serve(
             self._gerer_client,
             self.host,
@@ -314,19 +339,62 @@ class ServeurWebSocket:
             ping_interval=20,
             ping_timeout=20,
         )
+        self._evenement_arret = asyncio.Event()
+        self._demarre_a = self._horloge()
+        self._vide_depuis = self._demarre_a if self._connexions_ouvertes == 0 else None
+        self.raison_arret = None
         logger.info(
-            "Serveur %s à l'écoute sur %s:%s", self.nom_serveur, self.host, self.port
+            "Serveur %s à l'écoute sur %s:%s",
+            self.nom_serveur,
+            self.host,
+            self.port_effectif,
         )
         self._loop = asyncio.get_running_loop()
         self._tache_expiration = asyncio.create_task(self._boucle_expiration())
         self.boucle.demarrer()
+        if pret is not None:
+            pret(self.host, self.port_effectif)
         try:
-            await self._server.serve_forever()
+            await self._evenement_arret.wait()
         finally:
             await self._arreter_taches()
             await asyncio.to_thread(self.boucle.arreter)
+            self._server.close()
+            await self._server.wait_closed()
+
+    def raison_d_arret(self) -> str | None:
+        """Raison pour laquelle le serveur doit s'arrêter maintenant, sinon ``None``.
+
+        L'inactivité se mesure en absence de **toute connexion** : un serveur que
+        personne n'a jamais rejoint s'arrête aussi, un joueur connecté mais
+        inactif le maintient. Les deux limites sont désactivées par défaut.
+        """
+        maintenant = self._horloge()
+        if (
+            self.duree_vie_max_s is not None
+            and maintenant - self._demarre_a >= self.duree_vie_max_s
+        ):
+            return RAISON_DUREE_MAX
+        if (
+            self.inactivite_max_s is not None
+            and self._connexions_ouvertes == 0
+            and self._vide_depuis is not None
+            and maintenant - self._vide_depuis >= self.inactivite_max_s
+        ):
+            return RAISON_INACTIVITE
+        return None
+
+    def demander_arret(self, raison: str) -> None:
+        """Demande l'arrêt propre du serveur ; ``demarrer`` rend alors la main."""
+        if self.raison_arret is None:
+            self.raison_arret = raison
+            logger.info("Arrêt du serveur demandé : %s", raison)
+        if self._evenement_arret is not None:
+            self._evenement_arret.set()
 
     async def fermer(self) -> None:
+        if self._evenement_arret is not None:
+            self._evenement_arret.set()  # ``demarrer`` en cours rend la main
         await self._arreter_taches()
         await asyncio.to_thread(self.boucle.arreter)
         if self._server is not None:
@@ -349,6 +417,10 @@ class ServeurWebSocket:
                 self.expirer_joueurs()
             except Exception:
                 logger.exception("Échec de la purge des joueurs expirés")
+            raison = self.raison_d_arret()
+            if raison is not None:
+                self.demander_arret(raison)
+                return
 
     def expirer_joueurs(self) -> list[str]:
         """Purge les joueurs dont le délai de reprise est écoulé.
@@ -385,6 +457,8 @@ class ServeurWebSocket:
     async def _gerer_client(self, ws: ServerConnection) -> None:
         self._loop = asyncio.get_running_loop()
         canal = CanalClient(ws, self.connexions.creer())
+        self._connexions_ouvertes += 1
+        self._vide_depuis = None
         try:
             if not await self._handshake(canal):
                 return
@@ -412,6 +486,9 @@ class ServeurWebSocket:
         finally:
             self._deconnecter(canal)
             canal.fermer()
+            self._connexions_ouvertes -= 1
+            if self._connexions_ouvertes == 0:
+                self._vide_depuis = self._horloge()
 
     async def _handshake(self, canal: CanalClient) -> bool:
         """Attend le ``hello`` et répond ``welcome`` ; ``False`` si la connexion doit se terminer."""
@@ -855,8 +932,8 @@ class ServeurWebSocket:
     ) -> None:
         """Si la partie vient de se terminer : conclut le salon et prévient les joueurs.
 
-        Un duel garde son salon (retour en attente, chacun doit se redéclarer
-        prêt) et ses joueurs en sont informés ; un solo ferme le sien.
+        Un duel comme un solo garde son salon (retour en attente, chacun doit se
+        redéclarer prêt) et ses joueurs en sont informés.
         """
         if partie.terminee or session.partie.etat == "en_cours":
             return
@@ -877,7 +954,7 @@ class ServeurWebSocket:
             self._parties_reseau.pop(partie.partie_id, None)
 
     def _annoncer_salon(self, canal: CanalClient, joueur_id: str) -> None:
-        """Après la fin de sa partie, un joueur de duel apprend que son salon l'attend.
+        """Après la fin de sa partie, un joueur apprend que son salon l'attend.
 
         Il le sait ainsi à l'instant où il lit le résultat, même s'il était
         déconnecté à la fin et ne revient que plus tard.

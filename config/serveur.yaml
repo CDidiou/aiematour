@@ -4,7 +4,7 @@
 
 network:
   address: 0.0.0.0   # 0.0.0.0 : joignable depuis le réseau local ; 127.0.0.1 : cette machine seulement
-  port: 8765
+  port: 8765         # 0 : le système choisit un port libre (annoncé au démarrage)
 
 identity:
   name: AieMaTour    # nom annoncé par le serveur
@@ -12,6 +12,9 @@ identity:
 features:
   reconnect_delay_s: 60   # délai de reprise d'un joueur déconnecté, puis abandon de sa partie
   cheat_mode: false       # autorise le mode triche en solo (jamais en duel)
+  # Arrêts automatiques (absents par défaut : le serveur ne s'arrête jamais seul) :
+  # idle_shutdown_min: 60   # arrêt après 60 minutes sans aucune connexion
+  # max_lifetime_min: 1440  # durée de vie maximale, en minutes
   # Réservés, non appliqués par le serveur actuel :
   # min_client_protocol_version: 1
   # max_sessions: 4

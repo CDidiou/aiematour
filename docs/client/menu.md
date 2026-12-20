@@ -1,7 +1,7 @@
 # Le menu
 
 Le menu exprime une intention :
-- jouer en solo ;
+- jouer en solo via un serveur indépendant (adresse et port, préremplis à `127.0.0.1:8766`) ;
 - héberger un duel LAN (pseudo, port ; 0 = automatique) ;
 - rejoindre un duel LAN (pseudo, adresse de l'hôte, port) ;
 - afficher les personnages ;
@@ -17,7 +17,7 @@ Il possède déjà plusieurs responsabilités :
 | Paramètres	                | Fenêtre secondaire Tkinter    |
 | Choix du thème	            | Tkinter                       |
 | Présentation des personnages	| Fenêtre secondaire Tkinter    |
-| Lancement de la partie	    | Sous-processus Pygame         |
+| Lancement de la partie	    | Sous-processus Pygame (transition V3, étape 2) |
 | Chargement des ressources	    | GestionnaireRessources        |
 | Audio	                        | AdaptateurAudioTkinter        |
 
@@ -120,4 +120,10 @@ Les écrans sont des scènes graphiques.
 La partie est un service métier utilisé par ces scènes.
 
 Par exemple, Jeu.tscn ne devrait pas contenir les règles de jeu, le protocole réseau ou la gestion des sessions.
-Il devrait consommer le contrat PartieClient, exactement comme le futur écran de jeu Pygame.
+Il devrait consommer le contrat PartieClient, exactement comme le futur écran de jeu Pygame.
+
+## Parcours solo réseau (V3, étape 1)
+
+Le bouton `JOUER` demande l'adresse et le port du serveur solo, préremplis avec `127.0.0.1` et `8766`. Le joueur démarre au préalable le serveur avec `scripts/lancer_serveur_solo.sh` (Linux/macOS) ou `scripts\lancer_serveur_solo.bat` (Windows), ou la commande installée `aiematour-serveur-solo`. Le client crée ensuite un salon solo. Le salon s'affiche dès son entrée, puis le joueur est déclaré prêt automatiquement et la partie démarre si le serveur est bien lancé. À la fin d'une partie (ou en la quittant), le client revient au salon, qui reste ouvert : le bouton `Jouer` relance une partie sans repasser par le menu ; `Quitter le salon` ferme la session. Si la connexion échoue, il indique de lancer le serveur et de vérifier les coordonnées affichées dans sa console.
+
+Les paramètres d'adresse et de port du solo sont mémorisés séparément de ceux du duel. Le résultat reçu dans `partie_finished` de chaque partie alimente les agrégats locaux `statistiques_solo.yaml` (parties, victoires, défaites, égalités et ticks), dans le répertoire de configuration utilisateur.

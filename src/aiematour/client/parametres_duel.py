@@ -1,4 +1,4 @@
-"""Paramètres saisis pour un duel LAN : validation et ligne de commande du jeu.
+"""Paramètres de connexion : validation et ligne de commande du jeu.
 
 Le menu (Tkinter) collecte pseudo, adresse et port ; le processus de jeu les
 reçoit en arguments. Ce module, sans interface, est leur point commun : le menu
@@ -14,9 +14,10 @@ from typing import Literal
 
 PORT_PAR_DEFAUT = 8765
 PSEUDO_MAX = 32  # limite du protocole (``Pseudo``)
-ModeDuel = Literal["heberger", "rejoindre"]
+ModeDuel = Literal["heberger", "rejoindre", "solo"]
 MODE_HEBERGER: ModeDuel = "heberger"
 MODE_REJOINDRE: ModeDuel = "rejoindre"
+MODE_SOLO: ModeDuel = "solo"
 
 _HOTE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$")
 
@@ -83,7 +84,7 @@ class SaisieDuel:
 def valider_saisie(mode: ModeDuel, pseudo: str, hote: str, port: str) -> SaisieDuel:
     """Valide les champs du formulaire ; lève `ParametresInvalides` (message lisible)."""
     pseudo_valide = valider_pseudo(pseudo)
-    if mode == MODE_REJOINDRE:
+    if mode in (MODE_REJOINDRE, MODE_SOLO):
         adresse, numero = lire_adresse(hote, port)
         return SaisieDuel(mode, pseudo_valide, adresse, numero)
     return SaisieDuel(
@@ -99,9 +100,9 @@ def arguments_duel(
 ) -> list[str]:
     """Arguments du processus de jeu (après le marqueur ``--aiematour-jeu``)."""
     arguments = ["--mode", mode, "--pseudo", pseudo]
-    if mode == MODE_REJOINDRE:
+    if mode in (MODE_REJOINDRE, MODE_SOLO):
         if not hote or not port:
-            raise ValueError("Rejoindre demande une adresse et un port.")
+            raise ValueError("Se connecter demande une adresse et un port.")
         arguments += ["--hote", hote]
     if port is not None:
         arguments += ["--port", str(port)]
@@ -118,6 +119,7 @@ def commande_jeu(arguments: list[str]) -> list[str]:
 __all__ = [
     "MODE_HEBERGER",
     "MODE_REJOINDRE",
+    "MODE_SOLO",
     "PORT_PAR_DEFAUT",
     "ModeDuel",
     "ParametresInvalides",

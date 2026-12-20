@@ -13,7 +13,8 @@ class ModeleConfiguration(BaseModel):
 
 class ConfigurationReseau(ModeleConfiguration):
     address: str = "0.0.0.0"
-    port: int = Field(default=8765, ge=1, le=65535)
+    # 0 : le système choisit un port libre (le serveur annonce alors le port réel).
+    port: int = Field(default=8765, ge=0, le=65535)
 
 
 class ConfigurationIdentite(ModeleConfiguration):
@@ -26,6 +27,11 @@ class ConfigurationFonctionnalites(ModeleConfiguration):
     max_messages_per_second: int = Field(default=20, ge=1)
     reconnect_delay_s: int = Field(default=60, ge=0)
     cheat_mode: bool = False
+    # Arrêt automatique après N minutes sans aucune connexion (y compris si
+    # personne ne s'est jamais connecté). Absent : le serveur ne s'arrête pas seul.
+    idle_shutdown_min: int | None = Field(default=None, ge=1)
+    # Durée de vie maximale du serveur, en minutes. Absent : aucune limite.
+    max_lifetime_min: int | None = Field(default=None, ge=1)
 
 
 class ConfigServeur(ModeleConfiguration):

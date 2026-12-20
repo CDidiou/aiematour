@@ -103,6 +103,8 @@ def save_user_config(
     pseudo: str | None = None,
     address: str | None = None,
     port: int | None = None,
+    solo_address: str | None = None,
+    solo_port: int | None = None,
 ) -> UserConfig:
     """Met à jour les seules préférences fournies et les enregistre atomiquement."""
     destination = (
@@ -132,6 +134,10 @@ def save_user_config(
         data["network"]["address"] = address
     if port is not None:
         data["network"]["port"] = port
+    if solo_address is not None:
+        data["network"]["solo_address"] = solo_address
+    if solo_port is not None:
+        data["network"]["solo_port"] = solo_port
     updated = UserConfig.model_validate(data)
 
     destination.parent.mkdir(parents=True, exist_ok=True)

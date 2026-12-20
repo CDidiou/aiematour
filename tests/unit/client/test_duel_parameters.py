@@ -120,3 +120,20 @@ def test_commande_jeu_ajoute_les_arguments_apres_le_marqueur():
         "1",
     ]
     assert "--aiematour-jeu" in commande
+
+
+def test_arguments_pour_solo_exigent_adresse_et_port():
+    from aiematour.client.parametres_duel import MODE_SOLO, valider_saisie
+
+    assert arguments_duel(MODE_SOLO, "Alice", hote="127.0.0.1", port=8766) == [
+        "--mode",
+        "solo",
+        "--pseudo",
+        "Alice",
+        "--hote",
+        "127.0.0.1",
+        "--port",
+        "8766",
+    ]
+    saisie = valider_saisie(MODE_SOLO, "Alice", "127.0.0.1", "8766")
+    assert (saisie.mode, saisie.hote, saisie.port) == (MODE_SOLO, "127.0.0.1", 8766)

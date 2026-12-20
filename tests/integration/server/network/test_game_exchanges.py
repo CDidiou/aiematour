@@ -371,7 +371,7 @@ async def test_apres_la_fin_les_joueurs_relancent_une_partie_dans_le_meme_salon(
     assert banc.serveur.salons.obtenir(duel.salon_id).statut == "en_cours"
 
 
-async def test_un_solo_ferme_son_salon_a_la_fin_comme_avant(banc):
+async def test_un_solo_garde_son_salon_a_la_fin_et_peut_rejouer(banc):
     alice = await banc.joueur("Alice")
     await alice.ws.send(msg("creer_salon", {"mode": "solo"}))
     salon_id = (await recevoir(alice.ws))["payload"]["salon"]["salon_id"]
@@ -381,10 +381,16 @@ async def test_un_solo_ferme_son_salon_a_la_fin_comme_avant(banc):
     await alice.ws.send(msg("abandonner", partie_id=partie_id))
     await lire_jusqu(alice.ws, "partie_finished")
 
-    assert banc.serveur.salons._salons[salon_id].statut == "ferme"
-    await rien_a_recevoir(alice.ws)  # pas de salon à annoncer
-    await alice.ws.send(msg("creer_salon", {"mode": "solo"}))
-    assert (await recevoir(alice.ws))["type"] == "salon"
+    annonce = await recevoir(alice.ws)  # le salon l'attend, en attente
+    assert annonce["type"] == "salon"
+    assert annonce["payload"]["salon"]["salon_id"] == salon_id
+    assert annonce["payload"]["salon"]["statut"] == "attente"
+    assert banc.serveur.salons._salons[salon_id].statut == "attente"
+    await rien_a_recevoir(alice.ws)
+
+    await alice.ws.send(msg("pret"))  # nouvelle partie, sans repasser par le menu
+    debut = (await lire_jusqu(alice.ws, "debut_partie"))[-1]
+    assert debut["partie_id"] != partie_id
 
 
 async def test_apres_la_fin_plus_aucun_snapshot_ni_action(banc):

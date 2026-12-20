@@ -5,11 +5,12 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from aiematour.server.config_server import (
     ConfigServeur,
+    ConfigurationFonctionnalites,
     ConfigurationReseau,
     charger_config_serveur,
 )
@@ -32,13 +33,33 @@ def lire_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--host", default=None, help="adresse d'écoute (remplace network.address)"
     )
     parser.add_argument(
-        "--port", type=int, default=None, help="port d'écoute (remplace network.port)"
+        "--port",
+        type=int,
+        default=None,
+        help="port d'écoute (remplace network.port) ; 0 : port libre choisi par le système",
+    )
+    parser.add_argument(
+        "--inactivite-min",
+        type=int,
+        default=None,
+        help="arrêt après N minutes sans connexion (remplace features.idle_shutdown_min)",
+    )
+    parser.add_argument(
+        "--duree-max-min",
+        type=int,
+        default=None,
+        help="durée de vie maximale en minutes (remplace features.max_lifetime_min)",
     )
     return parser.parse_args(argv)
 
 
 def _config_effective(
-    config_path: Path, host: str | None, port: int | None
+    config_path: Path,
+    host: str | None,
+    port: int | None,
+    *,
+    inactivite_min: int | None = None,
+    duree_max_min: int | None = None,
 ) -> ConfigServeur:
     """Charge la configuration puis applique les surcharges de la ligne de commande.
 
@@ -56,29 +77,70 @@ def _config_effective(
         surcharges["address"] = host
     if port is not None:
         surcharges["port"] = port
-    if not surcharges:
+    limites: dict[str, int] = {}
+    if inactivite_min is not None:
+        limites["idle_shutdown_min"] = inactivite_min
+    if duree_max_min is not None:
+        limites["max_lifetime_min"] = duree_max_min
+    if not surcharges and not limites:
         return config
     reseau = ConfigurationReseau.model_validate(
         {**config.network.model_dump(), **surcharges}
     )
+    fonctionnalites = ConfigurationFonctionnalites.model_validate(
+        {**config.features.model_dump(), **limites}
+    )
     return ConfigServeur.model_validate(
-        {**config.model_dump(), "network": reseau.model_dump()}
+        {
+            **config.model_dump(),
+            "network": reseau.model_dump(),
+            "features": fonctionnalites.model_dump(),
+        }
     )
 
 
-async def servir(
-    config_path: Path, host: str | None = None, port: int | None = None
-) -> None:
-    """Démarre le transport WebSocket LAN et attend son arrêt."""
-    config = _config_effective(config_path, host, port)
+def _minutes_en_secondes(minutes: int | None) -> float | None:
+    return None if minutes is None else minutes * 60.0
+
+
+async def servir_config(
+    config: ConfigServeur, *, pret: Callable[[str, int], None] | None = None
+) -> str | None:
+    """Démarre le serveur pour cette configuration et attend son arrêt.
+
+    Retourne la raison d'un arrêt automatique (``inactivite``, ``duree_max``),
+    ou ``None`` si le serveur a été arrêté autrement.
+    """
     serveur = ServeurWebSocket(
         host=config.network.address,
         port=config.network.port,
         triche_autorisee=config.features.cheat_mode,
         delai_reconnexion_s=config.features.reconnect_delay_s,
         nom_serveur=config.identity.name,
+        inactivite_max_s=_minutes_en_secondes(config.features.idle_shutdown_min),
+        duree_vie_max_s=_minutes_en_secondes(config.features.max_lifetime_min),
     )
-    await serveur.demarrer()
+    await serveur.demarrer(pret=pret)
+    return serveur.raison_arret
+
+
+async def servir(
+    config_path: Path,
+    host: str | None = None,
+    port: int | None = None,
+    *,
+    inactivite_min: int | None = None,
+    duree_max_min: int | None = None,
+) -> str | None:
+    """Charge la configuration, démarre le transport WebSocket et attend son arrêt."""
+    config = _config_effective(
+        config_path,
+        host,
+        port,
+        inactivite_min=inactivite_min,
+        duree_max_min=duree_max_min,
+    )
+    return await servir_config(config)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -87,10 +149,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         surcharges = {
             nom: valeur
-            for nom, valeur in (("host", args.host), ("port", args.port))
+            for nom, valeur in (
+                ("host", args.host),
+                ("port", args.port),
+                ("inactivite_min", args.inactivite_min),
+                ("duree_max_min", args.duree_max_min),
+            )
             if valeur is not None
         }
-        asyncio.run(servir(args.config, **surcharges))
+        raison = asyncio.run(servir(args.config, **surcharges))
+        if raison is not None:
+            logger.info("Serveur arrêté automatiquement : %s", raison)
     except KeyboardInterrupt:
         logger.info("Arrêt demandé.")
     except (FileNotFoundError, ValueError) as erreur:
