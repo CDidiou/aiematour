@@ -1,10 +1,9 @@
-"""Saisies du duel : validation lisible et arguments du processus de jeu."""
+"""Saisies du duel : validation lisible."""
 
 import pytest
 
 from aiematour.client.parametres_duel import (
     ParametresInvalides,
-    arguments_duel,
     lire_adresse,
     valider_port,
     valider_pseudo,
@@ -66,23 +65,6 @@ def test_adresse_refusee_avec_un_message(hote, port, message):
         lire_adresse(hote, port)
 
 
-def test_arguments_pour_heberger_avec_ou_sans_port():
-    assert arguments_duel("heberger", "Alice", port=9000) == [
-        "--mode", "heberger", "--pseudo", "Alice", "--port", "9000",
-    ]  # fmt: skip
-    assert arguments_duel("heberger", "Alice") == [
-        "--mode", "heberger", "--pseudo", "Alice",
-    ]  # fmt: skip
-
-
-def test_arguments_pour_rejoindre_exigent_adresse_et_port():
-    assert arguments_duel("rejoindre", "Bob", hote="192.168.1.20", port=8765) == [
-        "--mode", "rejoindre", "--pseudo", "Bob", "--hote", "192.168.1.20", "--port", "8765",
-    ]  # fmt: skip
-    with pytest.raises(ValueError):
-        arguments_duel("rejoindre", "Bob", port=8765)
-
-
 def test_valider_saisie_hote_accepte_le_port_automatique():
     from aiematour.client.parametres_duel import valider_saisie
 
@@ -104,36 +86,10 @@ def test_valider_saisie_invite_lit_l_adresse_et_refuse_le_port_zero():
         valider_saisie("rejoindre", "", "192.168.1.20", "8765")
 
 
-def test_commande_jeu_ajoute_les_arguments_apres_le_marqueur():
-    from aiematour.client.parametres_duel import arguments_duel, commande_jeu
-
-    commande = commande_jeu(arguments_duel("rejoindre", "Bob", hote="h", port=1))
-
-    assert commande[-8:] == [
-        "--mode",
-        "rejoindre",
-        "--pseudo",
-        "Bob",
-        "--hote",
-        "h",
-        "--port",
-        "1",
-    ]
-    assert "--aiematour-jeu" in commande
-
-
-def test_arguments_pour_solo_exigent_adresse_et_port():
+def test_valider_saisie_solo_exige_adresse_et_port():
     from aiematour.client.parametres_duel import MODE_SOLO, valider_saisie
 
-    assert arguments_duel(MODE_SOLO, "Alice", hote="127.0.0.1", port=8766) == [
-        "--mode",
-        "solo",
-        "--pseudo",
-        "Alice",
-        "--hote",
-        "127.0.0.1",
-        "--port",
-        "8766",
-    ]
     saisie = valider_saisie(MODE_SOLO, "Alice", "127.0.0.1", "8766")
     assert (saisie.mode, saisie.hote, saisie.port) == (MODE_SOLO, "127.0.0.1", 8766)
+    with pytest.raises(ParametresInvalides):
+        valider_saisie(MODE_SOLO, "Alice", "", "8766")

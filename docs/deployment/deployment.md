@@ -63,4 +63,4 @@ Les décisions de cycle de vie (fin de partie qui conserve salon et serveur, dis
 
 PyInstaller figure parmi les dépendances de développement, mais la présence de cette dépendance ne constitue pas à elle seule une chaîne de packaging prête à distribuer. Un paquet exécutable doit inclure les données externes nécessaires, en particulier les fichiers de configuration et le répertoire `resources/`, et vérifier leur résolution depuis le répertoire de lancement. Dans un exécutable gelé, le serveur local est relancé via le même binaire avec un marqueur dédié.
 
-Aucune procédure Android ou Buildozer n'est définie pour le client actuel. Le client décrit par le projet repose sur Tkinter pour le menu et Pygame pour la partie ; sa compatibilité mobile ne doit pas être présumée.
+Aucune procédure Android ou Buildozer n'est définie pour le client actuel. Le client décrit par le projet repose sur Pygame pour le menu et la partie ; sa compatibilité mobile ne doit pas être présumée.

@@ -70,7 +70,7 @@ La fréquence de simulation et la fréquence d'envoi des états sont indépendan
 - Le serveur de comptes est reporté après validation du duel LAN.
 - Les parties en mode triche sont non classées.
 - YAML reste le format de configuration.
-- Le remplacement de Tkinter par Pygame intervient après stabilisation du duel LAN.
+- Le menu est réalisé en écrans Pygame dans une fenêtre et un processus uniques (V3, étape 2) ; Tkinter est retiré.
 - Android commence par un prototype technique ; la compatibilité n'est pas présumée.
 
 ## Éléments différés ou à préciser

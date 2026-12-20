@@ -117,14 +117,13 @@ tests/
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
 | `integration/client/test_display.py` | 80 | 2 | Rendu d'une vue et affichage des résultats. |
+| `integration/client/test_application.py` | 490 | 26 | Application Pygame : navigation, accueil, saisie, cartes, réglages et écran de session sans fenêtre réelle. |
 | `integration/client/test_duel_screens.py` | 271 | 16 | Écrans du duel, salon, attente, fin et interactions sans fenêtre réelle. |
 | `integration/client/test_game.py` | 265 | 17 | Contrôles, événements, boucle graphique et chemin solo. |
-| `integration/client/test_game_cli.py` | 56 | 5 | Aiguillage de l'entrée du jeu entre solo et duel. |
 | `integration/client/test_hosting.py` | 155 | 11 | Démarrage, annulation et erreurs d'hébergement. |
 | `integration/client/test_local_game.py` | 244 | 16 | Adaptateur local, simulation, poses, résultats et fermeture. |
 | `integration/client/test_local_server.py` | 283 | 20 | Commande, processus, port, disponibilité, timeout et arrêt du serveur local. |
 | `integration/client/test_pygame_adapter.py` | 140 | 9 | Adaptateur de ressources Pygame. |
-| `integration/client/test_tkinter_audio_adapter.py` | 162 | 10 | Adaptateur audio Tkinter. |
 
 #### Client-serveur
 

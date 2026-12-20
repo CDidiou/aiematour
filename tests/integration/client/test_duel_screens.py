@@ -20,7 +20,7 @@ from tests.support.client.fake_duel import (
     participant,
 )
 
-from aiematour.client.duel_app import evenements_de_partie
+from aiematour.client.ecran_session import evenements_de_partie
 from aiematour.client.ecrans_duel import (
     Action,
     boutons_session,

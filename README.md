@@ -42,7 +42,6 @@ Le projet évolue vers une architecture client/serveur afin de permettre des par
 - Python 3.11 à 3.15.
 - pip.
 - Pygame-ce pour le client graphique.
-- Tkinter pour le menu d'accueil (généralement inclus dans les distributions Python de bureau ; sous certaines distributions Linux, il faut installer le paquet `python3-tk`).
 
 Le projet utilise notamment :
 
@@ -232,7 +231,7 @@ AieMaTour/
 │
 ├── docs/
 │   ├── architecture/      # architecture du jeu, du moteur, client/serveur
-│   ├── client/            # affichage, interface, Tkinter
+│   ├── client/            # application Pygame : menu, salon, partie
 │   ├── evolution/         # pistes futures (serveurs, Android)
 │   ├── engine/            # règles, personnages, niveaux, IA
 │   ├── protocol/          # protocole réseau V1.0
@@ -267,7 +266,7 @@ AieMaTour/
 
 ### `client`
 
-Contient l'interface graphique, le menu d'accueil (Tkinter), les contrôles du joueur et le rendu Pygame.
+Contient l'interface graphique, le menu d'accueil et ses écrans (Pygame), les contrôles du joueur et le rendu.
 
 ### `commun`
 
@@ -279,7 +278,7 @@ Charge et valide séparément les configurations applicative et utilisateur, et 
 
 ### `resources`
 
-Charge les thèmes TOML, vérifie les chemins de ressources et fournit images, polices et sons aux interfaces Pygame et Tkinter.
+Charge les thèmes TOML, vérifie les chemins de ressources et fournit images, polices et sons à l'interface Pygame.
 
 ### `server`
 
@@ -338,8 +337,6 @@ Les tests couvrent notamment :
 - Les thèmes, les chemins et le chargement des ressources.
 - La configuration et le point d'entrée du serveur.
 
-Certains tests de ressources s'appuient sur Tkinter : ils nécessitent un Python qui l'inclut.
-
 Consulter [`docs/testing/testing.md`](docs/testing/testing.md) et [`docs/testing/testing.md`](docs/testing/testing.md) pour davantage de détails.
 
 ## Documentation
@@ -357,7 +354,6 @@ La documentation de référence se trouve dans `docs/`. Commencer par [l’index
 
 - **Python** : langage principal.
 - **Pygame-ce** : interface graphique et rendu.
-- **Tkinter** : menu d'accueil.
 - **Pydantic** : validation des modèles de données.
 - **PyYAML** et **TOML** : configuration et thèmes.
 - **pytest** : tests automatisés.

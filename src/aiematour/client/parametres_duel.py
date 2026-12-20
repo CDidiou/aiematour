@@ -1,14 +1,12 @@
-"""Paramètres de connexion : validation et ligne de commande du jeu.
+"""Paramètres de connexion : validation de la saisie du joueur.
 
-Le menu (Tkinter) collecte pseudo, adresse et port ; le processus de jeu les
-reçoit en arguments. Ce module, sans interface, est leur point commun : le menu
-y valide la saisie avant de lancer le jeu, le jeu y relit ses arguments.
+Les écrans de saisie du menu collectent pseudo, adresse et port. Ce module, sans
+interface, valide la saisie avant l'ouverture de la session.
 """
 
 from __future__ import annotations
 
 import re
-import sys
 from dataclasses import dataclass
 from typing import Literal
 
@@ -95,27 +93,6 @@ def valider_saisie(mode: ModeDuel, pseudo: str, hote: str, port: str) -> SaisieD
     )
 
 
-def arguments_duel(
-    mode: ModeDuel, pseudo: str, *, hote: str | None = None, port: int | None = None
-) -> list[str]:
-    """Arguments du processus de jeu (après le marqueur ``--aiematour-jeu``)."""
-    arguments = ["--mode", mode, "--pseudo", pseudo]
-    if mode in (MODE_REJOINDRE, MODE_SOLO):
-        if not hote or not port:
-            raise ValueError("Se connecter demande une adresse et un port.")
-        arguments += ["--hote", hote]
-    if port is not None:
-        arguments += ["--port", str(port)]
-    return arguments
-
-
-def commande_jeu(arguments: list[str]) -> list[str]:
-    """Commande du processus de jeu (exécutable gelé ou ``python -m``)."""
-    if getattr(sys, "frozen", False):
-        return [sys.executable, "--aiematour-jeu", *arguments]
-    return [sys.executable, "-m", "aiematour.client", "--aiematour-jeu", *arguments]
-
-
 __all__ = [
     "MODE_HEBERGER",
     "MODE_REJOINDRE",
@@ -124,8 +101,6 @@ __all__ = [
     "ModeDuel",
     "ParametresInvalides",
     "SaisieDuel",
-    "arguments_duel",
-    "commande_jeu",
     "lire_adresse",
     "valider_port",
     "valider_pseudo",

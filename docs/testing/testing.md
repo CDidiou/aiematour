@@ -57,7 +57,7 @@ La suite complète est la vérification automatisée de référence. Un résulta
 - `tests/client/test_session_duel.py` : parcours de la session avec liaison, serveur et partie factices (`fake_duel.py`) ;
 - `tests/client/test_ecrans_duel.py`, `test_cli_jeu.py`, `test_parametres_duel.py` : écrans, sortie de partie, arguments du processus de jeu, validation des saisies ;
 - `tests/client/test_duel_reel.py` : deux sessions réelles contre un vrai serveur en sous-processus (boucle locale), jusqu'à l'arrêt du serveur ;
-- les fenêtres Tkinter ne sont pas testées automatiquement ; l'essai sur deux machines suit `docs/testing/lan-trial.md`.
+- les écrans Pygame sont testés sans fenêtre réelle (pilote vidéo SDL factice) ; le rendu avec le thème réel et l'essai sur deux machines suit `docs/testing/lan-trial.md`.
 
 ## Durcissement du duel LAN (étape 3)
 

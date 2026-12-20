@@ -15,7 +15,7 @@ Comme ``PartieClient``, la session ne bloque jamais : la boucle graphique appell
 ``mettre_a_jour`` à chaque image et lit l'état (``phase``, ``salon``, ``message``…).
 Elle seule consomme la liaison ; la partie n'y voit que les messages de jeu.
 
-Elle ne sait rien de Pygame ni de Tkinter.
+Elle ne sait rien de Pygame.
 """
 
 from __future__ import annotations

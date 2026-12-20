@@ -168,7 +168,7 @@ def contexte_graphique(
 ) -> Iterator[ContexteGraphique]:
     """Ouvre Pygame, la fenêtre et les ressources ; referme tout à la sortie.
 
-    Partagé par le solo (``main``) et le duel (``duel_app.main_duel``) : la
+    Partagé par le solo local (``main``) et l'application Pygame (``application.main``) : la
     fermeture est la même, même si l'ouverture échoue à mi-chemin.
     """
     ressources = None

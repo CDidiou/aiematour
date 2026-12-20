@@ -1,6 +1,6 @@
 # Interaction avec le client
 
-Le client desktop présente une partie, recueille les commandes du joueur et restitue les résultats du jeu. Il sépare le menu d'accueil de l'écran de partie : le menu utilise Tkinter et la partie utilise Pygame.
+Le client desktop présente une partie, recueille les commandes du joueur et restitue les résultats du jeu. Menu, salon et partie sont des écrans Pygame d'une même fenêtre.
 
 ## Parcours utilisateur
 
@@ -68,4 +68,4 @@ Les images de personnages sont utilisées lorsqu'elles sont disponibles. Le clie
 - Le rendu présente un état reçu ; il ne modifie pas directement le moteur.
 - La simulation et le rendu ont des cadences distinctes : l'interface reste réactive pendant que la partie progresse.
 
-Le client décrit ici est un client desktop Tkinter/Pygame. La prise en charge du tactile, d'Android ou d'un autre moteur graphique n'est pas établie par cette interface actuelle.
+Le client décrit ici est un client desktop Pygame. La prise en charge du tactile, d'Android ou d'un autre moteur graphique n'est pas établie par cette interface actuelle.

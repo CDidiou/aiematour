@@ -70,3 +70,26 @@ Soit 1 330 réussites, 7 tests ignorés et le seul échec connu lié au contenu 
 - Les statistiques solo sont enregistrées à la fin de chaque partie (et non plus une seule fois à la fermeture).
 
 Validé par groupes (Linux, Python 3.13) : tous les tests passent, hors l'échec connu du thème `classic` absent de l'archive. Non vérifié : essai manuel avec fenêtre graphique et Windows.
+
+### Étape 1 : validation utilisateur (20 décembre 2026)
+
+Essai du solo sous Windows par le porteur : parcours solo conforme après correction du salon. Suite complète exécutée sous Windows : 1 394 réussis, 11 ignorés, 1 xfail.
+
+## V3 — étape 2 (menu en écrans Pygame-ce)
+
+Découpage retenu avec le porteur : lot 1 (socle d'écrans, accueil, saisie, session dans une seule fenêtre), lot 2 (duel et salon), lot 3 (cartes, réglages, retrait de Tkinter et du sous-processus).
+
+### Lot 1 (20 décembre 2026)
+
+Réalisé : `Application` (fenêtre et boucle uniques, navigation par écrans), `EcranAccueil`, `EcranSaisie` (pseudo, adresse, port, difficulté du solo), `EcranSession` (extrait de `executer_duel`, partagé avec le processus de jeu historique), composants bouton et champ de texte. Comme les écrans de salon et de partie existaient déjà, l'accueil ouvre aussi `HÉBERGER` et `REJOINDRE` dans la même fenêtre. `CARTES` et `RÉGLAGES` sont inactifs ; le menu Tkinter reste lançable par `--menu-tk`.
+
+Validé (Linux, Python 3.13, pilote vidéo SDL factice) : 19 nouveaux tests d'application, suites unitaire, architecture, client, client/serveur et serveur sans régression (hors l'échec connu du thème), ruff et mypy sans erreur. Non vérifié : essai à l'écran avec le thème réel et sous Windows (le dossier `resources/themes` est absent de l'archive), essai du duel sur deux machines avec ce menu.
+
+Correctif de palette (essai du porteur) : les écrans du menu Pygame n'utilisent plus les couleurs `[menu]` du thème, jugées trop vives (boutons roses, fond vert). Ils reprennent la palette sobre des écrans de session : fond sombre, boutons secondaires discrets, un seul accent bleu pour l'action principale. La section `[menu]` reste celle du menu Tkinter historique.
+
+### Lot 3 (20 décembre 2026)
+
+Réalisé : écrans `EcranCartes` (catalogue des six personnages) et `EcranReglages` (thème, difficulté, enregistrement dans les préférences), activés sur l'accueil. Retirés : le menu Tkinter (`client/menu/`), l'option `--menu-tk`, le sous-processus de jeu (`--aiematour-jeu`, `executer_duel`, `main_duel`, `arguments_duel`, `commande_jeu`) et les adaptateurs Tkinter de ressources avec leurs tests. Le parcours (accueil, solo, duel, salon, cartes, réglages, résultat) s'exécute dans une fenêtre et un processus uniques, sans Tkinter.
+
+Restent pour clore l'étape 2 : l'essai sur deux machines du même réseau local avec ce menu, et l'essai à l'écran avec le thème réel (Windows). L'étape n'est pas déclarée terminée. Le chemin local historique du solo (`game.main`, `PartieLocale`) et l'hébergement par le client (`ServeurLocal`, `--aiematour-serveur`) relèvent de l'étape 3.
+

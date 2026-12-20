@@ -23,8 +23,6 @@ RACINE = Path(__file__).resolve().parents[2] / "src" / "aiematour"
 # de l'exécutable gelé.
 EXCEPTIONS_CLIENT: frozenset[tuple[str, str]] = frozenset(
     {
-        # Choix du niveau de difficulté : à exposer par la configuration/common.
-        ("client/__main__.py", "aiematour.server.engine.rules"),
         # Aiguillage de l'exécutable gelé (``--aiematour-serveur``). À supprimer
         # si le packaging livre un exécutable serveur distinct.
         ("client/__main__.py", "aiematour.server.cli"),

@@ -16,7 +16,7 @@ Le moteur ne dépend pas des interfaces graphiques ni du transport réseau. Il p
 
 ## Client
 
-Le client desktop possède deux contextes graphiques : un menu réalisé avec Tkinter et une partie réalisée avec Pygame. Le menu lance le jeu dans un processus distinct.
+Le client desktop est une application Pygame unique : une fenêtre, une boucle (`client/application.py`) et des écrans qui s'enchaînent (accueil, saisie, cartes, réglages, session). Aucun sous-processus de jeu ni Tkinter.
 
 La boucle Pygame traite les événements, fait progresser l'adaptateur de partie, récupère les résultats et la vue, puis demande le rendu. Le rendu et les contrôles ne portent pas les règles métier : ils présentent l'état et transmettent les demandes d'action.
 
@@ -25,7 +25,7 @@ Une interface commune de partie est définie pour isoler la boucle graphique du 
 - **Partie locale** : crée et possède une session locale ; elle fait avancer la simulation depuis la boucle du client.
 - **Partie réseau** : traduit les messages reçus en vue de jeu et transmet les actions au serveur. La liaison réseau est asynchrone du point de vue de la boucle graphique ; les états reçus sont tamponnés et interpolés.
 
-Le solo instancie l'adaptateur local. Le duel LAN passe par `SessionDuel` (`client/session_duel.py`), qui possède l'unique liaison au serveur et enchaîne les phases démarrage → connexion → salon → partie → retour au salon. L'hôte y démarre aussi le serveur local (`ServeurLocal`, ouvert au LAN) et l'arrête en quittant le salon ; l'invité saisit adresse et port. `PartieReseau` ne reçoit que les messages de jeu, par une façade de la session. Le menu Tkinter ne fait que collecter pseudo, adresse et port (`menu/windows/duel_window.py`, validation dans `parametres_duel.py`) puis lance le processus Pygame avec `--mode heberger|rejoindre` ; les écrans du salon et la sortie de partie sont dans `ecrans_duel.py` et `duel_app.py`.
+Le solo instancie l'adaptateur local. Le duel LAN passe par `SessionDuel` (`client/session_duel.py`), qui possède l'unique liaison au serveur et enchaîne les phases démarrage → connexion → salon → partie → retour au salon. L'hôte y démarre aussi le serveur local (`ServeurLocal`, ouvert au LAN) et l'arrête en quittant le salon ; l'invité saisit adresse et port. `PartieReseau` ne reçoit que les messages de jeu, par une façade de la session. Le menu collecte pseudo, adresse et port (`EcranSaisie` dans `ecrans_menu.py`, validation dans `parametres_duel.py`), crée la session (`duel_app.creer_session`) et l'affiche dans `EcranSession` (`ecran_session.py`) ; les écrans du salon et la sortie de partie sont dans `ecrans_duel.py`.
 
 ## Moteur et gestion des parties
 
@@ -51,4 +51,4 @@ Le terrain et les camps sont indépendants du rôle humain ou IA : l'association
 
 ## Ressources et configuration
 
-La configuration applicative et la configuration du serveur sont fondées sur YAML. Le système de ressources fournit une interface commune de chargement et de mise en cache des images, polices et sons, avec des adaptateurs pour Tkinter et Pygame.
+La configuration applicative et la configuration du serveur sont fondées sur YAML. Le système de ressources fournit une interface commune de chargement et de mise en cache des images, polices et sons, avec un adaptateur Pygame.

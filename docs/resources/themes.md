@@ -27,7 +27,7 @@ Les sections qui définissent l'identité visuelle du thème sont obligatoires :
 
 Le thème TOML est lu et validé au démarrage du contexte client. Les ressources physiques sont chargées à la demande et mises en cache pour éviter les chargements répétés. Le client peut également précharger les ressources nécessaires à un écran.
 
-Les contextes Tkinter et Pygame utilisent leurs propres adaptateurs graphiques et audio. Les objets graphiques ne sont pas partagés entre ces contextes. Chaque gestionnaire de ressources possède les adaptateurs de son contexte et libère ses ressources à la fermeture.
+Le client utilise les adaptateurs graphique et audio Pygame. Le gestionnaire de ressources possède ses adaptateurs et libère ses ressources à la fermeture. La section `[menu]` d'un thème n'est plus lue par le client Pygame, dont les écrans de menu ont une palette fixe.
 
 Une erreur de structure du thème, un chemin interdit ou l'absence d'une image obligatoire empêche le chargement du thème. Une ressource facultative indisponible produit un avertissement et un comportement de remplacement.
 

@@ -12,14 +12,14 @@ Il possède déjà plusieurs responsabilités :
 
 | Fonction	                    | Implémentation actuelle       |
 | ---                           | ---                           |
-| Accueil	                    | Tkinter                       |
-| Choix de difficulté	        | Tkinter                       |
-| Paramètres	                | Fenêtre secondaire Tkinter    |
-| Choix du thème	            | Tkinter                       |
-| Présentation des personnages	| Fenêtre secondaire Tkinter    |
-| Lancement de la partie	    | Sous-processus Pygame (transition V3, étape 2) |
+| Accueil	                    | Écran Pygame (`EcranAccueil`) |
+| Choix de difficulté	        | Écrans Pygame (`EcranSaisie` en solo, `EcranReglages`) |
+| Paramètres	                | Écran Pygame (`EcranReglages`) |
+| Choix du thème	            | Écran Pygame (`EcranReglages`) |
+| Présentation des personnages	| Écran Pygame (`EcranCartes`)  |
+| Lancement de la partie	    | Écran Pygame de la même fenêtre (`EcranSession`), sans sous-processus |
 | Chargement des ressources	    | GestionnaireRessources        |
-| Audio	                        | AdaptateurAudioTkinter        |
+| Audio	                        | AdaptateurAudioPygame         |
 
 ## Architecture par écrans
 Objectif:
@@ -127,3 +127,17 @@ Il devrait consommer le contrat PartieClient, exactement comme le futur écran d
 Le bouton `JOUER` demande l'adresse et le port du serveur solo, préremplis avec `127.0.0.1` et `8766`. Le joueur démarre au préalable le serveur avec `scripts/lancer_serveur_solo.sh` (Linux/macOS) ou `scripts\lancer_serveur_solo.bat` (Windows), ou la commande installée `aiematour-serveur-solo`. Le client crée ensuite un salon solo. Le salon s'affiche dès son entrée, puis le joueur est déclaré prêt automatiquement et la partie démarre si le serveur est bien lancé. À la fin d'une partie (ou en la quittant), le client revient au salon, qui reste ouvert : le bouton `Jouer` relance une partie sans repasser par le menu ; `Quitter le salon` ferme la session. Si la connexion échoue, il indique de lancer le serveur et de vérifier les coordonnées affichées dans sa console.
 
 Les paramètres d'adresse et de port du solo sont mémorisés séparément de ceux du duel. Le résultat reçu dans `partie_finished` de chaque partie alimente les agrégats locaux `statistiques_solo.yaml` (parties, victoires, défaites, égalités et ticks), dans le répertoire de configuration utilisateur.
+
+## Menu Pygame (V3, étape 2)
+
+Le lancement du client (`aiematour`, ou `python -m aiematour.client`) ouvre une fenêtre Pygame unique et une boucle unique (`client/application.py`). Les écrans suivent le cycle `entrer`, `traiter_evenements`, `mettre_a_jour`, `dessiner`, `quitter` ; l'application applique les transitions entre deux images.
+
+| Écran | Rôle |
+|---|---|
+| `EcranAccueil` | Choix du parcours : `JOUER` (solo), `HÉBERGER UN DUEL`, `REJOINDRE UN DUEL`, `CARTES`, `RÉGLAGES`, `QUITTER`. |
+| `EcranSaisie` | Pseudo, adresse, port (et difficulté en solo) ; validation par `parametres_duel`, mémorisation des préférences, ouverture de la session. |
+| `EcranCartes` | Catalogue des six personnages : portrait, statistiques, forces et faiblesses. |
+| `EcranReglages` | Thème (si plusieurs sont installés) et difficulté du solo, enregistrés dans les préférences ; le thème n'est chargé qu'au lancement suivant. |
+| `EcranSession` | Salon et partie d'une `SessionDuel` dans la même fenêtre ; « Retour au menu » revient à l'accueil sans relancer de processus. |
+
+Les composants (`composants.py`) fournissent le bouton et le champ de texte (curseur, suppression, flèches, Ctrl+V). Le menu Tkinter, le sous-processus `--aiematour-jeu` et les adaptateurs Tkinter sont retirés (lot 3).
