@@ -1,0 +1,9 @@
+{
+  "version_protocole": "1.0",
+  "type": "resync_request",
+  "payload": {
+    "dernier_tick_recu": 120,
+    "derniere_seq_recue": 131
+  },
+  "partie_id": "p-0001"
+}

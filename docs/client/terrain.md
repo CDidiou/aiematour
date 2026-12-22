@@ -141,7 +141,7 @@ Chaque fonction reçoit une surface locale et ne connaît pas la position de cet
 ### `rendering/champ.py`
 
 - le fond du terrain ;
-- la rivière ;
+- la rivière (bande définie dans `common/terrain.py`, publiée dans `contracts/constantes.json`) ;
 - les tours ;
 - les soldats ;
 - les projectiles ;

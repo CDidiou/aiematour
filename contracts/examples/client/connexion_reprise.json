@@ -1,0 +1,8 @@
+{
+  "version_protocole": "1.0",
+  "type": "connexion",
+  "payload": {
+    "pseudo": "Alice",
+    "jeton_reprise": "tok-9f3a"
+  }
+}

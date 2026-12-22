@@ -1,0 +1,76 @@
+{
+  "$defs": {
+    "HelloPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "version_client": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Version Client",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version_client"
+      ],
+      "title": "HelloPayload",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Partie Id"
+    },
+    "payload": {
+      "$ref": "#/$defs/HelloPayload"
+    },
+    "seq": {
+      "default": null,
+      "title": "Seq",
+      "type": "null"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "type": {
+      "const": "hello",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload"
+  ],
+  "title": "client:hello",
+  "type": "object"
+}

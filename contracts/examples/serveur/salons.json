@@ -1,0 +1,23 @@
+{
+  "version_protocole": "1.0",
+  "type": "salons",
+  "payload": {
+    "salons": [
+      {
+        "salon_id": "s-01",
+        "mode": "duel",
+        "statut": "attente",
+        "participants": [
+          {
+            "pseudo": "Alice",
+            "pret": false,
+            "camp": null,
+            "joueur_id": "j-alice"
+          }
+        ],
+        "capacite_max": 2
+      }
+    ]
+  },
+  "seq": 3
+}

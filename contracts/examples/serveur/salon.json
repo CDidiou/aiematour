@@ -1,0 +1,27 @@
+{
+  "version_protocole": "1.0",
+  "type": "salon",
+  "payload": {
+    "salon": {
+      "salon_id": "s-01",
+      "mode": "duel",
+      "statut": "en_cours",
+      "participants": [
+        {
+          "pseudo": "Alice",
+          "pret": true,
+          "camp": "A",
+          "joueur_id": "j-alice"
+        },
+        {
+          "pseudo": "Bob",
+          "pret": true,
+          "camp": "B",
+          "joueur_id": "j-bob"
+        }
+      ],
+      "capacite_max": 2
+    }
+  },
+  "seq": 4
+}

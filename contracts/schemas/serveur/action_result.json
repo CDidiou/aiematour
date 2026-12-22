@@ -1,0 +1,106 @@
+{
+  "$defs": {
+    "ActionResultPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Action Id",
+          "type": "string"
+        },
+        "applied_tick": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Applied Tick"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "status": {
+          "enum": [
+            "accepted",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "status"
+      ],
+      "title": "ActionResultPayload",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Partie Id",
+      "type": "string"
+    },
+    "payload": {
+      "$ref": "#/$defs/ActionResultPayload"
+    },
+    "seq": {
+      "minimum": 1,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "type": {
+      "const": "action_result",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload",
+    "partie_id",
+    "seq"
+  ],
+  "title": "serveur:action_result",
+  "type": "object"
+}

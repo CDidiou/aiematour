@@ -1,0 +1,7 @@
+{
+  "version_protocole": "2.0",
+  "type": "ping",
+  "payload": {
+    "horodatage_client": 1.0
+  }
+}

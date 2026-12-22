@@ -15,7 +15,7 @@ from typing import Any
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-from aiematour.common.messages import VERSION_PROTOCOLE
+from aiematour.common.messages import VERSION_CONTRAT, VERSION_PROTOCOLE
 from aiematour.common.protocol import (
     ErreurProtocole,
     decoder_json,
@@ -516,6 +516,7 @@ class ServeurWebSocket:
                 "version_serveur": "1.0.0",
                 "version_acceptee": acceptee,
                 "triche_autorisee": self.triche_autorisee,
+                "version_contrat": VERSION_CONTRAT,
             },
         )
         if not acceptee:

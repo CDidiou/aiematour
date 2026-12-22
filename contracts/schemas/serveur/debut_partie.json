@@ -1,0 +1,188 @@
+{
+  "$defs": {
+    "DebutPartiePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "camp": {
+          "enum": [
+            "A",
+            "B"
+          ],
+          "title": "Camp",
+          "type": "string"
+        },
+        "catalogue": {
+          "items": {
+            "$ref": "#/$defs/EntreeCatalogue"
+          },
+          "title": "Catalogue",
+          "type": "array"
+        },
+        "difficulte": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Difficulte"
+        },
+        "graine": {
+          "title": "Graine",
+          "type": "integer"
+        },
+        "portee_tour": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "minimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Portee Tour"
+        },
+        "salon_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Salon Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "salon_id",
+        "camp",
+        "catalogue",
+        "portee_tour",
+        "graine"
+      ],
+      "title": "DebutPartiePayload",
+      "type": "object"
+    },
+    "EntreeCatalogue": {
+      "additionalProperties": false,
+      "properties": {
+        "attaque": {
+          "minimum": 0,
+          "title": "Attaque",
+          "type": "integer"
+        },
+        "cout": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "minimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Cout"
+        },
+        "faible_contre": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Faible Contre",
+          "type": "string"
+        },
+        "fort_contre": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Fort Contre",
+          "type": "string"
+        },
+        "nom": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Nom",
+          "type": "string"
+        },
+        "portee": {
+          "minimum": 0,
+          "title": "Portee",
+          "type": "integer"
+        },
+        "pv": {
+          "minimum": 1,
+          "title": "Pv",
+          "type": "integer"
+        },
+        "vitesse": {
+          "minimum": 0,
+          "title": "Vitesse",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "nom",
+        "cout",
+        "pv",
+        "attaque",
+        "vitesse",
+        "portee",
+        "fort_contre",
+        "faible_contre"
+      ],
+      "title": "EntreeCatalogue",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Partie Id",
+      "type": "string"
+    },
+    "payload": {
+      "$ref": "#/$defs/DebutPartiePayload"
+    },
+    "seq": {
+      "minimum": 1,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "type": {
+      "const": "debut_partie",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload",
+    "partie_id",
+    "seq"
+  ],
+  "title": "serveur:debut_partie",
+  "type": "object"
+}

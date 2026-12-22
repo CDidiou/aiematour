@@ -1,0 +1,8 @@
+{
+  "version_protocole": "1.0",
+  "type": "creer_salon",
+  "payload": {
+    "mode": "duel",
+    "capacite_max": 2
+  }
+}

@@ -23,6 +23,8 @@ Les polices, les sons et les images décoratives ou d'interface sont facultatifs
 
 ## Images d'emoji de réaction
 
+Les clés de la section `[images]` sont les identifiants logiques du jeu : nom du personnage en minuscules (`golem`), `tour`, `emoji_rire`, `emoji_grr`. Le protocole ne transmet jamais de nom de fichier ; la correspondance est publiée dans `contracts/ressources.json`. Les images sont embarquées avec le client.
+
 Les deux emoji de réaction se déclarent comme des images dans la section `[images]` du thème. C'est la solution à préférer : elle ne dépend d'aucune police ni de la FreeType de Pygame-ce (certaines versions ne décodent pas les polices à bitmaps PNG comme Noto Color Emoji : « Couldn't find glyph »).
 
 | Nom | Emoji | Fichier conseillé |

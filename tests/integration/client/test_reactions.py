@@ -320,9 +320,8 @@ def test_les_images_d_emoji_du_theme_passent_avant_la_police():
     assert ressources.polices_demandees == []  # aucune police chargée
     case = GeometrieReactions(LAYOUT.identite_basse.width).case(0)
     centre = logique(LAYOUT.identite_basse, case.center)
-    assert (
-        surface.get_at(centre)[0] > 230 > 30 > surface.get_at(centre)[1]
-    )  # l'image, pas un libellé
+    couleur = surface.get_at(centre)
+    assert couleur[0] > 230 and couleur[1] < 30  # l'image, pas un libellé
 
 
 def test_la_police_n_est_chargee_que_s_il_manque_une_image():

@@ -13,7 +13,13 @@ from aiematour.client.view import SoldatVue, TourVue, VueJeu
 from aiematour.common.actions import ResultatAction
 from aiematour.common.camp import Camp
 from aiematour.common.characters import PAR_NOM
-from aiematour.common.terrain import CENTRE_X, HAUTEUR_TERRAIN, LARGEUR_TERRAIN, MILIEU
+from aiematour.common.terrain import (
+    CENTRE_X,
+    HAUTEUR_TERRAIN,
+    LARGEUR_TERRAIN,
+    RIVIERE_Y_MAX,
+    RIVIERE_Y_MIN,
+)
 from aiematour.resources.theme import Theme
 
 BLANC, NOIR = (255, 255, 255), (20, 20, 20)
@@ -374,7 +380,7 @@ def dessiner_champ(
             ("terrain", "riviere"),
             defaut=(70, 150, 210),
         ),
-        (0, MILIEU - 8, LARGEUR_TERRAIN, 16),
+        (0, RIVIERE_Y_MIN, LARGEUR_TERRAIN, RIVIERE_Y_MAX - RIVIERE_Y_MIN),
     )
 
     sprite_tour = _sprite_tour(images)

@@ -1,0 +1,94 @@
+{
+  "$defs": {
+    "PartieFinishedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "egalite": {
+          "default": false,
+          "title": "Egalite",
+          "type": "boolean"
+        },
+        "raison": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raison"
+        },
+        "statistiques": {
+          "additionalProperties": true,
+          "title": "Statistiques",
+          "type": "object"
+        },
+        "vainqueur": {
+          "anyOf": [
+            {
+              "enum": [
+                "A",
+                "B"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vainqueur"
+        }
+      },
+      "title": "PartieFinishedPayload",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Partie Id",
+      "type": "string"
+    },
+    "payload": {
+      "$ref": "#/$defs/PartieFinishedPayload"
+    },
+    "seq": {
+      "minimum": 1,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "tick": {
+      "minimum": 0,
+      "title": "Tick",
+      "type": "integer"
+    },
+    "type": {
+      "const": "partie_finished",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload",
+    "partie_id",
+    "tick",
+    "seq"
+  ],
+  "title": "serveur:partie_finished",
+  "type": "object"
+}

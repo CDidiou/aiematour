@@ -1,0 +1,11 @@
+{
+  "version_protocole": "1.0",
+  "type": "action",
+  "payload": {
+    "action_id": "a-001",
+    "action_type": "poser_personnage",
+    "personnage": "Golem",
+    "x": 1,
+    "y": 2
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "version_protocole": "1.0",
+  "type": "welcome",
+  "payload": {
+    "version_serveur": "1.0",
+    "version_acceptee": true,
+    "triche_autorisee": false,
+    "version_contrat": 1
+  },
+  "seq": 1
+}

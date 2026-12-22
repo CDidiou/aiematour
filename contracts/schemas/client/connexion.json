@@ -1,0 +1,90 @@
+{
+  "$defs": {
+    "ConnexionPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "jeton_reprise": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Jeton Reprise"
+        },
+        "pseudo": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Pseudo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pseudo"
+      ],
+      "title": "ConnexionPayload",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Partie Id"
+    },
+    "payload": {
+      "$ref": "#/$defs/ConnexionPayload"
+    },
+    "seq": {
+      "default": null,
+      "title": "Seq",
+      "type": "null"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "type": {
+      "const": "connexion",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload"
+  ],
+  "title": "client:connexion",
+  "type": "object"
+}

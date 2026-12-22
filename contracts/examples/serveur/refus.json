@@ -1,0 +1,10 @@
+{
+  "version_protocole": "1.0",
+  "type": "refus",
+  "payload": {
+    "code": "salon_complet",
+    "message": "Ce salon est complet.",
+    "type_demande": "rejoindre_salon"
+  },
+  "seq": 9
+}

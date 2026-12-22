@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "RefusPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "non_identifie",
+            "deja_identifie",
+            "jeton_invalide",
+            "operation_non_supportee",
+            "mode_invalide",
+            "capacite_non_supportee",
+            "triche_interdite",
+            "deja_dans_un_salon",
+            "pas_dans_un_salon",
+            "salon_introuvable",
+            "salon_complet",
+            "salon_solo_prive",
+            "salon_non_disponible",
+            "salon_non_pret",
+            "partie_en_cours",
+            "partie_non_demarree",
+            "partie_inconnue",
+            "action_id_reutilise"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "type_demande": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type Demande"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "RefusPayload",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Partie Id"
+    },
+    "payload": {
+      "$ref": "#/$defs/RefusPayload"
+    },
+    "seq": {
+      "minimum": 1,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "type": {
+      "const": "refus",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload",
+    "seq"
+  ],
+  "title": "serveur:refus",
+  "type": "object"
+}

@@ -1,0 +1,75 @@
+{
+  "version_protocole": "1.0",
+  "type": "debut_partie",
+  "payload": {
+    "salon_id": "s-01",
+    "camp": "A",
+    "catalogue": [
+      {
+        "nom": "Golem",
+        "pv": 420,
+        "attaque": 30,
+        "vitesse": 35,
+        "portee": 30,
+        "cout": 5,
+        "fort_contre": "Ninja",
+        "faible_contre": "Mage"
+      },
+      {
+        "nom": "Ninja",
+        "pv": 160,
+        "attaque": 40,
+        "vitesse": 90,
+        "portee": 30,
+        "cout": 3,
+        "fort_contre": "Archer",
+        "faible_contre": "Golem"
+      },
+      {
+        "nom": "Archer",
+        "pv": 130,
+        "attaque": 28,
+        "vitesse": 55,
+        "portee": 130,
+        "cout": 3,
+        "fort_contre": "Dragon",
+        "faible_contre": "Ninja"
+      },
+      {
+        "nom": "Dragon",
+        "pv": 260,
+        "attaque": 45,
+        "vitesse": 60,
+        "portee": 70,
+        "cout": 5,
+        "fort_contre": "Pirate",
+        "faible_contre": "Archer"
+      },
+      {
+        "nom": "Pirate",
+        "pv": 230,
+        "attaque": 34,
+        "vitesse": 60,
+        "portee": 30,
+        "cout": 4,
+        "fort_contre": "Mage",
+        "faible_contre": "Dragon"
+      },
+      {
+        "nom": "Mage",
+        "pv": 150,
+        "attaque": 42,
+        "vitesse": 45,
+        "portee": 110,
+        "cout": 4,
+        "fort_contre": "Golem",
+        "faible_contre": "Pirate"
+      }
+    ],
+    "portee_tour": 120.0,
+    "graine": 424242,
+    "difficulte": "normal"
+  },
+  "partie_id": "p-0001",
+  "seq": 5
+}

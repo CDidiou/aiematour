@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "WelcomePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "triche_autorisee": {
+          "default": false,
+          "title": "Triche Autorisee",
+          "type": "boolean"
+        },
+        "version_acceptee": {
+          "title": "Version Acceptee",
+          "type": "boolean"
+        },
+        "version_contrat": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version Contrat"
+        },
+        "version_serveur": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Version Serveur",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version_serveur",
+        "version_acceptee"
+      ],
+      "title": "WelcomePayload",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Partie Id"
+    },
+    "payload": {
+      "$ref": "#/$defs/WelcomePayload"
+    },
+    "seq": {
+      "minimum": 1,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "type": {
+      "const": "welcome",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload",
+    "seq"
+  ],
+  "title": "serveur:welcome",
+  "type": "object"
+}

@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "ActionPoserPersonnage": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Action Id",
+          "type": "string"
+        },
+        "action_type": {
+          "const": "poser_personnage",
+          "title": "Action Type",
+          "type": "string"
+        },
+        "personnage": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Personnage",
+          "type": "string"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Y"
+        }
+      },
+      "required": [
+        "action_id",
+        "action_type",
+        "personnage",
+        "x",
+        "y"
+      ],
+      "title": "ActionPoserPersonnage",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Partie Id",
+      "type": "string"
+    },
+    "payload": {
+      "discriminator": {
+        "mapping": {
+          "poser_personnage": "#/$defs/ActionPoserPersonnage"
+        },
+        "propertyName": "action_type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ActionPoserPersonnage"
+        }
+      ],
+      "title": "Payload"
+    },
+    "seq": {
+      "default": null,
+      "title": "Seq",
+      "type": "null"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "type": {
+      "const": "action",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload",
+    "partie_id"
+  ],
+  "title": "client:action",
+  "type": "object"
+}

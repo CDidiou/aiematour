@@ -113,13 +113,22 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 
 ### Décisions
 
-- Le portage sur Android et iOS est **hors périmètre** de la V2 et de la V3. La version PC (Windows, Linux) reste en Python avec un client Pygame-ce.
-- Le portage mobile, s'il est entrepris après un retour d'intérêt sur le démonstrateur, sera une **reprise complète** du client (et du serveur si nécessaire), non une adaptation du code actuel. Il part de la documentation (`game/`, `network/`) et du protocole comme spécifications.
-- Un client Godot, pour le PC et le mobile, est l'orientation envisagée après la V3. Le serveur resterait en Python et le protocole WebSocket inchangé. Le choix du langage du client (C# ou GDScript) n'est pas tranché ; il tiendra compte du support C# de Godot sur mobile, jugé encore fragile sur iOS.
+- Le portage sur Android et iOS était hors périmètre de la V2 et de la V3 (closes). La version PC (Windows, Linux) reste en Python avec un client Pygame-ce, **client de référence figé** : il ne reçoit plus que des corrections pendant l'évaluation de Godot.
+- Le portage mobile est une **reprise complète** du client, non une adaptation du code actuel. Il part de la documentation (`game/`, `network/`) et de `contracts/` comme spécifications.
+- Un **client Godot 4.x** est évalué en V4 (22 décembre 2026). Le serveur reste en Python et le protocole WebSocket VP1.0 est inchangé : pas de FastAPI ni d'API REST, un second protocole doublerait le contrat sans bénéfice.
+- **Android est la plateforme prioritaire** ; iOS viendrait ensuite, si le coût (Mac, compte développeur) est accepté.
+- **Langage : GDScript.** Le support C# de Godot est jugé fragile sur iOS ; GDScript est complet sur toutes les plateformes.
+- **Export web :** retenu comme livrable à évaluer au même titre que l'APK. Le prototype (G2) est testé sous les deux formes. Contraintes à mesurer : une page servie en `https` n'a le droit d'ouvrir que du `wss://`, alors que le serveur parle `ws://` en clair sur le réseau local ; le navigateur n'a pas de mise en arrière-plan fiable pour la reprise.
+- **Pas de client web écrit à part** (HTML/JS) : ce serait un troisième client à maintenir. Seul l'export web de Godot est une piste, à tester en G2.
+- **Ressources embarquées.** Images, polices et effets sont embarqués dans chaque client (Pygame-ce comme Godot) ; ils ne transitent ni par le protocole de partie ni par un autre service. Le lien entre le protocole et l'image passe par des **identifiants logiques** (voir `network/protocol.md`).
+- **Serveur de joueurs et API REST : reportés à la V7**, avec les comptes. Authentification, configuration statique distante, manifeste et téléchargement de ressources avec empreintes sont prématurés : un seul serveur (WebSocket) suffit tant qu'aucun compte n'existe.
+- **Trafic en clair sur mobile :** Android et iOS limitent par défaut le trafic non chiffré. À vérifier au prototype avant de promettre l'accès par réseau local.
+- La migration vers Godot n'est **pas décidée** : elle fait l'objet d'une décision explicite à l'étape G3 de la roadmap, d'après le prototype.
 
 ### Conséquences
 
-- Un client mobile ne dispose pas de solo hors ligne : il exige un serveur joignable, sur le réseau local tant que l'accès Internet n'est pas décidé.
+- Le solo est inchangé : il exige un serveur qui tourne (local ou distant). Un client mobile ou web n'a donc pas de solo hors ligne ; un solo embarqué exigerait de réécrire le moteur et l'IA en GDScript, avec le risque de deux moteurs divergents, et n'est pas envisagé.
+- Le contrat réseau est publié dans `contracts/` (schémas, constantes du terrain, exemples) et vérifié par les tests : toute évolution du protocole ou du terrain doit régénérer ce dossier, et être testée avec les deux clients tant que Pygame-ce reste de référence.
 - La séparation en deux dépôts (version PC, version mobile) est préférée à deux branches divergentes. Elle reste à arbitrer au moment du portage.
 
 ## Évolutions non décidées
@@ -130,6 +139,8 @@ Les éléments suivants ne sont pas autorisés implicitement par leur présence 
 - comptes obligatoires, profils persistants et classement ;
 - admission et diffusion de spectateurs ;
 - migration effective vers Godot ou abandon du client Pygame-ce ;
+- ponts de traversée de la rivière, comme dans Clash Royale : la rivière est aujourd'hui un décor franchissable partout. Des ponts changeraient les règles de déplacement, de tir et de pose, l'IA, et ajouteraient leur géométrie au contrat statique (`contracts/constantes.json`) ; les snapshots ne changeraient pas ;
+- serveur de joueurs et API REST (voir plus haut : V7) ;
 - portage mobile ;
 - séparation du dépôt en plusieurs dépôts.
 

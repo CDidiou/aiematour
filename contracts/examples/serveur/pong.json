@@ -1,0 +1,8 @@
+{
+  "version_protocole": "1.0",
+  "type": "pong",
+  "payload": {
+    "horodatage_client": 1234.5
+  },
+  "seq": 6
+}

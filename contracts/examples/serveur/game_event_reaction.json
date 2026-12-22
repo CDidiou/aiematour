@@ -1,0 +1,14 @@
+{
+  "version_protocole": "1.0",
+  "type": "game_event",
+  "payload": {
+    "event_type": "reaction",
+    "data": {
+      "reaction": "😡",
+      "pseudo": "Bob"
+    }
+  },
+  "partie_id": "p-0001",
+  "tick": 0,
+  "seq": 30
+}

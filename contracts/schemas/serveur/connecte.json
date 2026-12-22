@@ -1,0 +1,104 @@
+{
+  "$defs": {
+    "ConnectePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "jeton_reprise": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Jeton Reprise",
+          "type": "string"
+        },
+        "profil": {
+          "$ref": "#/$defs/ProfilJoueur"
+        }
+      },
+      "required": [
+        "profil",
+        "jeton_reprise"
+      ],
+      "title": "ConnectePayload",
+      "type": "object"
+    },
+    "ProfilJoueur": {
+      "additionalProperties": false,
+      "properties": {
+        "joueur_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Joueur Id",
+          "type": "string"
+        },
+        "pseudo": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Pseudo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pseudo",
+        "joueur_id"
+      ],
+      "title": "ProfilJoueur",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Partie Id"
+    },
+    "payload": {
+      "$ref": "#/$defs/ConnectePayload"
+    },
+    "seq": {
+      "minimum": 1,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "type": {
+      "const": "connecte",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload",
+    "seq"
+  ],
+  "title": "serveur:connecte",
+  "type": "object"
+}

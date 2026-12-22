@@ -1,0 +1,426 @@
+{
+  "$defs": {
+    "EtatPublic": {
+      "additionalProperties": false,
+      "properties": {
+        "difficulte": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Difficulte"
+        },
+        "energie": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Energie"
+        },
+        "energie_max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Energie Max"
+        },
+        "etat": {
+          "enum": [
+            "en_cours",
+            "victoire",
+            "defaite",
+            "egalite"
+          ],
+          "title": "Etat",
+          "type": "string"
+        },
+        "mon_camp": {
+          "enum": [
+            "A",
+            "B"
+          ],
+          "title": "Mon Camp",
+          "type": "string"
+        },
+        "raison_fin": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raison Fin"
+        },
+        "soldats": {
+          "items": {
+            "$ref": "#/$defs/SoldatEtat"
+          },
+          "title": "Soldats",
+          "type": "array"
+        },
+        "tirs": {
+          "items": {
+            "$ref": "#/$defs/TirEtat"
+          },
+          "title": "Tirs",
+          "type": "array"
+        },
+        "tours": {
+          "items": {
+            "$ref": "#/$defs/TourEtat"
+          },
+          "title": "Tours",
+          "type": "array"
+        }
+      },
+      "required": [
+        "etat",
+        "mon_camp",
+        "energie",
+        "energie_max",
+        "tours",
+        "soldats",
+        "tirs"
+      ],
+      "title": "EtatPublic",
+      "type": "object"
+    },
+    "SoldatEtat": {
+      "additionalProperties": false,
+      "properties": {
+        "camp": {
+          "enum": [
+            "A",
+            "B"
+          ],
+          "title": "Camp",
+          "type": "string"
+        },
+        "id": {
+          "minimum": 0,
+          "title": "Id",
+          "type": "integer"
+        },
+        "nom": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Nom",
+          "type": "string"
+        },
+        "pv": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Pv"
+        },
+        "pv_max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Pv Max"
+        },
+        "rayon": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Rayon"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Y"
+        }
+      },
+      "required": [
+        "id",
+        "camp",
+        "nom",
+        "x",
+        "y",
+        "pv",
+        "pv_max",
+        "rayon"
+      ],
+      "title": "SoldatEtat",
+      "type": "object"
+    },
+    "TirEtat": {
+      "additionalProperties": false,
+      "properties": {
+        "arrivee": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            }
+          ],
+          "title": "Arrivee",
+          "type": "array"
+        },
+        "camp": {
+          "enum": [
+            "A",
+            "B"
+          ],
+          "title": "Camp",
+          "type": "string"
+        },
+        "depart": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            }
+          ],
+          "title": "Depart",
+          "type": "array"
+        },
+        "duree": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Duree"
+        },
+        "id": {
+          "minimum": 0,
+          "title": "Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "depart",
+        "arrivee",
+        "duree",
+        "camp"
+      ],
+      "title": "TirEtat",
+      "type": "object"
+    },
+    "TourEtat": {
+      "additionalProperties": false,
+      "properties": {
+        "camp": {
+          "enum": [
+            "A",
+            "B"
+          ],
+          "title": "Camp",
+          "type": "string"
+        },
+        "id": {
+          "minimum": 0,
+          "title": "Id",
+          "type": "integer"
+        },
+        "pv": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Pv"
+        },
+        "pv_max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Pv Max"
+        },
+        "rayon": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Rayon"
+        },
+        "vivant": {
+          "title": "Vivant",
+          "type": "boolean"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Y"
+        }
+      },
+      "required": [
+        "id",
+        "camp",
+        "x",
+        "y",
+        "pv",
+        "pv_max",
+        "vivant",
+        "rayon"
+      ],
+      "title": "TourEtat",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Partie Id",
+      "type": "string"
+    },
+    "payload": {
+      "$ref": "#/$defs/EtatPublic"
+    },
+    "seq": {
+      "minimum": 1,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "tick": {
+      "minimum": 0,
+      "title": "Tick",
+      "type": "integer"
+    },
+    "type": {
+      "const": "snapshot",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload",
+    "partie_id",
+    "tick",
+    "seq"
+  ],
+  "title": "serveur:snapshot",
+  "type": "object"
+}

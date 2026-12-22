@@ -1,0 +1,11 @@
+{
+  "version_protocole": "1.0",
+  "type": "error",
+  "payload": {
+    "code": "message_invalide",
+    "message": "Champ manquant : payload.pseudo",
+    "champ": "payload.pseudo",
+    "type_demande": "connexion"
+  },
+  "seq": 3
+}

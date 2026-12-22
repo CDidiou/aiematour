@@ -80,6 +80,7 @@ tests/
 
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
+| `unit/common/test_contrats.py` | 275 | 27 | Contrat publié dans `contracts/` : exemples valides et invalides, schémas et constantes identiques au code. |
 | `unit/common/test_messages.py` | 174 | 15 | Validation des messages et données partagées. |
 | `unit/common/test_protocol.py` | 105 | 12 | Encodage/décodage et garanties du protocole. |
 | `unit/common/test_timing.py` | 75 | 9 | Constantes et règles temporelles partagées. |

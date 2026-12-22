@@ -1,0 +1,7 @@
+{
+  "version_protocole": "1.0",
+  "type": "rejoindre_salon",
+  "payload": {
+    "salon_id": "s-01"
+  }
+}

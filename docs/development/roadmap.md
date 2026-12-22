@@ -1,9 +1,9 @@
 # Feuille de route
 
-La V2 (démonstrateur de duel LAN à deux joueurs invités) est close, avec des écarts acceptés consignés dans `decisions.md`.
-Le développement se concentre désormais sur la V3 : un client pur qui rejoint un serveur indépendant, pour le solo comme pour le duel. Les versions ultérieures restent des intentions jusqu'à arbitrage. Le portage mobile est hors périmètre (voir `decisions.md`).
+La V2 (démonstrateur de duel LAN à deux joueurs invités) et la V3 (client pur et serveur indépendant) sont closes, avec des écarts acceptés consignés dans `decisions.md` et `status.md`.
+Le développement se concentre désormais sur la V4 : évaluer un client Godot, prioritairement pour Android, sans modifier le serveur ni le protocole. Les versions suivantes restent des intentions jusqu'à arbitrage.
 
-## V3 — Client pur et serveur indépendant
+## V3 — Client pur et serveur indépendant (close)
 
 **Objectif :** le client ne lance plus de serveur ; solo et duel suivent le même chemin (rejoindre un serveur désigné par une adresse et un port), avec un menu en écrans Pygame-ce. Voir `decisions.md` pour la décision et ses conséquences.
 
@@ -35,16 +35,43 @@ Travaux attendus :
 
 **Critères de sortie :** plus aucun lancement de sous-processus serveur côté client ; chemin local retiré après non-régression du solo vérifiée (faite) ; packaging et documentation (`network/architecture.md`, `deployment.md`, `architecture/target.md`, `client/menu.md`) cohérents avec la V3.
 
+## V4 — Évaluation d'un client Godot
+
+**Objectif :** savoir, sur prototype, si un client Godot (GDScript) tient ses promesses sur Android et en export web, avant toute décision de migration. Le serveur Python et le protocole VP1.0 ne changent pas ; le solo continue d'exiger un serveur qui tourne.
+
+### G0 — Clore la V3 et figer le client Pygame-ce
+
+**Critères de sortie :** essais manuels de la V3 faits (duel sur deux PC, solo sous Windows) ; `status.md` à jour ; décisions Godot consignées dans `decisions.md` ; Pygame-ce reste le client PC de référence, modifié uniquement pour des corrections.
+
+### G1 — Figer et publier le contrat
+
+**Critères de sortie :** `network/protocol.md` complet (catégories de données, champs du snapshot, repères, cadence, fenêtre de reprise, ordre du handshake, codes d'erreur) ; dossier `contracts/` avec schémas JSON, constantes du terrain (rivière comprise), table des identifiants logiques de ressources, exemples valides et invalides ; tests qui échouent si `contracts/` diverge du code ; un développeur qui ne connaît pas Python peut écrire un client à partir de ces seuls documents.
+
+### G2 — Prototype jetable (2 à 3 jours)
+
+**Objectif :** un projet Godot 4.x, un seul écran, `WebSocketPeer`, sans interface soignée.
+
+**Critères de sortie :** sur PC, sur Android (APK, même Wi-Fi) et en export web : handshake, salon solo, snapshots interpolés sans saccade, pose d'un personnage avec `action_result`, réaction avec les deux images, les deux camps (terrain tourné), coupure réseau de quelques secondes puis reprise de la partie. Un relevé chiffré de ce qui marche et de ce qui pose problème (trafic `ws://` en clair, tactile, mise en arrière-plan, restrictions du navigateur) et une estimation du reste à faire.
+
+### G3 — Décision de migration
+
+**Critères de sortie :** décision consignée dans `decisions.md` : engager G4 ou rester sur Pygame-ce et archiver le prototype.
+
+### G4 à G6 — Conditionnelles à G3
+
+- **G4 :** porter les écrans (accueil, salons, catalogue, session, résultats) ; critère : solo puis duel complets depuis Godot sur PC, sans Pygame.
+- **G5 :** adapter au mobile (tactile, orientations, mise en arrière-plan, saisie de l'adresse du serveur) ; critère : duel Android contre PC sur le même réseau local.
+- **G6 :** exports, documentation, tests de bout en bout ; décider du sort du client Pygame-ce et du découpage en dépôts.
+
 Ces étapes sont des propositions : elles ne sont engagées qu'après arbitrage de leur découpage (voir Gouvernance).
 
 ## Versions ultérieures — non planifiées
 
 | Version | Intention | Condition préalable à la planification |
 |---|---|---|
-| V4 | Client Godot pour PC et mobile (serveur Python et protocole inchangés) | Évaluer coûts, plateformes et bénéfices ; choisir le langage du client ; reprise complète, décision distincte |
 | V5 | Gestion unifiée des connexions et salons | Capitaliser sur les retours des versions précédentes ; arbitrer séparément l'accès Internet |
 | V6 | Spectateurs | Définir rôles, autorisations et données diffusées |
-| V7 | Comptes et statistiques persistantes | Définir l'identité persistante et le service associé sans rendre le compte obligatoire |
+| V7 | Comptes, statistiques persistantes et serveur de joueurs (identité, API REST, ressources distantes éventuelles) | Définir l'identité persistante et le service associé sans rendre le compte obligatoire |
 | V8 | IA moins aléatoire | Définir le comportement attendu et ses critères d'évaluation |
 | V9 | Plusieurs cartes | Définir le contenu, la sélection et la compatibilité des cartes |
 

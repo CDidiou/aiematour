@@ -1,0 +1,16 @@
+{
+  "personnages": {
+    "Archer": "archer",
+    "Dragon": "dragon",
+    "Golem": "golem",
+    "Mage": "mage",
+    "Ninja": "ninja",
+    "Pirate": "pirate"
+  },
+  "reactions": {
+    "😂": "emoji_rire",
+    "😡": "emoji_grr"
+  },
+  "tour": "tour",
+  "version_contrat": 1
+}

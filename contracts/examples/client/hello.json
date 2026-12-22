@@ -1,0 +1,7 @@
+{
+  "version_protocole": "1.0",
+  "type": "hello",
+  "payload": {
+    "version_client": "godot-0.1"
+  }
+}

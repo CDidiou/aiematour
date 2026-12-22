@@ -1,0 +1,191 @@
+{
+  "$defs": {
+    "ParticipantSalon": {
+      "additionalProperties": false,
+      "properties": {
+        "camp": {
+          "anyOf": [
+            {
+              "enum": [
+                "A",
+                "B"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camp"
+        },
+        "joueur_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Joueur Id"
+        },
+        "pret": {
+          "title": "Pret",
+          "type": "boolean"
+        },
+        "pseudo": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Pseudo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pseudo",
+        "pret"
+      ],
+      "title": "ParticipantSalon",
+      "type": "object"
+    },
+    "SalonPublic": {
+      "additionalProperties": false,
+      "properties": {
+        "capacite_max": {
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Capacite Max",
+          "type": "integer"
+        },
+        "difficulte": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Difficulte"
+        },
+        "mode": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Mode",
+          "type": "string"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/$defs/ParticipantSalon"
+          },
+          "title": "Participants",
+          "type": "array"
+        },
+        "salon_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Salon Id",
+          "type": "string"
+        },
+        "statut": {
+          "enum": [
+            "attente",
+            "en_cours",
+            "ferme"
+          ],
+          "title": "Statut",
+          "type": "string"
+        }
+      },
+      "required": [
+        "salon_id",
+        "mode",
+        "statut",
+        "participants",
+        "capacite_max"
+      ],
+      "title": "SalonPublic",
+      "type": "object"
+    },
+    "SalonsPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "salons": {
+          "items": {
+            "$ref": "#/$defs/SalonPublic"
+          },
+          "title": "Salons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "salons"
+      ],
+      "title": "SalonsPayload",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "partie_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Partie Id"
+    },
+    "payload": {
+      "$ref": "#/$defs/SalonsPayload"
+    },
+    "seq": {
+      "minimum": 1,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "type": {
+      "const": "salons",
+      "title": "Type",
+      "type": "string"
+    },
+    "version_protocole": {
+      "const": "1.0",
+      "title": "Version Protocole",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_protocole",
+    "type",
+    "payload",
+    "seq"
+  ],
+  "title": "serveur:salons",
+  "type": "object"
+}

@@ -7,7 +7,7 @@ La validation porte sur la structure ; les règles métier restent au serveur.
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Generic, Literal, TypeVar
+from typing import Annotated, Any, Generic, Literal, TypeVar, get_args
 
 from pydantic import (
     BaseModel,
@@ -33,6 +33,12 @@ class MessageInvalide(ValueError):
 
 
 VERSION_PROTOCOLE = "1.0"
+
+# Numéro du contrat statique publié dans ``contracts/`` (constantes du terrain,
+# table des ressources). Le serveur l'annonce dans ``welcome`` : un client le
+# compare à la copie qu'il embarque. À incrémenter quand le sens ou la valeur
+# d'une constante ou d'un identifiant publié change.
+VERSION_CONTRAT = 1
 
 Identifiant = Annotated[
     str, StringConstraints(min_length=1, max_length=64, strip_whitespace=True)
@@ -285,6 +291,8 @@ class WelcomePayload(ModeleStrict):
     version_serveur: Annotated[str, StringConstraints(min_length=1, max_length=32)]
     version_acceptee: StrictBool
     triche_autorisee: StrictBool = False
+    # Absent chez un serveur antérieur à l'introduction du champ.
+    version_contrat: Annotated[StrictInt, Field(ge=1)] | None = None
 
 
 class Welcome(EnveloppeServeur[WelcomePayload]):
@@ -292,8 +300,37 @@ class Welcome(EnveloppeServeur[WelcomePayload]):
     payload: WelcomePayload
 
 
+# Liste fermée des motifs de refus d'une demande valide (message ``refus``).
+# Un client peut s'y fier pour choisir son message ; un test garantit que le
+# serveur n'en émet aucun autre.
+CodeRefus = Literal[
+    # identité et connexion
+    "non_identifie",
+    "deja_identifie",
+    "jeton_invalide",
+    "operation_non_supportee",
+    # salons
+    "mode_invalide",
+    "capacite_non_supportee",
+    "triche_interdite",
+    "deja_dans_un_salon",
+    "pas_dans_un_salon",
+    "salon_introuvable",
+    "salon_complet",
+    "salon_solo_prive",
+    "salon_non_disponible",
+    "salon_non_pret",
+    "partie_en_cours",
+    # parties et actions
+    "partie_non_demarree",
+    "partie_inconnue",
+    "action_id_reutilise",
+]
+CODES_REFUS: tuple[str, ...] = get_args(CodeRefus)
+
+
 class RefusPayload(ModeleStrict):
-    code: TexteCourt
+    code: CodeRefus
     message: Annotated[str, StringConstraints(min_length=1, max_length=256)]
     type_demande: TexteCourt | None = None
 
@@ -494,9 +531,11 @@ def message_vers_dict(message: BaseModel) -> dict[str, Any]:
 
 
 __all__ = [
+    "CODES_REFUS",
     "MESSAGES",
     "MESSAGES_CLIENT",
     "MESSAGES_SERVEUR",
+    "VERSION_CONTRAT",
     "VERSION_PROTOCOLE",
     "Abandonner",
     "Action",

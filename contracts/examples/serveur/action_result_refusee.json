@@ -1,0 +1,11 @@
+{
+  "version_protocole": "1.0",
+  "type": "action_result",
+  "payload": {
+    "action_id": "a-002",
+    "status": "rejected",
+    "reason": "energie_insuffisante"
+  },
+  "partie_id": "p-0001",
+  "seq": 21
+}

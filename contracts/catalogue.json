@@ -1,0 +1,92 @@
+[
+  {
+    "attaque": 30,
+    "couleur": [
+      140,
+      140,
+      150
+    ],
+    "cout": 5,
+    "faible_contre": "Mage",
+    "fort_contre": "Ninja",
+    "nom": "Golem",
+    "portee": 30,
+    "pv": 420,
+    "vitesse": 35
+  },
+  {
+    "attaque": 40,
+    "couleur": [
+      60,
+      60,
+      80
+    ],
+    "cout": 3,
+    "faible_contre": "Golem",
+    "fort_contre": "Archer",
+    "nom": "Ninja",
+    "portee": 30,
+    "pv": 160,
+    "vitesse": 90
+  },
+  {
+    "attaque": 28,
+    "couleur": [
+      60,
+      170,
+      90
+    ],
+    "cout": 3,
+    "faible_contre": "Ninja",
+    "fort_contre": "Dragon",
+    "nom": "Archer",
+    "portee": 130,
+    "pv": 130,
+    "vitesse": 55
+  },
+  {
+    "attaque": 45,
+    "couleur": [
+      240,
+      140,
+      40
+    ],
+    "cout": 5,
+    "faible_contre": "Archer",
+    "fort_contre": "Pirate",
+    "nom": "Dragon",
+    "portee": 70,
+    "pv": 260,
+    "vitesse": 60
+  },
+  {
+    "attaque": 34,
+    "couleur": [
+      150,
+      90,
+      50
+    ],
+    "cout": 4,
+    "faible_contre": "Dragon",
+    "fort_contre": "Mage",
+    "nom": "Pirate",
+    "portee": 30,
+    "pv": 230,
+    "vitesse": 60
+  },
+  {
+    "attaque": 42,
+    "couleur": [
+      150,
+      80,
+      200
+    ],
+    "cout": 4,
+    "faible_contre": "Pirate",
+    "fort_contre": "Golem",
+    "nom": "Mage",
+    "portee": 110,
+    "pv": 150,
+    "vitesse": 45
+  }
+]

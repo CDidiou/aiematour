@@ -1,0 +1,12 @@
+{
+  "version_protocole": "1.0",
+  "type": "connecte",
+  "payload": {
+    "profil": {
+      "pseudo": "Alice",
+      "joueur_id": "j-alice"
+    },
+    "jeton_reprise": "tok-9f3a"
+  },
+  "seq": 2
+}

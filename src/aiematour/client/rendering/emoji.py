@@ -13,14 +13,17 @@ from collections.abc import Mapping
 
 import pygame
 
+from aiematour.common.identifiants import IDENTIFIANTS_REACTIONS
+
 log = logging.getLogger(__name__)
 
 BLANC = (255, 255, 255)
 # Dernier point de code des usages privés : aucune police n'y dessine de glyphe.
 CARACTERE_ABSENT = "\U0010fffd"
 LIBELLES_REACTIONS: dict[str, str] = {"😂": "RIRE", "😡": "GRR"}
-# Noms des images d'emoji dans la section ``[images]`` du thème.
-NOMS_IMAGES_REACTIONS: dict[str, str] = {"😂": "emoji_rire", "😡": "emoji_grr"}
+# Noms des images d'emoji dans la section ``[images]`` du thème : ce sont les
+# identifiants logiques partagés avec les autres clients.
+NOMS_IMAGES_REACTIONS: dict[str, str] = IDENTIFIANTS_REACTIONS
 
 
 def _sait_dessiner(police: pygame.font.Font, reaction: str) -> bool:

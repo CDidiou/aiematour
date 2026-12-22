@@ -21,6 +21,7 @@
 - Deux clients à maintenir tant que Pygame-ce reste le client PC de référence.
 
 Le client web mérite une évaluation si le mobile est surtout un confort.
+A évaluer: développer sous Godot et générer en export web !
 
 ## 2. Contrats : correspondance avec le protocole existant
 
@@ -39,7 +40,201 @@ Le client Godot dialogue avec le serveur actuel, sans couche REST intermédiaire
 
 Les DTO sont déjà séparés des objets métier : le serveur sérialise via `serializer.py` et valide via `deserializer.py`. La règle « ne pas transmettre les classes Python à Godot » est donc déjà respectée.
 
-## 3. Décisions à consigner avant de planifier
+## 3. Catégorie de données
+
+Il y a 3 catégories.
+
+A. Les règles et paramètres statiques
+
+Ils doivent être disponibles au client au démarrage de la partie :
+- dimensions logiques du terrain : 432 × 576 ;
+- position des tours ;
+- géométrie de la rivière ;
+- zones autorisées pour poser les personnages ;
+- paramètres de rotation du camp B ;
+- éventuelles autres données géométriques nécessaires au rendu.
+
+A regrouper dans une configuration structurée.
+- Les coordonnées sont exprimées dans le repère logique 432 × 576, indépendamment de la résolution de l'écran.
+- Les rotations des camps sont définies dans la configuration, plutôt que dispersées dans le code d'affichage.
+- Les identifiants des éléments (tours, zones, etc.) sont stables et indépendants de leur représentation graphique.
+Point architectural important : les règles qui déterminent si une action est autorisée doivent également être connues du serveur de partie. Le client les utilise pour l'affichage et les contrôles anticipés, mais le serveur reste l'autorité.
+
+Par exemple, la zone de déploiement est utilisée par le client pour afficher les emplacements possibles, mais le serveur vérifie lui-même qu'un déploiement est légal.
+
+
+B. Les données dynamiques
+
+Elles sont déjà principalement couvertes par snapshot :
+- positions ;
+- points de vie ;
+- énergie ;
+- soldats ;
+- tours ;
+- projectiles ;
+- état de la partie.
+
+Il faut vérifier que le snapshot contient bien tout ce dont Godot a besoin pour reconstruire l'affichage à partir de zéro.
+
+Par exemple :
+- identifiant de chaque entité ;
+- type de personnage ;
+- position ;
+- orientation éventuelle ;
+- état d'animation ou état métier nécessaire ;
+- points de vie ;
+- données propres aux projectiles.
+Le snapshot doit être une représentation de l'état réel du jeu, pas une description de la façon dont il faut le dessiner.
+
+Il ne faut pas ajouter les coordonnées du terrain, les images ou la géométrie des zones dans chaque snapshot. Ce serait mélanger les données statiques et dynamiques.
+
+C. Les ressources graphiques
+
+Elles n'ont pas besoin de transiter par le réseau.
+
+Il ne faut pas les embarquer dans le projet Godot :
+- image du terrain ;
+- six images de personnages ;
+- deux PNG de réactions ;
+- polices ;
+- éléments graphiques et effets.
+Le serveur n'a pas à connaître les images utilisées par les clients.
+
+- Les ressources ne transitent pas par le protocole WebSocket de partie.
+- Elles sont tout de même téléchargées depuis le serveur de joueurs par REST, puis conservées dans le cache local.
+Cela permet de ne pas embarquer les images dans le projet Godot tout en gardant la possibilité de les modifier sans redistribuer une nouvelle application.
+
+Il faut structurer les ressources par identifiant logique :
+resources/
+├── terrain/
+│   └── terrain_principal.png
+├── characters/
+│   ├── character_01.png
+│   ├── character_02.png
+│   ├── character_03.png
+│   ├── character_04.png
+│   ├── character_05.png
+│   └── character_06.png
+├── reactions/
+│   ├── reaction_01.png
+│   └── reaction_02.png
+├── fonts/
+│   └── game_font.ttf
+└── effects/
+
+
+Le client fait ensuite la correspondance entre un type logique de personnage et une image locale.
+
+Par exemple, le snapshot indique character_03, et Godot sait que cela correspond à l'image locale associée à cet identifiant.
+
+Le serveur de partie ne transmet jamais character_03.png, ni aucun chemin de fichier graphique.
+
+## 4. Deux serveurs et un client
+
+Séparation propre entre authentification, ressources statiques et communication de partie.
+
+### Serveur de joueurs / API REST
+
+-Authentification
+Identité, sessions, profil du joueur
+
+-Configuration statique
+Géométrie du terrain, tours, zones, paramètres de camps, règles statiques
+
+-Ressources graphiques
+Images, polices, effets, manifeste et empreintes
+
+Protocole REST : données statiques et identité
+Mise en place de endpoints pour l'API :
+| Endpoint	| Fonction |
+| --- | --- |
+| POST /api/auth/login	| Identification |
+| POST /api/auth/refresh	| Renouvellement de session |
+| GET /api/game/manifest	| Manifeste des données et ressources |
+| GET /api/game/config	| Configuration statique |
+| GET /api/game/resources/{hash}	| Téléchargement d'une ressource |
+
+Au lancement du client :
+1. Connexion au serveur de joueurs.
+2. Identification du joueur.
+3. Récupération du manifeste.
+4. Comparaison avec le cache local.
+5. Téléchargement des éléments absents ou obsolètes.
+6. Vérification des empreintes SHA-256.
+7. Chargement de la configuration et des ressources.
+8. Affichage du menu.
+Ainsi, le joueur arrive dans le menu avec les ressources nécessaires déjà disponibles.
+
+
+### Serveur de partie Python / WebSocket
+
+- Simulation et données dynamiques
+Salons, matchmaking, snapshots, événements, validation des actions et résultats
+
+Protocole WebSocket : données dynamiques uniquement
+
+
+Les deux serveurs ont des responsabilités bien distinctes.
+
+### Règles vs Affichage
+
+Toutes les données statiques ne sont pas forcément des données graphiques.
+
+Exemple d'une tour :
+- Sa position logique est une donnée statique.
+- Son image est une ressource graphique.
+- Ses points de vie sont une donnée dynamique.
+- Sa zone de collision ou les règles qui déterminent ses interactions sont des données de simulation.
+Ces éléments peuvent concerner le même objet, mais ils n'ont pas la même responsabilité ni la même durée de vie.
+
+Cette séparation rendra le client Godot plus simple à maintenir.
+
+## 4. Organisation du code Godot
+
+Il ne faut pas organiser le projet uniquement par écrans ou par types de données. Il faut surtout séparer les responsabilités.
+
+Proposition :
+scripts/
+├── auth/
+│   └── auth_manager.gd
+│
+├── api/
+│   ├── rest_client.gd
+│   ├── player_api.gd
+│   └── game_api.gd
+│
+├── config/
+│   ├── game_config_manager.gd
+│   └── game_config.gd
+│
+├── resources/
+│   ├── resource_manager.gd
+│   ├── resource_manifest.gd
+│   └── resource_cache.gd
+│
+├── network/
+│   ├── game_server_client.gd
+│   └── game_protocol.gd
+│
+├── game/
+│   ├── game_state.gd
+│   ├── snapshot_handler.gd
+│   └── event_handler.gd
+│
+└── managers/
+    └── game_manager.gd
+
+
+Le rôle de chaque ensemble est simple :
+- auth : savoir qui est le joueur.
+- api : communiquer avec le serveur de joueurs.
+- config : charger et fournir les paramètres statiques.
+- resources : gérer les images et le cache.
+- network : communiquer avec le serveur de partie.
+- game : interpréter les snapshots et événements.
+- managers : coordonner les différentes étapes.
+
+## 5. Décisions à consigner avant de planifier
 
 Dans `decisions.md`, section « Portage mobile et Godot ».
 
@@ -52,7 +247,7 @@ Dans `decisions.md`, section « Portage mobile et Godot ».
 | D5 | Réseau local sans TLS | Le protocole actuel est en `ws://` sur le LAN. Android et iOS limitent par défaut le trafic non chiffré : **à vérifier dans le prototype** (autorisation du trafic en clair ou réseau local, selon la plateforme) avant de promettre quoi que ce soit |
 | D6 | Thèmes | Ne pas porter le TOML ; un `Theme` Godot suffit (section 7) |
 
-## 4. Plan
+## 6. Plan
 
 **G0. Clore la V3 et figer le client Pygame** *(prérequis)*
 
@@ -65,6 +260,23 @@ Dans `decisions.md`, section « Portage mobile et Godot ».
 - `network/protocol.md` complété : champs de `snapshot`, repères (terrain 432 x 576, camps A et B, rotation du camp B), rythme d'envoi des snapshots, fenêtre de reprise, ordre du handshake.
 - Génération des schémas JSON depuis `common/messages.py` et fichiers dorés dans `contracts/`, avec un test Python qui valide les exemples.
 - *Sortie :* un développeur qui ne connaît pas le code Python peut écrire un client à partir de ces seuls documents.
+
+1. Inventorier les données actuelles
+   Identifier dans le code Python les constantes de terrain, les paramètres de règles, les données des snapshots et les références aux images.
+
+2. Extraire la configuration statique
+   Regrouper les dimensions, positions, géométries, zones et paramètres de camps dans un fichier de configuration versionné.
+
+3. Séparer les ressources graphiques
+   Définir les identifiants logiques et le manifeste des images, polices et effets.
+
+4. Ajouter le téléchargement REST et le cache
+   Faire fonctionner cette partie indépendamment de Godot, en gardant le serveur de joueurs comme source de référence.
+
+5. Porter le protocole dynamique
+   Reprendre les structures actuelles de snapshots et d'événements dans Godot, sans modifier inutilement VP1.0.
+
+
 
 **G2. Prototype jetable**
 
@@ -91,13 +303,13 @@ Dans `decisions.md`, section « Portage mobile et Godot ».
 
 - Exports, documentation, tests de bout en bout. Décider du sort du client Pygame-ce (conservé pour PC ou retiré), et du découpage en dépôts (D4).
 
-## 5. Thèmes, emoji, ressources
+## 7. Thèmes, emoji, ressources
 
 - **Emoji :** PNG 128 x 128 transparents, déclarés comme ressources (`resources/emojis/emoji_rire.png`, `emoji_grr.png`). Aucune dépendance à une police d'emoji. La liste fermée de deux emoji vient du protocole.
 - **Thèmes :** ne pas porter le chargeur TOML. Un `Theme` Godot (polices, `StyleBox`) suffit ; les couleurs de jeu (camps, énergie, résultats) tiennent dans un seul fichier de ressources. On perd les tests du chargeur, qui n'ont plus d'objet.
 - **Personnages :** les six images actuelles sont réutilisées telles quelles.
 
-## 6. Tests
+## 8. Tests
 
 Quatre niveaux :
 
@@ -106,7 +318,7 @@ Quatre niveaux :
 3. **Godot** : GUT pour la logique des managers (reprise, interpolation, conversion de coordonnées des deux camps).
 4. **Bout en bout** : un vrai serveur Python lancé par un utilitaire de test (comme `tests/support/network/serveur_processus.py`) et Godot en mode sans fenêtre (`--headless`) qui joue un scénario court.
 
-## 7. Points de vigilance
+## 9. Points de vigilance
 
 | Sujet | État / recommandation |
 |---|---|
@@ -118,6 +330,6 @@ Quatre niveaux :
 | Découverte du serveur | Non décidée (`decisions.md`) ; sur mobile, l'adresse se saisit à la main au début |
 | Deux clients | Tant que Pygame-ce reste de référence, toute évolution de règle ou de protocole doit être testée avec les deux |
 
-## 8. Premier objectif technique
+## 10. Premier objectif technique
 
 Une partie complète, deux joueurs, depuis Godot, **sans Pygame** : accueil, catalogue des personnages, salon, session, pose d'une action, résultat. Le critère de réussite est le même ; il vient simplement après G1 et G2 plutôt qu'avant le contrat.

@@ -13,6 +13,7 @@ Documentation du projet AieMaTour (La Bataille des Tours).
 | Connaître l'état réel du projet | [`development/status.md`](development/status.md) |
 | Consulter les règles et l'équilibrage | [`game/rules.md`](game/rules.md), [`game/balance.md`](game/balance.md) |
 | Comprendre le réseau et son protocole | [`network/architecture.md`](network/architecture.md), [`network/protocol.md`](network/protocol.md) |
+| Écrire un client tiers (schémas, exemples, constantes) | dossier `contracts/` à la racine du dépôt |
 | Comprendre les interactions du client | [`client/interaction.md`](client/interaction.md) |
 | Comprendre les thèmes et ressources | [`resources/themes.md`](resources/themes.md) |
 | Comprendre la stratégie de validation | [`testing/testing.md`](testing/testing.md) |

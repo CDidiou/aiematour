@@ -1,0 +1,86 @@
+{
+  "camps": {
+    "A": {
+      "position": "bas",
+      "tours": [
+        [
+          81.0,
+          470.4192
+        ],
+        [
+          216.0,
+          523.1808
+        ],
+        [
+          351.0,
+          470.4192
+        ]
+      ],
+      "zone_de_pose_y": [
+        288,
+        576
+      ]
+    },
+    "B": {
+      "position": "haut",
+      "tours": [
+        [
+          81.0,
+          105.5808
+        ],
+        [
+          216.0,
+          52.8192
+        ],
+        [
+          351.0,
+          105.5808
+        ]
+      ],
+      "zone_de_pose_y": [
+        0,
+        288
+      ]
+    }
+  },
+  "protocole": {
+    "codes_fermeture": {
+      "1002": "message invalide ou version de protocole incompatible",
+      "1008": "jeton de reprise invalide"
+    },
+    "delai_reprise_s": 60,
+    "port_par_defaut": 8765,
+    "taille_max_message_octets": 4096,
+    "version": "1.0"
+  },
+  "reactions": {
+    "delai_minimal_s": 1.0,
+    "emojis": [
+      "😂",
+      "😡"
+    ]
+  },
+  "simulation": {
+    "dt_s": 0.05,
+    "frequence_hz": 20,
+    "retard_interpolation_ticks": 2,
+    "snapshots_par_seconde": 20
+  },
+  "terrain": {
+    "axe_x": "vers la droite",
+    "axe_y": "vers le bas",
+    "centre_x": 216,
+    "hauteur": 576,
+    "largeur": 432,
+    "milieu_y": 288,
+    "origine": "haut-gauche",
+    "riviere": {
+      "role": "décor : aucune règle de jeu n'en dépend",
+      "x_max": 432,
+      "x_min": 0,
+      "y_max": 296,
+      "y_min": 280
+    }
+  },
+  "version_contrat": 1
+}

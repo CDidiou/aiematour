@@ -4,6 +4,7 @@ import pytest
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
+from aiematour.common.messages import VERSION_CONTRAT
 from aiematour.common.protocol import encoder_message
 from aiematour.server.websocket_server import ServeurWebSocket
 
@@ -29,6 +30,7 @@ async def test_handshake_et_identification():
             assert welcome["type"] == "welcome"
             assert welcome["payload"]["version_acceptee"] is True
             assert welcome["payload"]["triche_autorisee"] is False
+            assert welcome["payload"]["version_contrat"] == VERSION_CONTRAT
             await ws.send(
                 encoder_message(
                     {

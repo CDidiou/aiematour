@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+
 class AdaptateurPygame:
     """Charge des images ``Surface`` et des polices ``pygame.font.Font``.
 
@@ -120,7 +121,7 @@ class AdaptateurPygame:
         self._verifier_ouvert()
         self._verifier_taille_police(taille)
         self._initialiser_polices_si_necessaire()
-        #logger.info(f"Tentative chargement police : {chemin} (taille={taille})")
+        # logger.info(f"Tentative chargement police : {chemin} (taille={taille})")
         return self._pygame.font.Font(str(Path(chemin)), taille)
 
     def police_systeme(self, taille: int, gras: bool = False) -> pygame.font.Font:

@@ -1,0 +1,113 @@
+{
+  "version_protocole": "1.0",
+  "type": "snapshot",
+  "payload": {
+    "etat": "en_cours",
+    "mon_camp": "A",
+    "energie": 6.5,
+    "energie_max": 10,
+    "tours": [
+      {
+        "id": 0,
+        "camp": "A",
+        "x": 81.0,
+        "y": 470.4192,
+        "pv": 1000,
+        "pv_max": 1000,
+        "vivant": true,
+        "rayon": 24
+      },
+      {
+        "id": 1,
+        "camp": "A",
+        "x": 216.0,
+        "y": 523.1808,
+        "pv": 1000,
+        "pv_max": 1000,
+        "vivant": true,
+        "rayon": 24
+      },
+      {
+        "id": 2,
+        "camp": "A",
+        "x": 351.0,
+        "y": 470.4192,
+        "pv": 1000,
+        "pv_max": 1000,
+        "vivant": true,
+        "rayon": 24
+      },
+      {
+        "id": 3,
+        "camp": "B",
+        "x": 81.0,
+        "y": 105.5808,
+        "pv": 1000,
+        "pv_max": 1000,
+        "vivant": true,
+        "rayon": 24
+      },
+      {
+        "id": 4,
+        "camp": "B",
+        "x": 216.0,
+        "y": 52.8192,
+        "pv": 640,
+        "pv_max": 1000,
+        "vivant": true,
+        "rayon": 24
+      },
+      {
+        "id": 5,
+        "camp": "B",
+        "x": 351.0,
+        "y": 105.5808,
+        "pv": 1000,
+        "pv_max": 1000,
+        "vivant": true,
+        "rayon": 24
+      }
+    ],
+    "soldats": [
+      {
+        "id": 0,
+        "camp": "A",
+        "nom": "Golem",
+        "x": 216.0,
+        "y": 420.5,
+        "pv": 380.0,
+        "pv_max": 420,
+        "rayon": 12
+      },
+      {
+        "id": 1,
+        "camp": "B",
+        "nom": "Archer",
+        "x": 150.0,
+        "y": 300.25,
+        "pv": 130,
+        "pv_max": 130,
+        "rayon": 10
+      }
+    ],
+    "tirs": [
+      {
+        "id": 0,
+        "depart": [
+          150.0,
+          300.25
+        ],
+        "arrivee": [
+          216.0,
+          420.5
+        ],
+        "duree": 0.2,
+        "camp": "B"
+      }
+    ],
+    "difficulte": "normal"
+  },
+  "partie_id": "p-0001",
+  "tick": 43,
+  "seq": 22
+}

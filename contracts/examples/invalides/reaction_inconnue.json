@@ -1,0 +1,8 @@
+{
+  "version_protocole": "1.0",
+  "type": "reaction",
+  "payload": {
+    "reaction": "👍"
+  },
+  "partie_id": "p-0001"
+}
