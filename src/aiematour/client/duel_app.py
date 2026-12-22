@@ -12,7 +12,8 @@ from typing import Any
 
 from aiematour.client.ecran_session import evenements_de_partie
 from aiematour.client.parametres_duel import (
-    MODE_DUEL,
+    MODE_CREER,
+    MODE_REJOINDRE,
     MODE_SOLO,
     PORT_PAR_DEFAUT,
     ModeDuel,
@@ -31,6 +32,7 @@ def creer_session(
     port: int | None,
     difficulte: str,
     preferences: UserConfig,
+    salon: str | None = None,
 ) -> SessionDuel:
     """Session réseau du mode demandé, sur le serveur indiqué."""
     if mode == MODE_SOLO:
@@ -46,10 +48,13 @@ def creer_session(
             difficulte=difficulte_serveur,
             sur_resultat=_enregistrer_resultat_solo,
         )
-    if mode == MODE_DUEL:
+    if mode in (MODE_CREER, MODE_REJOINDRE):
         if not hote:
             raise ValueError("Le duel demande l'adresse du serveur.")
-        return SessionDuel.duel(pseudo, hote, port or PORT_PAR_DEFAUT)
+        numero = port or PORT_PAR_DEFAUT
+        if mode == MODE_CREER:
+            return SessionDuel.creer(pseudo, hote, numero)
+        return SessionDuel.rejoindre(pseudo, hote, numero, salon)
     raise ValueError(f"Mode de duel inconnu : {mode}")
 
 

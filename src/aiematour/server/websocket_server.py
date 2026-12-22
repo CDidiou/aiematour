@@ -297,6 +297,7 @@ class ServeurWebSocket:
         self._parties_reseau: dict[str, PartieReseau] = {}
         self._partie_du_joueur: dict[str, str] = {}
         self.joueurs: dict[str, Joueur] = {}
+        self._dernieres_reactions: dict[str, float] = {}
         self._jetons: dict[str, str] = {}
         self._server: Any = None
         # Opérations réservées aux joueurs identifiés, par type de message.
@@ -310,6 +311,7 @@ class ServeurWebSocket:
         # Opérations de jeu : le joueur doit être dans la partie désignée.
         self._handlers_partie: dict[str, HandlerPartie] = {
             "action": self._action,
+            "reaction": self._reaction,
             "resync_request": self._resync_request,
             "abandonner": self._abandonner,
         }
@@ -1124,6 +1126,36 @@ class ServeurWebSocket:
                 ),
                 partie_id=partie.partie_id,
                 tick=pose.applied_tick,
+            )
+
+    async def _reaction(
+        self,
+        canal: CanalClient,
+        joueur: Joueur,
+        partie: PartieReseau,
+        payload: dict[str, Any],
+    ) -> None:
+        """Diffuse une réaction non intrusive à l'autre participant, avec délai anti-spam."""
+        maintenant = time.monotonic()
+        precedente = self._dernieres_reactions.get(joueur.joueur_id, -10.0)
+        if maintenant - precedente < 1.0:
+            return
+        self._dernieres_reactions[joueur.joueur_id] = maintenant
+        pseudo = joueur.pseudo
+        for identifiant in partie.joueurs:
+            if identifiant == joueur.joueur_id:
+                continue
+            destinataire = self.joueurs.get(identifiant)
+            if destinataire is None or destinataire.canal is None:
+                continue
+            destinataire.canal.envoyer_en_fond(
+                "game_event",
+                {
+                    "event_type": "reaction",
+                    "data": {"reaction": payload["reaction"], "pseudo": pseudo},
+                },
+                partie_id=partie.partie_id,
+                tick=0,
             )
 
     async def _resync_request(

@@ -59,18 +59,42 @@ def test_adresse_refusee_avec_un_message(hote, port, message):
         lire_adresse(hote, port)
 
 
-def test_valider_saisie_duel_lit_l_adresse_et_refuse_le_port_zero():
-    from aiematour.client.parametres_duel import MODE_DUEL, valider_saisie
+def test_valider_saisie_creer_lit_l_adresse_et_refuse_le_port_zero():
+    from aiematour.client.parametres_duel import MODE_CREER, valider_saisie
 
-    saisie = valider_saisie(MODE_DUEL, " Bob ", "192.168.1.20:9000", "8765")
-    assert (saisie.mode, saisie.pseudo) == (MODE_DUEL, "Bob")
-    assert (saisie.hote, saisie.port) == ("192.168.1.20", 9000)
+    saisie = valider_saisie(MODE_CREER, " Bob ", "192.168.1.20:9000", "8765")
+    assert (saisie.mode, saisie.pseudo) == (MODE_CREER, "Bob")
+    assert (saisie.hote, saisie.port, saisie.salon) == ("192.168.1.20", 9000, None)
     with pytest.raises(ParametresInvalides):
-        valider_saisie(MODE_DUEL, "Bob", "192.168.1.20", "0")
+        valider_saisie(MODE_CREER, "Bob", "192.168.1.20", "0")
     with pytest.raises(ParametresInvalides):
-        valider_saisie(MODE_DUEL, "", "192.168.1.20", "8765")
+        valider_saisie(MODE_CREER, "", "192.168.1.20", "8765")
     with pytest.raises(ParametresInvalides):
-        valider_saisie(MODE_DUEL, "Bob", "", "8765")
+        valider_saisie(MODE_CREER, "Bob", "", "8765")
+
+
+def test_le_code_du_salon_est_normalise_et_facultatif():
+    from aiematour.client.parametres_duel import (
+        MODE_REJOINDRE,
+        valider_saisie,
+        valider_salon,
+    )
+
+    assert valider_salon("") is None and valider_salon("   ") is None
+    assert valider_salon(" k7m2p ") == "K7M2P"
+    for mauvais in ("AB CD", "A!B", "é" * 3, "x" * 65):
+        with pytest.raises(ParametresInvalides, match="code"):
+            valider_salon(mauvais)
+
+    saisie = valider_saisie(MODE_REJOINDRE, "Bob", "10.0.0.2", "8765", "k7m2p")
+    assert saisie.salon == "K7M2P"
+    assert valider_saisie(MODE_REJOINDRE, "Bob", "10.0.0.2", "8765").salon is None
+
+
+def test_le_code_n_est_lu_que_pour_rejoindre():
+    from aiematour.client.parametres_duel import MODE_CREER, valider_saisie
+
+    assert valider_saisie(MODE_CREER, "Bob", "10.0.0.2", "8765", "K7M2P").salon is None
 
 
 def test_valider_saisie_solo_exige_adresse_et_port():

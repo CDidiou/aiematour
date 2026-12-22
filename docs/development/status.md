@@ -104,7 +104,7 @@ Décisions prises avec le porteur : un seul bouton de duel, et suppression du so
 Réalisé :
 
 - le client ne lance plus aucun sous-processus serveur : `client/local_server.py`, `client/hebergement.py` et le marqueur `--aiematour-serveur` de `client/__main__.py` sont supprimés ; `SessionDuel` perd la phase de démarrage, `heberger`, `rejoindre`, `est_hote` et `adresse_partage` ;
-- un seul parcours de duel (`SessionDuel.duel`, bouton « DUEL EN RÉSEAU LOCAL » de l'accueil, pseudo + adresse + port) : lister les salons, rejoindre le duel ouvert au plus petit identifiant, sinon créer le sien ; seul dans son salon, le joueur relit la liste toutes les 2 secondes et, si un salon rival d'identifiant plus petit apparaît, quitte le sien pour le rejoindre (deux recherches simultanées convergent) ; un duel rempli entre-temps relance la recherche (3 essais) ;
+- un parcours de duel (`SessionDuel.duel`, bouton « DUEL EN RÉSEAU LOCAL » de l'accueil, pseudo + adresse + port, remplacé à l'étape 3 bis ci-dessous) : lister les salons, rejoindre le duel ouvert au plus petit identifiant, sinon créer le sien ; seul dans son salon, le joueur relit la liste toutes les 2 secondes et, si un salon rival d'identifiant plus petit apparaît, quitte le sien pour le rejoindre (deux recherches simultanées convergent) ; un duel rempli entre-temps relance la recherche (3 essais) ;
 - le solo local est supprimé : `client/local_game.py` (`PartieLocale`), `game.main`, `executer_boucle`, `selectionner_regles`, l'option `--difficulty` et leurs tests ; `client/game.py` ne garde que la fenêtre, le son de fin et la musique ;
 - les exceptions d'architecture du client (`EXCEPTIONS_CLIENT`) disparaissent : le client n'importe plus rien du serveur ;
 - les tests de bout en bout lancent le serveur par un utilitaire de test (`tests/support/network/serveur_processus.py`), comme le ferait l'utilisateur ; l'écart « serveur orphelin » (échec attendu) disparaît avec l'hébergement par le client ;
@@ -115,3 +115,40 @@ Vérifié (Linux, Python 3.13, pilote vidéo SDL factice) : suite complète, 1 3
 Non vérifié : essai manuel du duel avec le nouveau parcours sur deux PC, essai du solo sous Windows après retrait du chemin local, essai à l'écran avec le thème réel. L'étape n'est pas déclarée terminée tant que ces essais ne sont pas faits.
 
 Note : la documentation cite `scripts/lancer_serveur_solo.sh` et `.bat`, absents de l'archive fournie.
+
+### Étape 3 bis : accueil des salons (20 décembre 2026)
+
+Retour du porteur après l'essai de l'étape 3 : un serveur héberge plusieurs salons, l'appariement automatique ne convient donc pas. Décisions : un accueil des salons à deux options (créer, rejoindre) ; l'identifiant de salon vient du serveur ; pas de découverte de serveurs ; le serveur reste indépendant du client (quitter le salon ne l'arrête pas ; arrêt sur inactivité ou à la main) ; le solo enchaîne seul (connexion, salon, partie) sans accueil des salons.
+
+Réalisé :
+
+- serveur : code de salon court (5 caractères, alphabet sans `0 O 1 I L`, unique parmi les salons existants) à la place de l'identifiant de 16 caractères ;
+- `SessionDuel.creer` et `SessionDuel.rejoindre(salon=None)` remplacent `duel` ; sans code, nouvelle phase `CHOIX` avec la liste des salons ouverts (actualisée toutes les 2 secondes, un refus ramène à la liste) ; l'appariement automatique, la règle de convergence et la veille sont supprimés ;
+- serveur pas encore lancé, pour le solo et la création : la session attend et réessaie toutes les 2 secondes (`attend_serveur`, fenêtre d'explication, bouton Annuler) au lieu de s'arrêter ; la liaison signale `injoignable` quand le serveur n'a jamais répondu ; pour rejoindre, ou après une première connexion, le comportement d'erreur est inchangé ;
+- écrans : `EcranSalons` (créer, rejoindre, retour), saisie créer et rejoindre (code facultatif, mis en majuscules), salon du créateur avec adresse et code à communiquer, liste de choix ;
+- tests : session (créer, rejoindre, liste, attente), écrans, application, paramètres, serveur (code court), et de bout en bout avec un vrai serveur (plusieurs salons sur un même serveur, bon salon par son code, choix dans la liste, code inconnu, serveur lancé après le client) ;
+- documentation alignée (`decisions`, `menu`, `interaction`, `current`, `deployment`, `README`, catalogue de tests).
+
+Vérifié (Linux, Python 3.13, pilote vidéo SDL factice) : suite complète, 1 348 réussis et le seul échec connu (thème `classic`) ; mypy sans erreur. Non vérifié : essai manuel sur deux PC avec l'accueil des salons, et attente d'un serveur lancé à la main sous Windows.
+
+### Zones de jeu : énergie, cartes, effets d'emoji (22 décembre 2026)
+
+Suite de la refonte décrite dans `client/terrain.md` (étapes 4 et 5, en partie).
+
+Réalisé :
+
+- le panneau du bas est séparé en deux zones du layout, `energie` (32) et `cartes` (128), chacune avec son repère local ; `rendering/panel.py` expose `dessiner_energie` et `dessiner_cartes` ; les clics des cartes passent par `position_locale(layout.cartes, …)`, la barre d'énergie n'est pas cliquable ;
+- `client/effets.py` : liste d'effets d'emoji (emoji, camp d'origine, âge, durée), plusieurs à la fois, 2,5 s ; `rendering/champ.py` les dessine après la rotation du camp B, en fonction de leur âge ; la superposition plein écran de `EcranSession` disparaît ;
+- polices d'emoji : chargées depuis le thème (clé `emoji` de `[polices]`), plus aucune recherche de police sur le système ; le repli ASCII se déclenche enfin quand le glyphe manque (`Font.metrics` répond aussi pour un glyphe absent, d'où le carré affiché auparavant) ; rendu mis en cache dans `rendering/emoji.py` ;
+- tests en coordonnées logiques : `test_game.py`, `test_reactions.py`, `test_network_graphics_loop.py` (plus de monkeypatch de `position_locale`, plus de clic en coordonnées locales ni de surface trop petite), complétés par `test_controls_zones.py`, `test_display.py`, `test_layout.py`, `test_resolution.py` (constantes périmées 480 × 798) ;
+- mypy : les trois erreurs (`identity.py`, `panel.py`, `display.py`) sont corrigées.
+
+Non fait : surimpression de fin de partie et de sortie limitée au terrain, zone de debug (`rendering/debug.py` reste vide), essai manuel sous Windows avec le thème réel. La déclaration `emoji` du thème et le fichier de police sont à ajouter au thème, absent de l'archive.
+
+### Emoji : images du thème (22 décembre 2026)
+
+Essai du porteur : avec `NotoColorEmoji.ttf`, pygame-ce 2.5.8 sous Windows répond « Couldn't find glyph » (le fichier contient pourtant les glyphes ; Segoe UI Emoji fonctionne). Décision : les emoji de réaction sont des images PNG du thème (`emoji_rire`, `emoji_grr` dans `[images]`), la police `emoji` ne sert plus que de repli.
+
+Réalisé : `RenduEmoji` prend les images en priorité ; `EcranSession` les charge depuis le thème et ne charge la police que s'il en manque une ; la détection d'un glyphe absent tolère un caractère manquant non rendable ; les emoji sans image ni glyphe sont signalés dans les logs ; tests unitaires et d'intégration, documentation du thème.
+
+Non fait : la déclaration des deux images dans le thème réel (hors archive) ; les deux PNG sont livrés à part.

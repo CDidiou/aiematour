@@ -27,11 +27,16 @@ from tests.support.network.ws_bench import (  # noqa: F401  (fixture « banc »)
 from aiematour.client.controls import traiter_evenements
 from aiematour.client.display import dessiner
 from aiematour.client.game_client import EtatConnexion
+from aiematour.client.layout import GameLayout
 from aiematour.common.camp import Camp
 from aiematour.common.characters import PERSONNAGES
-from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.common.terrain import HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 
-# Un contrôleur sans fenêtre : l'écran réel ne sert qu'au redimensionnement.
+LAYOUT = GameLayout.creer()
+
+# Un contrôleur sans fenêtre : la souris est déjà en coordonnées logiques
+# (``Resolution.souris`` a ses propres tests) ; l'écran réel ne sert qu'au
+# redimensionnement.
 RESOLUTION = SimpleNamespace(
     souris=lambda position: position, actualiser=lambda ecran: None
 )
@@ -61,9 +66,8 @@ def jouer(client, resultat: dict) -> None:
     """Corps du fil graphique : fenêtre factice, boucle, puis capture du rendu."""
     pygame.init()
     pygame.font.init()
-    hauteur = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
-    ecran = pygame.display.set_mode((LARGEUR_TERRAIN, hauteur))
-    surface = pygame.Surface((LARGEUR_TERRAIN, hauteur))
+    ecran = pygame.display.set_mode((LAYOUT.largeur, LAYOUT.hauteur))
+    surface = pygame.Surface((LAYOUT.largeur, LAYOUT.hauteur))
     polices = (pygame.font.Font(None, 16), pygame.font.Font(None, 36))
     pygame.time.set_timer(pygame.QUIT, 15000, loops=1)  # garde-fou
     try:
@@ -71,8 +75,8 @@ def jouer(client, resultat: dict) -> None:
         boucle(ecran, surface, polices, client)
         couleurs = {
             surface.get_at((x, y))[:3]
-            for x in range(0, LARGEUR_TERRAIN, 40)
-            for y in range(0, hauteur, 40)
+            for x in range(0, LAYOUT.largeur, 40)
+            for y in range(0, LAYOUT.hauteur, 40)
         }
         resultat["couleurs"] = len(couleurs)
     finally:
@@ -92,8 +96,11 @@ async def test_un_clic_dans_la_boucle_pose_un_soldat_sur_le_serveur_et_l_ecran_s
             await asyncio.sleep(0.01)
         await asyncio.sleep(0.2)
         # Bob joue le camp B : il voit le terrain retourné, son côté est en bas.
+        # Le clic est en coordonnées logiques de l'écran : POSE_A est un point du
+        # terrain tel que Bob le voit, donc dans le repère local du terrain.
+        clic_logique = (LAYOUT.terrain.x + POSE_A[0], LAYOUT.terrain.y + POSE_A[1])
         pygame.event.post(
-            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=POSE_A)
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=clic_logique)
         )
         for _ in range(300):  # le serveur juge la pose au tick suivant
             await banc.avancer()
@@ -110,5 +117,9 @@ async def test_un_clic_dans_la_boucle_pose_un_soldat_sur_le_serveur_et_l_ecran_s
     assert [s.perso.nom for s in posés] == [
         PERSONNAGES[0].nom
     ]  # une seule pose, côté serveur
+    # Bob voit le terrain retourné : le point cliqué est tourné de 180° dans le monde.
+    # (le soldat avance dès qu'il est posé : seule l'ordonnée de départ est approchée)
+    assert posés[0].x == pytest.approx(LARGEUR_TERRAIN - 1 - POSE_A[0], abs=1)
+    assert posés[0].y == pytest.approx(HAUTEUR_TERRAIN - 1 - POSE_A[1], abs=40)
     assert resultat["couleurs"] > 3  # le terrain, le panneau et le soldat sont dessinés
     assert client.connexion.etat is EtatConnexion.FERMEE

@@ -28,7 +28,7 @@ Le client ne lance jamais de serveur. Le projet distingue deux façons de démar
 
 | Mode | Qui démarre le processus | Usage |
 |---|---|---|
-| **Serveur autonome** | L'opérateur ou l'un des joueurs, via `aiematour-serveur` | Duel sur le LAN : les deux joueurs saisissent l'adresse de cette machine (menu « Duel en réseau local ») ; peut aussi tourner sur une machine dédiée |
+| **Serveur autonome** | L'opérateur ou l'un des joueurs, via `aiematour-serveur` | Duel sur le LAN : les joueurs saisissent l'adresse et le port de cette machine ; l'un crée un salon, l'autre le rejoint avec son code (menu « Duel en réseau local ») ; peut aussi tourner sur une machine dédiée |
 | **Serveur solo** | Le joueur, via `aiematour-serveur-solo` | Écoute sur la boucle locale ; affiche l'adresse et le port à saisir dans le client ; s'arrête après 60 minutes sans connexion. Utilisé par le bouton `JOUER` du client |
 
 

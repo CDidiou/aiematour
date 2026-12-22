@@ -5,12 +5,13 @@ from collections.abc import Iterable
 
 import pygame
 
-from aiematour.client.display import rectangle_carte
 from aiematour.client.game_client import PartieClient
+from aiematour.client.layout import GameLayout, position_locale
+from aiematour.client.rendering.champ import position_camp_vers_terrain
+from aiematour.client.rendering.panel import rectangle_carte
 from aiematour.client.resolution import Resolution
 from aiematour.common.camp import Camp
 from aiematour.common.characters import PERSONNAGES
-from aiematour.common.terrain import HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.resources.manager import GestionnaireRessources
 
 logger = logging.getLogger(__name__)
@@ -71,18 +72,26 @@ def traiter_evenements(
             if position is None:
                 continue
 
-            x, y = position
-            for i in range(len(PERSONNAGES)):
-                if rectangle_carte(i).collidepoint(position):
-                    choisi = i
-                    jouer_clic()
-                    break
-            else:
-                if mon_camp is Camp.B:
-                    x = LARGEUR_TERRAIN - 1 - x
-                    y = HAUTEUR_TERRAIN - 1 - y
-                client.poser(PERSONNAGES[choisi].nom, x, y)
-                jouer_clic()
+            # Les clics sont convertis séparément dans le repère de chaque zone.
+            layout = GameLayout.creer()
+            local_cartes = position_locale(layout.cartes, position)
+            if local_cartes is not None:
+                for i in range(len(PERSONNAGES)):
+                    if rectangle_carte(i).collidepoint(local_cartes):
+                        choisi = i
+                        jouer_clic()
+                        break
+                continue
+
+            if layout.energie.collidepoint(position):
+                continue  # la barre d'énergie n'est pas cliquable
+
+            local_terrain = position_locale(layout.terrain, position)
+            if local_terrain is None:
+                continue
+            x, y = position_camp_vers_terrain(local_terrain, mon_camp)
+            client.poser(PERSONNAGES[choisi].nom, x, y)
+            jouer_clic()
 
         elif evenement.type == pygame.VIDEORESIZE:
             resolution.actualiser(ecran)

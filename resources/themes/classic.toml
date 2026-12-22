@@ -20,6 +20,8 @@ pirate = "images/personnages/pirate.png"
 mage = "images/personnages/mage.png"
 tour = "images/decors/sprite_tour.png"
 menu = "images/interface/img_menu2.png"
+emoji_rire = "images/interface/emoji_rire.png"
+emoji_grr = "images/interface/emoji_grr.png"
 
 [sons]
 # musique_menu = "sounds/musics/menu.ogg"

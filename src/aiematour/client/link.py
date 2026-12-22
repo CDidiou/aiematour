@@ -200,11 +200,13 @@ class LiaisonServeur:
             log.exception("Erreur inattendue dans la liaison serveur")
             self._terminer("Erreur interne de la liaison réseau.")
 
-    def _terminer(self, message: str | None) -> None:
+    def _terminer(self, message: str | None, *, injoignable: bool = False) -> None:
         with self._etat.verrou:
             self._etat.ouverte = False
             if self._etat.statut.etat is not EtatConnexion.FERMEE or message:
-                self._etat.statut = StatutConnexion(EtatConnexion.FERMEE, message)
+                self._etat.statut = StatutConnexion(
+                    EtatConnexion.FERMEE, message, injoignable
+                )
 
     def _boucle(self) -> None:
         deja_connecte = self._etat.jeton is not None  # reprise demandée dès le départ
@@ -220,7 +222,8 @@ class LiaisonServeur:
                 log.info("Connexion impossible à %s : %s", self._p.adresse, erreur)
                 if not deja_connecte:
                     self._terminer(
-                        f"Impossible de joindre le serveur {self._p.adresse}."
+                        f"Impossible de joindre le serveur {self._p.adresse}.",
+                        injoignable=True,
                     )
                     return
                 perdu_depuis = perdu_depuis or time.monotonic()

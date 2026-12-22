@@ -2,7 +2,7 @@
 
 Le menu exprime une intention :
 - jouer en solo via un serveur indépendant (adresse et port, préremplis à `127.0.0.1:8766`) ;
-- jouer un duel en réseau local (pseudo, adresse et port du serveur, préremplis avec les dernières valeurs saisies) : le client rejoint le duel ouvert s'il y en a un, sinon en crée un ;
+- jouer un duel en réseau local, via l'accueil des salons : créer un salon, ou en rejoindre un (pseudo, adresse et port du serveur préremplis avec les dernières valeurs saisies, et code du salon pour rejoindre) ;
 - afficher les personnages ;
 - modifier les paramètres.
 Un orchestrateur décide ensuite quel client créer et quel écran afficher.
@@ -133,12 +133,13 @@ Le lancement du client (`aiematour`, ou `python -m aiematour.client`) ouvre une 
 
 | Écran | Rôle |
 |---|---|
-| `EcranAccueil` | Choix du parcours : `JOUER` (solo), `DUEL EN RÉSEAU LOCAL`, `CARTES`, `RÉGLAGES`, `QUITTER`. |
+| `EcranAccueil` | Choix du parcours : `JOUER` (solo), `DUEL EN RÉSEAU LOCAL` (accueil des salons), `CARTES`, `RÉGLAGES`, `QUITTER`. |
+| `EcranSalons` | Accueil des salons du duel : `CRÉER UN SALON`, `REJOINDRE UN SALON`, `RETOUR`. |
 | `EcranSaisie` | Pseudo, adresse, port (et difficulté en solo) ; validation par `parametres_duel`, mémorisation des préférences, ouverture de la session. |
 | `EcranCartes` | Catalogue des six personnages : portrait, statistiques, forces et faiblesses. |
 | `EcranReglages` | Thème (si plusieurs sont installés) et difficulté du solo, enregistrés dans les préférences ; le thème n'est chargé qu'au lancement suivant. |
 | `EcranSession` | Salon et partie d'une `SessionDuel` dans la même fenêtre ; « Retour au menu » revient à l'accueil sans relancer de processus. |
 
-Le duel suit un seul parcours (`SessionDuel.duel`) : après connexion, le client liste les salons, rejoint le duel ouvert au plus petit identifiant, sinon crée le sien et attend. Seul dans son salon, il relit la liste toutes les 2 secondes ; si un salon rival plus ancien (identifiant plus petit) apparaît, il le rejoint, ce qui fait converger deux joueurs qui cherchent en même temps. Le serveur est lancé à part (`aiematour-serveur`) ; le client n'en démarre aucun.
+Le serveur peut héberger plusieurs salons : le duel passe par l'accueil des salons, et la saisie demande toujours pseudo, adresse et port. **Créer** (`SessionDuel.creer`) demande au serveur un salon et affiche, au salon, l'adresse du serveur et le code du salon à communiquer à l'adversaire. **Rejoindre** (`SessionDuel.rejoindre`) entre dans le salon dont on donne le code ; sans code, la liste des salons ouverts du serveur est proposée et se met à jour toutes les 2 secondes. Pour le solo et la création, un serveur absent n'est pas une erreur : une fenêtre explique comment le lancer (`aiematour-serveur-solo` ou `aiematour-serveur`), le client réessaie seul et enchaîne dès qu'il répond. Le serveur est lancé à part ; le client n'en démarre ni n'en arrête aucun.
 
 Les composants (`composants.py`) fournissent le bouton et le champ de texte (curseur, suppression, flèches, Ctrl+V). Le menu Tkinter, le sous-processus `--aiematour-jeu` et les adaptateurs Tkinter sont retirés (lot 3) ; l'hébergement par le client (`ServeurLocal`, `--aiematour-serveur`) et le solo local (`PartieLocale`, `game.main`) le sont à l'étape 3.

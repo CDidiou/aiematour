@@ -19,13 +19,11 @@ from aiematour.common.camp import Camp
 # x augmente vers la droite.
 # y augmente vers le bas.
 
-LARGEUR_TERRAIN = 480
-HAUTEUR_TERRAIN = 600
+LARGEUR_TERRAIN = 432
+HAUTEUR_TERRAIN = 576
 
 MILIEU = HAUTEUR_TERRAIN // 2
 CENTRE_X = LARGEUR_TERRAIN // 2
-
-HAUTEUR_PANNEAU = 130
 
 _FRACTIONS_X = (0.1875, 0.5, 0.8125)
 _FRACTIONS_Y_CAMP_B = (0.1833, 0.0917, 0.1833)

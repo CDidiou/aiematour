@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable, Mapping
+from typing import cast
 
 import pygame
 
@@ -22,14 +23,31 @@ from aiematour.client.ecrans_duel import (
     dessiner_surcouche_partie,
     traiter_evenements_session,
 )
+from aiematour.client.effets import Effets, Origine
 from aiematour.client.game import jouer_musique, son_de_fin
+from aiematour.client.layout import GameLayout, position_locale
+from aiematour.client.rendering.champ import couleur_theme
+from aiematour.client.rendering.emoji import NOMS_IMAGES_REACTIONS, RenduEmoji
+from aiematour.client.rendering.identity import (
+    LIBELLES_REACTIONS,
+    GeometrieReactions,
+)
 from aiematour.client.resolution import Resolution
 from aiematour.client.session_duel import Phase, SessionDuel
 from aiematour.client.view import Issue, VueJeu
 from aiematour.common.actions import ResultatAction
+from aiematour.common.reactions import REACTIONS
 from aiematour.resources.manager import GestionnaireRessources
 
 log = logging.getLogger(__name__)
+
+# Une réaction par seconde au plus ; l'animation (2,5 s) est dans ``effets``.
+DELAI_ENTRE_REACTIONS_S = 1.0
+# Police d'emoji : déclarée par le thème (clé ``emoji`` de ``[polices]``).
+NOM_POLICE_EMOJI = "emoji"
+# 109 px est la taille native des polices d'emoji en bitmaps (Noto Color Emoji) ;
+# l'emoji est ensuite réduit à la hauteur voulue, par ``RenduEmoji``.
+TAILLE_POLICE_EMOJI = 109
 
 
 def evenements_de_partie(
@@ -93,6 +111,10 @@ class EcranSession:
         self._issue_precedente: Issue | None = None
         self._musique = False
         self._vue: VueJeu | None = None
+        self._effets = Effets()
+        self._rendu_emoji: RenduEmoji | None = None
+        self._dernier_envoi_reaction = -10.0
+        self._temps_session = 0.0
 
     # -- Cycle de vie ---------------------------------------------------------------
 
@@ -120,6 +142,7 @@ class EcranSession:
             )
             vue = partie.vue() if session.partie is not None else None
             if session.partie is not None and vue is not None:
+                restants = self._traiter_reactions(restants)
                 continuer, self._choisi, self._afficher_portee = traiter_evenements(
                     restants,
                     session.partie,
@@ -142,6 +165,14 @@ class EcranSession:
     def mettre_a_jour(self, ecoule: float) -> None:
         session = self.session
         session.mettre_a_jour(ecoule)
+        self._temps_session += max(0.0, ecoule)
+        self._effets.mettre_a_jour(ecoule)
+        reaction = session.reaction_adverse
+        if reaction is not None:
+            emoji = reaction.get("reaction")
+            if isinstance(emoji, str):
+                self._effets.ajouter(emoji, Origine.ADVERSAIRE)
+            session.reaction_adverse = None
         partie = session.partie if session.phase is Phase.PARTIE else None
         if (partie is not None) != self._musique:
             self._musique = partie is not None
@@ -164,6 +195,16 @@ class EcranSession:
         session, theme = self.session, self._ressources.theme
         vue = self._vue
         if session.phase is Phase.PARTIE and vue is not None:
+            salon = session.salon
+            joueur = salon.moi.pseudo if salon and salon.moi else session.pseudo
+            if session.mode_solo:
+                adversaire = f"IA ({session.difficulte.upper()})"
+            else:
+                adversaire = (
+                    salon.adversaire.pseudo
+                    if salon and salon.adversaire
+                    else "Adversaire"
+                )
             dessiner(
                 surface,
                 self._polices,
@@ -174,9 +215,14 @@ class EcranSession:
                 theme,
                 afficher_portee=self._afficher_portee,
                 aide_sortie=AIDE_SORTIE_DUEL,
+                nom_joueur=joueur,
+                nom_adversaire=adversaire,
+                effets=self._effets.actifs,
+                rendu_emoji=self._emoji(),
             )
+            surface_contenu = surface.subsurface(GameLayout.creer().contenu_partie)
             dessiner_surcouche_partie(
-                surface,
+                surface_contenu,
                 self._polices,
                 session,
                 confirmation_abandon=self._confirmation,
@@ -189,5 +235,74 @@ class EcranSession:
                 surface, self._polices, session, theme, souris
             )
 
+    def _traiter_reactions(
+        self, evenements: list[pygame.event.Event]
+    ) -> list[pygame.event.Event]:
+        """Envoie la réaction correspondant à une des deux cases fixes."""
+        restants = []
+        layout = GameLayout.creer()
+        geometrie = GeometrieReactions(layout.identite_basse.width)
+        for evenement in evenements:
+            if evenement.type == pygame.MOUSEBUTTONDOWN and evenement.button == 1:
+                position = self._resolution.souris(evenement.pos)
+                if position is None:
+                    continue
+                locale = position_locale(layout.identite_basse, position)
+                if locale is not None:
+                    index = geometrie.index_a(locale)
+                    if index is not None:
+                        self._envoyer_reaction(REACTIONS[index])
+                        continue
+            restants.append(evenement)
+        return restants
 
-__all__ = ["EcranSession", "evenements_de_partie"]
+    def _envoyer_reaction(self, reaction: str) -> None:
+        """Envoie la réaction choisie, au plus une par ``DELAI_ENTRE_REACTIONS_S``."""
+        if self._temps_session - self._dernier_envoi_reaction < DELAI_ENTRE_REACTIONS_S:
+            return
+        self._effets.ajouter(reaction, Origine.MOI)
+        self._dernier_envoi_reaction = self._temps_session
+        self.session.envoyer_reaction(reaction)
+
+    def _emoji(self) -> RenduEmoji:
+        """Rendu des emoji, créé au premier besoin avec les ressources du thème.
+
+        Les images d'emoji du thème passent avant la police d'emoji, qui n'est
+        chargée que s'il manque l'image d'un emoji.
+        """
+        if self._rendu_emoji is None:
+            declarees = getattr(self._ressources.theme, "images", {})
+            images = {
+                emoji: self._image_theme(nom)
+                for emoji, nom in NOMS_IMAGES_REACTIONS.items()
+                if nom in declarees
+            }
+            police = None
+            if len(images) < len(NOMS_IMAGES_REACTIONS):
+                police = cast(
+                    pygame.font.Font,
+                    self._ressources.police(NOM_POLICE_EMOJI, TAILLE_POLICE_EMOJI),
+                )
+            couleur = couleur_theme(
+                self._ressources.theme,
+                ("game", "hud", "texte"),
+                ("general", "texte"),
+                defaut=(255, 255, 255),
+            )
+            self._rendu_emoji = RenduEmoji(police, self._polices[0], couleur, images)
+        return self._rendu_emoji
+
+    def _image_theme(self, nom: str) -> pygame.Surface:
+        image = cast(pygame.Surface, self._ressources.image(nom))
+        # Le format d'affichage accélère les blits ; sans fenêtre (tests), on garde l'original.
+        if pygame.display.get_init() and pygame.display.get_surface():
+            return image.convert_alpha()
+        return image
+
+
+__all__ = [
+    "LIBELLES_REACTIONS",
+    "EcranSession",
+    "GeometrieReactions",
+    "evenements_de_partie",
+]

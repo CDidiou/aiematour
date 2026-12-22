@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import secrets
 import threading
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -31,6 +32,21 @@ class SalonInterne:
     partie_id: str | None = None
 
 
+# Code de salon à dicter ou à taper : sans caractères ambigus (0/O, 1/I/L).
+ALPHABET_CODE_SALON = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+LONGUEUR_CODE_SALON = 5
+
+
+def nouveau_code_salon(existants: Collection[str]) -> str:
+    """Code court, aléatoire, absent de ``existants`` (les salons actuels)."""
+    while True:
+        code = "".join(
+            secrets.choice(ALPHABET_CODE_SALON) for _ in range(LONGUEUR_CODE_SALON)
+        )
+        if code not in existants:
+            return code
+
+
 class GestionnaireSalons:
     """Applique les contraintes V1 : deux joueurs, aucun spectateur."""
 
@@ -48,7 +64,7 @@ class GestionnaireSalons:
             if joueur_id in self._salon_joueur:
                 raise SalonErreur("deja_dans_un_salon")
             salon = SalonInterne(
-                secrets.token_urlsafe(12),
+                nouveau_code_salon(self._salons),
                 mode,
                 difficulte,
                 joueur_id,

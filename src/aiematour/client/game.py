@@ -13,8 +13,9 @@ from typing import cast
 
 import pygame
 
+from aiematour.client.layout import LARGEUR_LOGIQUE, GameLayout
 from aiematour.client.view import Issue
-from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.common.terrain import LARGEUR_TERRAIN
 from aiematour.config.config_models import AppConfig, UserConfig, WindowSettings
 from aiematour.resources.adapters.audio_pygame import AdaptateurAudioPygame
 from aiematour.resources.adapters.pygame import AdaptateurPygame
@@ -22,9 +23,9 @@ from aiematour.resources.manager import GestionnaireRessources
 
 log = logging.getLogger(__name__)
 
-LARGEUR_MIN = 480
-HAUTEUR_MIN = 600
-HAUTEUR_FENETRE_BASE = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
+LARGEUR_MIN = 432
+HAUTEUR_MIN = 936
+HAUTEUR_FENETRE_BASE = GameLayout.creer().hauteur
 
 
 def creer_fenetre(preferences: WindowSettings | None = None) -> pygame.Surface:
@@ -78,7 +79,7 @@ def contexte_graphique(
     try:
         pygame.init()
         ecran = creer_fenetre(preferences.display.window)
-        surface_jeu = pygame.Surface((LARGEUR_TERRAIN, HAUTEUR_FENETRE_BASE))
+        surface_jeu = pygame.Surface((LARGEUR_LOGIQUE, HAUTEUR_FENETRE_BASE))
 
         # Les adaptateurs Pygame sont propres à ce processus client.
         adaptateur_graphique = AdaptateurPygame()

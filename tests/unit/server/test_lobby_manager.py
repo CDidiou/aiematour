@@ -42,3 +42,30 @@ def test_solo_refuse_second_joueur():
     salon = g.creer("j1", "Alice", "solo")
     with pytest.raises(SalonErreur, match="salon_solo_prive"):
         g.rejoindre("j2", "Bob", salon.salon_id)
+
+
+def test_le_code_d_un_salon_est_court_et_sans_caracteres_ambigus():
+    from aiematour.server.lobby_manager import (
+        ALPHABET_CODE_SALON,
+        LONGUEUR_CODE_SALON,
+    )
+
+    g = GestionnaireSalons()
+    codes = {g.creer(f"j{i}", f"J{i}", "duel").salon_id for i in range(50)}
+
+    assert len(codes) == 50  # jamais deux salons de même code
+    for code in codes:
+        assert len(code) == LONGUEUR_CODE_SALON
+        assert set(code) <= set(ALPHABET_CODE_SALON)
+    assert not set("01ILO") & set(ALPHABET_CODE_SALON)
+
+
+def test_un_code_deja_pris_n_est_pas_reattribue(monkeypatch):
+    from aiematour.server import lobby_manager
+
+    reponses = iter("AAAAABBBBB")
+    monkeypatch.setattr(lobby_manager.secrets, "choice", lambda _: next(reponses))
+
+    code = lobby_manager.nouveau_code_salon({"AAAAA"})
+
+    assert code == "BBBBB"

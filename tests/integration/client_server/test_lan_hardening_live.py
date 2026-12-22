@@ -113,22 +113,21 @@ def lancer_duel(tmp_path):
         serveur = ServeurProcessus(ouvert_au_lan=False, config=config)
         adresse = serveur.demarrer()
         a_fermer.append(serveur.arreter)
-        alice = SessionDuel.duel(
+        alice = SessionDuel.creer(
             "Alice",
             adresse.hote,
             adresse.port,
             fabrique_liaison=liaison_rapide(delai_reprise_s),
         )
         a_fermer.append(alice.fermer)
-        attendre(
-            lambda: alice.phase is Phase.SALON, alice
-        )  # aucun duel : il crée le sien
+        attendre(lambda: alice.phase is Phase.SALON, alice)  # Alice crée le salon
         relais = RelaisTcp(adresse.port)
         a_fermer.append(relais.fermer)
-        bob = SessionDuel.duel(
+        bob = SessionDuel.rejoindre(
             "Bob",
             "127.0.0.1",
             relais.port,
+            alice.salon.salon_id,
             fabrique_liaison=liaison_rapide(delai_reprise_s),
         )
         a_fermer.append(bob.fermer)

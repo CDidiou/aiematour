@@ -107,7 +107,7 @@ python -m aiematour.client
 
 Le menu, le salon et la partie s'affichent dans une seule fenêtre. Le menu permet de jouer en solo (`JOUER`), de jouer un duel en réseau local (`DUEL EN RÉSEAU LOCAL`), de consulter les caractéristiques des personnages et de modifier les réglages (thème, difficulté).
 
-Le client ne lance aucun serveur : il se connecte à un serveur démarré séparément (voir ci-dessous). Pour `JOUER`, lancer d'abord `aiematour-serveur-solo` (adresse et port préremplis : `127.0.0.1:8766`). Pour un duel, lancer `aiematour-serveur` sur l'un des PC, puis saisir son adresse et son port (8765) sur les deux postes : le premier arrivé crée le salon, le second le rejoint.
+Le client ne lance aucun serveur : il se connecte à un serveur démarré séparément (voir ci-dessous). Pour `JOUER`, lancer d'abord `aiematour-serveur-solo` (adresse et port préremplis : `127.0.0.1:8766`). Pour un duel, lancer `aiematour-serveur` sur l'un des PC, puis, dans `DUEL EN RÉSEAU LOCAL`, saisir son adresse et son port (8765) sur les deux postes : le premier crée un salon et communique son code (cinq caractères) au second, qui choisit « rejoindre » et le saisit (ou choisit dans la liste des salons ouverts). Un serveur peut héberger plusieurs salons. Si le serveur n'est pas encore lancé, le client attend qu'il le soit.
 
 Les niveaux proposés sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. Leurs paramètres sont décrits dans [`docs/game/balance.md`](docs/game/balance.md).
 

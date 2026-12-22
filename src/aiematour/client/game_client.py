@@ -51,6 +51,9 @@ class StatutConnexion:
 
     etat: EtatConnexion
     message: str | None = None
+    # Vrai si le serveur n'a jamais répondu (aucune connexion établie) : il n'est
+    # peut-être pas encore lancé, ce qui n'est pas une erreur définitive.
+    injoignable: bool = False
 
 
 def refus_connexion_indisponible(statut: StatutConnexion) -> ResultatAction:

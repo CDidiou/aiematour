@@ -12,17 +12,22 @@ pygame = pytest.importorskip("pygame")
 from tests.support.client.fake_game import vue_minimale
 
 from aiematour.client.display import dessiner
+from aiematour.client.effets import Effet, Origine
+from aiematour.client.game import HAUTEUR_FENETRE_BASE
+from aiematour.client.layout import GameLayout
+from aiematour.client.rendering.champ import position_effet
+from aiematour.client.rendering.emoji import RenduEmoji
 from aiematour.client.view import SoldatVue, TourVue
 from aiematour.common.actions import ResultatAction
 from aiematour.common.camp import Camp
-from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.common.terrain import HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 
 
 @pytest.fixture
 def surface():
     pygame.init()
     pygame.font.init()
-    yield pygame.Surface((LARGEUR_TERRAIN, HAUTEUR_TERRAIN + HAUTEUR_PANNEAU))
+    yield pygame.Surface((LARGEUR_TERRAIN, HAUTEUR_FENETRE_BASE))
     pygame.quit()
 
 
@@ -60,10 +65,11 @@ def test_le_rendu_dessine_une_vue_sans_toucher_au_moteur(surface, polices):
         ResultatAction(False, "energie_insuffisante", "Pas assez d'énergie"),
     )
 
+    terrain = GameLayout.creer().terrain
     couleurs = {
-        surface.get_at((x, y))[:3]
-        for x in range(0, LARGEUR_TERRAIN, 40)
-        for y in range(0, HAUTEUR_TERRAIN, 40)
+        surface.get_at((terrain.x + x, terrain.y + y))[:3]
+        for x in range(0, terrain.width, 40)
+        for y in range(0, terrain.height, 40)
     }
     assert (
         len(couleurs) > 3
@@ -86,18 +92,108 @@ def test_le_camp_b_voit_le_terrain_retourne_sans_retourner_le_panneau(surface, p
     dessiner(surface_a, polices, vue_a, 0, {})
     dessiner(surface_b, polices, vue_b, 0, {})
 
-    terrain_a = surface_a.subsurface((0, 0, LARGEUR_TERRAIN, HAUTEUR_TERRAIN)).copy()
-    terrain_b = surface_b.subsurface((0, 0, LARGEUR_TERRAIN, HAUTEUR_TERRAIN)).copy()
+    layout = GameLayout.creer()
+    terrain_a = surface_a.subsurface(layout.terrain).copy()
+    terrain_b = surface_b.subsurface(layout.terrain).copy()
     attendu = pygame.transform.rotate(terrain_a, 180)
     assert pygame.image.tobytes(terrain_b, "RGBA") == pygame.image.tobytes(
         attendu, "RGBA"
     )
-    panneau_a = surface_a.subsurface(
-        (0, HAUTEUR_TERRAIN, LARGEUR_TERRAIN, HAUTEUR_PANNEAU)
+
+    for zone in (layout.energie, layout.cartes):
+        zone_a = surface_a.subsurface(zone)
+        zone_b = surface_b.subsurface(zone)
+        assert pygame.image.tobytes(zone_b, "RGBA") == pygame.image.tobytes(
+            zone_a, "RGBA"
+        )
+
+
+def test_chaque_zone_se_dessine_dans_son_propre_rectangle(surface, polices):
+    layout = GameLayout.creer()
+    vue = vue_en_cours()
+    surface.fill((255, 0, 255))  # couleur qu'aucune zone n'utilise
+
+    dessiner(surface, polices, vue, 0, {})
+
+    # Tout l'écran logique est couvert par les zones : le fond magenta a disparu.
+    reste = pygame.mask.from_threshold(surface, (255, 0, 255), (1, 1, 1, 255))
+    assert reste.count() == 0
+    # Le bas de la barre d'énergie et le haut des cartes appartiennent à des zones
+    # distinctes : le rectangle de l'énergie ne déborde pas sur les cartes.
+    assert layout.energie.bottom == layout.cartes.top
+
+
+# -- Effets d'emoji -------------------------------------------------------------
+
+
+def rendu_emoji(polices):
+    return RenduEmoji(polices[0], polices[0])
+
+
+def effet(origine, age=0.5, colonne=1):
+    return Effet("😂", origine, age=age, colonne=colonne)
+
+
+def terrain_dessine(surface, polices, camp, effets):
+    layout = GameLayout.creer()
+    vue = replace(vue_en_cours(), mon_camp=camp)
+    surface.fill((0, 0, 0))
+    dessiner(
+        surface,
+        polices,
+        vue,
+        0,
+        {},
+        effets=effets,
+        rendu_emoji=rendu_emoji(polices),
     )
-    panneau_b = surface_b.subsurface(
-        (0, HAUTEUR_TERRAIN, LARGEUR_TERRAIN, HAUTEUR_PANNEAU)
+    return surface.subsurface(layout.terrain).copy()
+
+
+@pytest.mark.parametrize("camp", [Camp.A, Camp.B])
+@pytest.mark.parametrize("origine", [Origine.MOI, Origine.ADVERSAIRE])
+def test_un_effet_change_le_terrain_a_sa_position_locale(
+    surface, polices, camp, origine
+):
+    sans = terrain_dessine(surface, polices, camp, ())
+    avec = terrain_dessine(surface, polices, camp, (effet(origine),))
+
+    x, y = position_effet(effet(origine))
+    voisinage = pygame.Rect(0, 0, 60, 60)
+    voisinage.center = (x, y)
+    assert pygame.image.tobytes(avec.subsurface(voisinage), "RGBA") != (
+        pygame.image.tobytes(sans.subsurface(voisinage), "RGBA")
     )
-    assert pygame.image.tobytes(panneau_b, "RGBA") == pygame.image.tobytes(
-        panneau_a, "RGBA"
+
+
+@pytest.mark.parametrize("camp", [Camp.A, Camp.B])
+def test_mon_effet_part_du_bas_et_celui_de_l_adversaire_du_haut_pour_les_deux_camps(
+    camp,
+):
+    moi = position_effet(effet(Origine.MOI, age=0.0))
+    adverse = position_effet(effet(Origine.ADVERSAIRE, age=0.0))
+
+    assert moi[1] > HAUTEUR_TERRAIN // 2 > adverse[1]  # pas de rotation inverse
+    assert 0 <= moi[0] < LARGEUR_TERRAIN and 0 <= adverse[0] < LARGEUR_TERRAIN
+
+
+def test_un_effet_dessine_ne_deborde_pas_sur_les_autres_zones(surface, polices):
+    layout = GameLayout.creer()
+    dessiner(surface, polices, vue_en_cours(), 0, {})
+    base = surface.copy()
+
+    dessiner(
+        surface,
+        polices,
+        vue_en_cours(),
+        0,
+        {},
+        effets=(effet(Origine.MOI), effet(Origine.ADVERSAIRE, colonne=0)),
+        rendu_emoji=rendu_emoji(polices),
     )
+
+    for nom in ("identite_haute", "energie", "cartes"):
+        zone = getattr(layout, nom)
+        assert pygame.image.tobytes(
+            surface.subsurface(zone), "RGBA"
+        ) == pygame.image.tobytes(base.subsurface(zone), "RGBA")

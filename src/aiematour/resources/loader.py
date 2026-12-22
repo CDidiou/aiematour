@@ -98,9 +98,8 @@ class ChargeurRessources:
         """Charge une police ou utilise la police système si elle est facultative."""
         if isinstance(taille, bool) or not isinstance(taille, int) or taille <= 0:
             raise ValueError("La taille d'une police doit être un entier positif")
-
         try:
-            chemin = self._chemin_declare("polices", nom)
+            chemin = self._chemin_declare("polices", nom)            
         except RessourceInconnueError:
             log.debug("Police facultative non déclarée : %s", nom)
             return self._police_systeme(nom, taille)

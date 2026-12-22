@@ -21,6 +21,8 @@ from pydantic import (
     model_validator,
 )
 
+from aiematour.common.reactions import EmojiReaction
+
 
 class MessageInvalide(ValueError):
     """Message absent, inconnu ou invalide."""
@@ -240,6 +242,16 @@ class Action(EnveloppeClient[ActionPayload]):
     payload: ActionPayload
 
 
+class ReactionPayload(ModeleStrict):
+    reaction: EmojiReaction
+
+
+class Reaction(EnveloppeClient[ReactionPayload]):
+    type: Literal["reaction"]
+    partie_id: Identifiant
+    payload: ReactionPayload
+
+
 class ResyncRequestPayload(ModeleStrict):
     dernier_tick_recu: StrictInt | None = None
     derniere_seq_recue: StrictInt | None = None
@@ -420,6 +432,7 @@ MESSAGES_CLIENT: dict[str, type[EnveloppeClient[Any]]] = {
     "quitter_salon": QuitterSalon,
     "pret": Pret,
     "action": Action,
+    "reaction": Reaction,
     "resync_request": ResyncRequest,
     "ping": Ping,
     "abandonner": Abandonner,

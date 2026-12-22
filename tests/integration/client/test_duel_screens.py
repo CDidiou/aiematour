@@ -9,13 +9,16 @@ pygame = pytest.importorskip("pygame")
 from tests.support.client.fake_duel import (
     HOTE,
     INVITE,
-    banc_duel,
+    banc_creer,
+    banc_rejoindre,
     msg_debut,
     msg_fin,
     msg_salon,
+    msg_salons,
     msg_snapshot,
     participant,
     premier_au_salon,
+    salon,
     second_au_salon,
 )
 
@@ -80,7 +83,7 @@ def test_chaque_phase_se_dessine_et_rend_ses_boutons(ecran, polices):
     deux = dessiner_session(ecran, polices, banc.session)
     assert deux[0].actif
 
-    attente = banc_duel()
+    attente = banc_creer()
     assert [b.action for b in dessiner_session(ecran, polices, attente.session)] == [
         Action.ANNULER
     ]
@@ -91,7 +94,7 @@ def test_chaque_phase_se_dessine_et_rend_ses_boutons(ecran, polices):
 
 
 def test_une_session_fermee_propose_le_retour_au_menu(ecran, polices):
-    banc = banc_duel()
+    banc = banc_creer()
     banc.liaison.morte("Connexion impossible")
     banc.avancer(images=3)
     assert banc.session.phase is Phase.FERMEE
@@ -256,3 +259,72 @@ def test_le_bandeau_signale_la_reconnexion(ecran, polices):
     dessiner_bandeau(ecran, polices[0], banc.session)
 
     assert ecran.get_at((300, 5))[:3] != (0, 0, 0)  # une bande colorée en haut
+
+
+def test_l_attente_du_serveur_s_explique_et_propose_d_annuler(ecran, polices):
+    banc = banc_creer()
+    banc.liaison.morte("Impossible de joindre le serveur.", injoignable=True)
+    banc.avancer()
+    assert banc.session.attend_serveur
+
+    boutons = dessiner_session(ecran, polices, banc.session)
+
+    assert [b.action for b in boutons] == [Action.ANNULER]
+    assert (
+        traiter_evenements_session(
+            [clic(zone(boutons, Action.ANNULER).center)],
+            banc.session,
+            RESOLUTION,
+            boutons,
+        )
+        is True
+    )
+    assert banc.session.phase is Phase.FERMEE and not banc.session.erreur
+
+
+def test_le_salon_du_createur_affiche_serveur_et_code(ecran, polices):
+    banc = premier_au_salon()
+
+    dessiner_session(ecran, polices, banc.session)  # ne lève pas
+
+    assert banc.session.adresse == "192.168.1.20:8765"
+    assert banc.session.salon.salon_id
+
+
+def _banc_au_choix(*salons_ouverts):
+    banc = banc_rejoindre(None)
+    banc.liaison.connecter(INVITE)
+    banc.avancer()
+    banc.liaison.recoit(msg_salons(*salons_ouverts))
+    banc.avancer()
+    assert banc.session.phase is Phase.CHOIX
+    return banc
+
+
+def test_le_choix_liste_les_salons_ouverts_et_un_clic_rejoint(ecran, polices):
+    banc = _banc_au_choix(
+        salon([participant("Ana", "a")], salon_id="K7M2P"),
+        salon([participant("Eli", "e")], salon_id="B4R9T"),
+    )
+    boutons = dessiner_session(ecran, polices, banc.session)
+    assert [b.action for b in boutons] == [
+        Action.CHOISIR,
+        Action.CHOISIR,
+        Action.ANNULER,
+    ]
+    assert [b.salon_id for b in boutons[:2]] == ["B4R9T", "K7M2P"]
+    assert "Eli" in boutons[0].libelle
+
+    traiter_evenements_session(
+        [clic(boutons[1].zone.center)], banc.session, RESOLUTION, boutons
+    )
+
+    assert banc.liaison.envoyes[-1] == ("rejoindre_salon", {"salon_id": "K7M2P"}, {})
+
+
+def test_le_choix_sans_salon_ouvert_s_explique(ecran, polices):
+    banc = _banc_au_choix()
+
+    boutons = dessiner_session(ecran, polices, banc.session)
+
+    assert [b.action for b in boutons] == [Action.ANNULER]

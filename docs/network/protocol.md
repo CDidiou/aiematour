@@ -32,6 +32,14 @@ La VP1.0 prend en charge l'action `poser_personnage`. Le serveur valide le messa
 
 Le serveur renvoie `action_result` avec l'identifiant de l'action, son statut et, selon le cas, le tick d'application ou le motif du refus. Le client peut effectuer des contrôles préalables, mais le serveur ne fait confiance ni à ses calculs ni à ses déclarations.
 
+## Réactions
+
+Pendant une partie, un joueur peut envoyer une réaction à son adversaire : message client `reaction`, avec `partie_id` et le contenu `{"reaction": "<emoji>"}`.
+
+Les emoji autorisés forment une liste fermée de deux valeurs : 😂 (RIRE) et 😡 (GRR). Elle est définie une seule fois dans `aiematour.common.reactions` (`REACTIONS`) et reprise par le modèle du message. Toute autre valeur est refusée comme message invalide. Les libellés de repli affichés quand la police ne sait pas dessiner un emoji restent propres au client : ils ne font pas partie du protocole.
+
+Le serveur relaie la réaction à l'autre joueur sous la forme d'un `game_event` ponctuel (`event_type: "reaction"`, `data.reaction`). Elle n'a aucun effet sur l'état de la partie et n'apparaît pas dans les snapshots : c'est de la présentation pure. Le client limite l'envoi à une réaction par seconde ; en solo, rien n'est transmis.
+
 ## État et synchronisation
 
 `snapshot` est le format officiel d'état complet. Il décrit l'état public nécessaire au destinataire, sans objets internes ni données privées. Un snapshot est envoyé au démarrage, à la reconnexion et à la demande de resynchronisation.

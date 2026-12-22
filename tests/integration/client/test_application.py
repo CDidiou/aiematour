@@ -24,15 +24,21 @@ from aiematour.client import ecrans_menu
 from aiematour.client.application import Application
 from aiematour.client.composants import ChampTexte
 from aiematour.client.ecran_session import EcranSession
-from aiematour.client.ecrans_menu import DIFFICULTES, EcranAccueil, EcranSaisie
+from aiematour.client.ecrans_menu import (
+    DIFFICULTES,
+    EcranAccueil,
+    EcranSaisie,
+    EcranSalons,
+)
 from aiematour.client.ecrans_options import (
     EcranCartes,
     EcranReglages,
     themes_disponibles,
 )
-from aiematour.client.parametres_duel import MODE_DUEL, MODE_SOLO
+from aiematour.client.layout import GameLayout
+from aiematour.client.parametres_duel import MODE_CREER, MODE_REJOINDRE, MODE_SOLO
 from aiematour.client.session_duel import Phase, SessionDuel
-from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.common.terrain import LARGEUR_TERRAIN
 from aiematour.config.config_models import UserConfig
 
 
@@ -48,11 +54,10 @@ def _pygame():
 def app(monkeypatch):
     monkeypatch.setattr(ecrans_menu.app_config, "save_user_config", lambda **kw: None)
     monkeypatch.setattr(Application, "recharger_preferences", lambda self: None)
+    hauteur_logique = GameLayout.creer().hauteur
     graphique = SimpleNamespace(
-        ecran=pygame.Surface((LARGEUR_TERRAIN, HAUTEUR_TERRAIN + HAUTEUR_PANNEAU)),
-        surface_jeu=pygame.Surface(
-            (LARGEUR_TERRAIN, HAUTEUR_TERRAIN + HAUTEUR_PANNEAU)
-        ),
+        ecran=pygame.Surface((LARGEUR_TERRAIN, hauteur_logique)),
+        surface_jeu=pygame.Surface((LARGEUR_TERRAIN, hauteur_logique)),
         polices=(pygame.font.Font(None, 22), pygame.font.Font(None, 34)),
         images={},
         ressources=SimpleNamespace(theme=None),
@@ -143,7 +148,7 @@ def test_l_accueil_se_dessine_et_ses_boutons_ouvrent_les_ecrans(app):
 
     attendus = (
         (0, EcranSaisie, MODE_SOLO),
-        (1, EcranSaisie, MODE_DUEL),
+        (1, EcranSalons, None),
         (2, EcranCartes, None),
         (3, EcranReglages, None),
     )
@@ -183,10 +188,47 @@ def test_la_saisie_solo_propose_les_coordonnees_par_defaut(app):
     assert saisie.code_difficulte == "normal"
 
 
-def test_la_saisie_duel_demande_l_adresse_du_serveur(app):
-    saisie = demarrer(app, EcranSaisie(app, MODE_DUEL))
-    assert saisie.hote is not None
-    assert saisie.port.valeur == "8765"
+def test_l_accueil_des_salons_propose_creer_ou_rejoindre(app):
+    salons = demarrer(app, EcranSalons(app))
+    assert [b.libelle for b in salons.boutons] == [
+        "CRÉER UN SALON",
+        "REJOINDRE UN SALON",
+        "RETOUR",
+    ]
+    salons.traiter_evenements([clic(salons.boutons[0].zone.center)])
+    assert isinstance(app._suivant, EcranSaisie) and app._suivant.mode == MODE_CREER
+
+    app._suivant = None
+    salons.traiter_evenements([clic(salons.boutons[1].zone.center)])
+    assert isinstance(app._suivant, EcranSaisie)
+    assert app._suivant.mode == MODE_REJOINDRE
+
+    app._suivant = None
+    salons.traiter_evenements([clic(salons.boutons[2].zone.center)])
+    assert isinstance(app._suivant, EcranAccueil)
+    app._suivant = None
+    salons.traiter_evenements([touche(pygame.K_ESCAPE)])
+    assert isinstance(app._suivant, EcranAccueil)
+    avancer(app)
+
+
+def test_le_clavier_ouvre_les_choix_de_l_accueil_des_salons(app):
+    salons = demarrer(app, EcranSalons(app))
+    salons.traiter_evenements([touche(pygame.K_DOWN), touche(pygame.K_RETURN)])
+    assert app._suivant.mode == MODE_REJOINDRE
+
+
+def test_la_saisie_creer_n_a_pas_de_code_de_salon(app):
+    saisie = demarrer(app, EcranSaisie(app, MODE_CREER))
+    assert saisie.salon is None
+    assert saisie.hote is not None and saisie.port.valeur == "8765"
+    avancer(app)
+
+
+def test_la_saisie_rejoindre_propose_un_code_de_salon_facultatif(app):
+    saisie = demarrer(app, EcranSaisie(app, MODE_REJOINDRE))
+    assert saisie.salon is not None and saisie.salon.valeur == ""
+    avancer(app)
 
 
 def test_le_clavier_edite_les_champs_et_le_port_n_accepte_que_des_chiffres(app):
@@ -250,7 +292,7 @@ def test_une_saisie_valide_ouvre_la_session_et_memorise(app, monkeypatch):
     )
     appels = []
 
-    def fabrique(*args):
+    def fabrique(*args, **options):
         appels.append(args)
         return banc.session
 
@@ -274,13 +316,13 @@ def test_une_saisie_valide_ouvre_la_session_et_memorise(app, monkeypatch):
     app._suivant.session.fermer()
 
 
-def test_une_saisie_duel_valide_ouvre_la_session_et_memorise(app, monkeypatch):
+def _saisie_valide_duel(app, monkeypatch, mode, code=""):
     enregistre = {}
     monkeypatch.setattr(
         ecrans_menu.app_config, "save_user_config", lambda **kw: enregistre.update(kw)
     )
     banc = Banc(
-        lambda b: SessionDuel.duel(
+        lambda b: SessionDuel.creer(
             "Alice",
             "10.0.0.2",
             9000,
@@ -290,21 +332,63 @@ def test_une_saisie_duel_valide_ouvre_la_session_et_memorise(app, monkeypatch):
     )
     appels = []
 
-    def fabrique(*args):
-        appels.append(args)
+    def fabrique(*args, **options):
+        appels.append((args, options))
         return banc.session
 
-    saisie = demarrer(app, EcranSaisie(app, MODE_DUEL, fabrique_session=fabrique))
+    saisie = demarrer(app, EcranSaisie(app, mode, fabrique_session=fabrique))
     taper(saisie, "Alice")
     saisie.hote.valeur, saisie.hote.curseur = "10.0.0.2", 8
     saisie.port.valeur = "9000"
-
+    if saisie.salon is not None:
+        saisie.salon.valeur = code
     saisie.traiter_evenements([touche(pygame.K_RETURN)])
+    return appels, enregistre
 
-    assert appels[0][:4] == (MODE_DUEL, "Alice", "10.0.0.2", 9000)
+
+def test_une_saisie_creer_valide_ouvre_la_session_et_memorise(app, monkeypatch):
+    appels, enregistre = _saisie_valide_duel(app, monkeypatch, MODE_CREER)
+
+    args, options = appels[0]
+    assert args[:4] == (MODE_CREER, "Alice", "10.0.0.2", 9000)
+    assert options == {"salon": None}
     assert enregistre == {"pseudo": "Alice", "address": "10.0.0.2", "port": 9000}
     assert isinstance(app._suivant, EcranSession)
     app._suivant.session.fermer()
+
+
+def test_une_saisie_rejoindre_transmet_le_code_en_majuscules(app, monkeypatch):
+    appels, _ = _saisie_valide_duel(app, monkeypatch, MODE_REJOINDRE, " k7m2p ")
+
+    args, options = appels[0]
+    assert args[:4] == (MODE_REJOINDRE, "Alice", "10.0.0.2", 9000)
+    assert options == {"salon": "K7M2P"}
+    app._suivant.session.fermer()
+
+
+def test_une_saisie_rejoindre_sans_code_ouvre_le_choix_dans_la_liste(app, monkeypatch):
+    appels, _ = _saisie_valide_duel(app, monkeypatch, MODE_REJOINDRE, "")
+
+    assert appels[0][1] == {"salon": None}
+    app._suivant.session.fermer()
+
+
+def test_un_code_de_salon_invalide_est_signale_sans_ouvrir_de_session(app):
+    appels = []
+    saisie = demarrer(
+        app,
+        EcranSaisie(
+            app, MODE_REJOINDRE, fabrique_session=lambda *a, **k: appels.append(a)
+        ),
+    )
+    taper(saisie, "Alice")
+    saisie.hote.valeur = "10.0.0.2"
+    saisie.salon.valeur = "AB CD!"
+
+    saisie.valider()
+
+    assert "code" in saisie.erreur.lower()
+    assert appels == [] and app._suivant is None
 
 
 def test_la_difficulte_fait_le_tour_de_la_liste(app):
@@ -315,7 +399,7 @@ def test_la_difficulte_fait_le_tour_de_la_liste(app):
 
 
 def test_echap_et_annuler_reviennent_a_l_accueil(app):
-    saisie = demarrer(app, EcranSaisie(app, MODE_DUEL))
+    saisie = demarrer(app, EcranSaisie(app, MODE_REJOINDRE))
     saisie.traiter_evenements([touche(pygame.K_ESCAPE)])
     assert isinstance(app._suivant, EcranAccueil)
 

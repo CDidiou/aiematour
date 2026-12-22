@@ -70,6 +70,8 @@ tests/
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
 | `unit/client/test_buffer.py` | 222 | 17 | Snapshots, interpolation, retard, gigue, trous et bornes mémoire. |
+| `unit/client/test_effets.py` | 81 | 8 | Effets d'emoji : âge, progression, expiration, coexistence et colonnes. |
+| `unit/client/test_emoji.py` | 102 | 6 | Rendu des emoji : repli ASCII quand le glyphe manque, cache et réduction. |
 | `unit/client/test_duel_parameters.py` | 82 | 6 | Validation des paramètres de connexion, pseudo, adresse et port. |
 | `unit/client/test_player_actions.py` | 103 | 8 | Acceptation/refus métier des placements. |
 | `unit/client/test_view.py` | 400 | 23 | Construction de la vue, parité local/réseau, immutabilité, camps et interpolation. |
@@ -117,7 +119,7 @@ tests/
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
 | `integration/client/test_display.py` | 103 | 3 | Rendu d'une vue et affichage des résultats. |
-| `integration/client/test_application.py` | 521 | 27 | Application Pygame : navigation, accueil (JOUER, DUEL EN RÉSEAU LOCAL, CARTES, RÉGLAGES, QUITTER), saisie solo et duel, cartes, réglages et écran de session sans fenêtre réelle. |
+| `integration/client/test_application.py` | 521 | 27 | Application Pygame : navigation, accueil, accueil des salons (créer, rejoindre), saisie solo, créer et rejoindre, cartes, réglages et écran de session sans fenêtre réelle. |
 | `integration/client/test_duel_screens.py` | 258 | 14 | Écrans du duel, salon, attente, fin et interactions sans fenêtre réelle. |
 | `integration/client/test_game.py` | 137 | 10 | Contrôles, événements et son de fin de partie. |
 | `integration/client/test_pygame_adapter.py` | 140 | 9 | Adaptateur de ressources Pygame. |
@@ -126,11 +128,11 @@ tests/
 
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
-| `integration/client_server/test_client_duel_session.py` | 953 | 60 | Orchestration de session duel (rejoindre ou créer, salons rivaux, veille) et solo, salon, partie, retour, sortie et reprise ; dépendances simulées. |
+| `integration/client_server/test_client_duel_session.py` | 953 | 60 | Orchestration de session : créer, rejoindre (code ou liste), attente d'un serveur pas encore lancé, solo, salon, partie, retour, sortie et reprise ; dépendances simulées. |
 | `integration/client_server/test_game_client.py` | 90 | 6 | Contrat de l'abstraction `PartieClient` et garanties de connexion. |
 | `integration/client_server/test_lan_hardening_live.py` | 387 | 8 | Duels réels hors cas nominal (relais TCP coupable, serveur indépendant en sous-processus, serveur tué). |
 | `integration/client_server/test_link.py` | 197 | 11 | Liaison réseau côté client : ordre, séquences, reprise et fermeture. |
-| `integration/client_server/test_live_duel.py` | 105 | 2 | Deux sessions réelles sur un serveur indépendant en sous-processus : duel complet, et deux recherches simultanées qui convergent ; parcours logiciel local, pas test LAN sur deux machines. |
+| `integration/client_server/test_live_duel.py` | 140 | 5 | Sessions réelles sur un serveur indépendant en sous-processus : duel complet par code, plusieurs salons sur un serveur, choix dans la liste, code inconnu, serveur lancé après le client ; parcours logiciel local, pas test LAN sur deux machines. |
 | `integration/client_server/test_network_game.py` | 603 | 34 | Adaptateur réseau : snapshots, actions, resynchronisation, reconnexion et fermeture. |
 
 #### Serveur — gestion des parties

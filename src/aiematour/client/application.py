@@ -19,14 +19,10 @@ from typing import Protocol
 import pygame
 
 from aiematour.client.ecran_session import EcranSession
-from aiematour.client.game import (
-    HAUTEUR_FENETRE_BASE,
-    ContexteGraphique,
-    contexte_graphique,
-)
+from aiematour.client.game import ContexteGraphique, contexte_graphique
+from aiematour.client.layout import GameLayout
 from aiematour.client.resolution import Resolution
 from aiematour.client.session_duel import SessionDuel
-from aiematour.common.terrain import LARGEUR_TERRAIN
 from aiematour.config import app_config, logging_setup
 from aiematour.config.config_models import AppConfig, UserConfig
 
@@ -69,7 +65,7 @@ class Application:
         self.polices = graphique.polices
         self.images = graphique.images
         self.ressources = graphique.ressources
-        self.resolution = Resolution(LARGEUR_TERRAIN, HAUTEUR_FENETRE_BASE)
+        self.resolution = Resolution.depuis_layout(GameLayout.creer())
         self._fabrique_accueil = fabrique_accueil
         self._courant: Ecran | None = None
         self._suivant: Ecran | None = None

@@ -12,9 +12,13 @@ from typing import Literal
 
 PORT_PAR_DEFAUT = 8765
 PSEUDO_MAX = 32  # limite du protocole (``Pseudo``)
-ModeDuel = Literal["duel", "solo"]
-MODE_DUEL: ModeDuel = "duel"
+ModeDuel = Literal["creer", "rejoindre", "solo"]
+MODE_CREER: ModeDuel = "creer"
+MODE_REJOINDRE: ModeDuel = "rejoindre"
 MODE_SOLO: ModeDuel = "solo"
+SALON_MAX = 64  # limite du protocole (``Identifiant``)
+
+_SALON = re.compile(r"^[A-Za-z0-9_-]+$")
 
 _HOTE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$")
 
@@ -43,6 +47,22 @@ def valider_port(texte: str) -> int:
     if not 1 <= port <= 65535:
         raise ParametresInvalides("Le port doit être compris entre 1 et 65535.")
     return port
+
+
+def valider_salon(texte: str) -> str | None:
+    """Code de salon saisi (en majuscules), ou ``None`` s'il est vide.
+
+    Un code vide n'est pas une erreur : le joueur choisira dans la liste des
+    salons ouverts du serveur.
+    """
+    code = texte.strip().upper()
+    if not code:
+        return None
+    if len(code) > SALON_MAX or not _SALON.fullmatch(code):
+        raise ParametresInvalides(
+            "Le code du salon ne contient que des lettres et des chiffres."
+        )
+    return code
 
 
 def lire_adresse(hote: str, port: str) -> tuple[str, int]:
@@ -74,17 +94,22 @@ class SaisieDuel:
     pseudo: str
     hote: str
     port: int
+    salon: str | None = None  # code du salon à rejoindre (parcours « rejoindre »)
 
 
-def valider_saisie(mode: ModeDuel, pseudo: str, hote: str, port: str) -> SaisieDuel:
+def valider_saisie(
+    mode: ModeDuel, pseudo: str, hote: str, port: str, salon: str = ""
+) -> SaisieDuel:
     """Valide les champs du formulaire ; lève `ParametresInvalides` (message lisible)."""
     pseudo_valide = valider_pseudo(pseudo)
     adresse, numero = lire_adresse(hote, port)
-    return SaisieDuel(mode, pseudo_valide, adresse, numero)
+    code = valider_salon(salon) if mode == MODE_REJOINDRE else None
+    return SaisieDuel(mode, pseudo_valide, adresse, numero, code)
 
 
 __all__ = [
-    "MODE_DUEL",
+    "MODE_CREER",
+    "MODE_REJOINDRE",
     "MODE_SOLO",
     "PORT_PAR_DEFAUT",
     "ModeDuel",
@@ -94,4 +119,5 @@ __all__ = [
     "valider_port",
     "valider_pseudo",
     "valider_saisie",
+    "valider_salon",
 ]

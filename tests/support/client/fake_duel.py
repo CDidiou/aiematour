@@ -124,8 +124,8 @@ class FausseLiaison:
     def coupee(self) -> None:
         self.statut = StatutConnexion(EtatConnexion.RECONNEXION, "Connexion perdue…")
 
-    def morte(self, texte: str) -> None:
-        self.statut = StatutConnexion(EtatConnexion.FERMEE, texte)
+    def morte(self, texte: str, injoignable: bool = False) -> None:
+        self.statut = StatutConnexion(EtatConnexion.FERMEE, texte, injoignable)
 
     def types_envoyes(self) -> list[str]:
         return [t for t, _, _ in self.envoyes]
@@ -211,11 +211,11 @@ class Banc:
         raise AssertionError(f"condition non atteinte ; phase={self.session.phase}")
 
 
-def banc_duel(**options) -> Banc:
-    """Un joueur qui vient de lancer « duel en réseau local » (adresse du serveur saisie)."""
+def banc_creer(**options) -> Banc:
+    """Un joueur qui vient de choisir « créer un salon » (adresse du serveur saisie)."""
 
     def fabriquer(banc: Banc) -> SessionDuel:
-        return SessionDuel.duel(
+        return SessionDuel.creer(
             "Alice",
             "192.168.1.20",
             8765,
@@ -227,19 +227,27 @@ def banc_duel(**options) -> Banc:
     return Banc(fabriquer)
 
 
-def banc_connecte(joueur_id: str = HOTE, **options) -> Banc:
-    """Duel connecté, ``lister_salons`` envoyé, réponse du serveur attendue."""
-    banc = banc_duel(**options)
-    banc.liaison.connecter(joueur_id)
-    banc.avancer()
-    assert banc.liaison.types_envoyes() == ["lister_salons"]
-    return banc
+def banc_rejoindre(salon: str | None = SALON_ID, **options) -> Banc:
+    """Un joueur qui vient de choisir « rejoindre » (avec ou sans code de salon)."""
+
+    def fabriquer(banc: Banc) -> SessionDuel:
+        return SessionDuel.rejoindre(
+            "Bob",
+            "192.168.1.20",
+            8765,
+            salon,
+            fabrique_liaison=banc.fabrique_liaison,
+            fabrique_partie=banc.fabrique_partie,
+            **options,
+        )
+
+    return Banc(fabriquer)
 
 
 def premier_au_salon() -> Banc:
-    """Aucun duel ouvert : le joueur crée le sien et y attend, seul."""
-    banc = banc_connecte(HOTE)
-    banc.liaison.recoit(msg_salons())
+    """Le créateur : le serveur a créé son salon, il y attend, seul."""
+    banc = banc_creer()
+    banc.liaison.connecter(HOTE)
     banc.avancer()
     assert banc.liaison.envoyes[-1] == ("creer_salon", {"mode": "duel"}, {})
     banc.liaison.recoit(msg_salon([participant("Alice", HOTE)]))
@@ -249,10 +257,11 @@ def premier_au_salon() -> Banc:
 
 
 def second_au_salon() -> Banc:
-    """Un duel est ouvert : le joueur le rejoint, ils sont deux."""
-    banc = banc_connecte(INVITE)
-    banc.liaison.recoit(msg_salons(salon([participant("Alice", HOTE)])))
+    """Le second joueur : il a rejoint le salon par son code, ils sont deux."""
+    banc = banc_rejoindre()
+    banc.liaison.connecter(INVITE)
     banc.avancer()
+    assert banc.liaison.envoyes[-1] == ("rejoindre_salon", {"salon_id": SALON_ID}, {})
     banc.liaison.recoit(
         msg_salon([participant("Alice", HOTE), participant("Bob", INVITE, camp="B")])
     )

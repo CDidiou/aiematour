@@ -17,13 +17,14 @@ import pygame
 
 from aiematour.client.display import couleur_theme, texte
 from aiematour.client.game_client import EtatConnexion
+from aiematour.client.layout import HAUTEUR_CONTENU_PARTIE
 from aiematour.client.resolution import Resolution
 from aiematour.client.session_duel import JoueurSalon, Phase, SessionDuel
-from aiematour.common.terrain import HAUTEUR_PANNEAU, HAUTEUR_TERRAIN, LARGEUR_TERRAIN
+from aiematour.common.terrain import HAUTEUR_TERRAIN, LARGEUR_TERRAIN
 from aiematour.resources.theme import Theme
 
 LARGEUR = LARGEUR_TERRAIN
-HAUTEUR = HAUTEUR_TERRAIN + HAUTEUR_PANNEAU
+HAUTEUR = HAUTEUR_CONTENU_PARTIE
 CENTRE_X = LARGEUR // 2
 
 FOND = (28, 30, 42)
@@ -44,6 +45,7 @@ class Action(enum.Enum):
     PRET = "pret"
     QUITTER_SALON = "quitter_salon"
     ANNULER = "annuler"
+    CHOISIR = "choisir"
     RETOUR_MENU = "retour_menu"
 
 
@@ -53,6 +55,7 @@ class Bouton:
     libelle: str
     zone: pygame.Rect
     actif: bool = True
+    salon_id: str = ""  # pour ``CHOISIR`` : le code du salon visé
 
 
 def _bouton(action: Action, libelle: str, y: int, actif: bool = True) -> Bouton:
@@ -76,6 +79,17 @@ def boutons_session(session: SessionDuel) -> list[Bouton]:
             ),
             _bouton(Action.QUITTER_SALON, "Quitter le salon", HAUTEUR - 130),
         ]
+    if session.phase is Phase.CHOIX:
+        choix = [
+            Bouton(
+                Action.CHOISIR,
+                f"{ouvert.salon_id}  —  {ouvert.createur}",
+                pygame.Rect(CENTRE_X - 150, 150 + rang * 62, 300, 52),
+                salon_id=ouvert.salon_id,
+            )
+            for rang, ouvert in enumerate(session.salons_ouverts[:5])
+        ]
+        return [*choix, _bouton(Action.ANNULER, "Annuler", HAUTEUR - 130)]
     return [_bouton(Action.ANNULER, "Annuler", HAUTEUR - 130)]
 
 
@@ -217,6 +231,27 @@ def dessiner_session(
             _ligne_joueur(ecran, petite, joueur, 160 + rang * 66, theme)
         y = 240 if salon.mode == "solo" else 320
         _paragraphe(ecran, petite, salon.consigne, y, TEXTE, theme)
+        if salon.mode != "solo" and salon.salon_id:
+            texte(ecran, petite, "Code du salon", CENTRE_X, 392, TEXTE_DISCRET, theme)
+            texte(ecran, grande, salon.salon_id, CENTRE_X, 428, ACCENT, theme)
+            texte(
+                ecran,
+                petite,
+                f"Serveur : {session.adresse}",
+                CENTRE_X,
+                470,
+                TEXTE,
+                theme,
+            )
+            if not salon.complet:
+                _paragraphe(
+                    ecran,
+                    petite,
+                    "Communiquez le serveur et le code à votre adversaire.",
+                    500,
+                    TEXTE_DISCRET,
+                    theme,
+                )
     elif session.phase is Phase.FERMEE:
         couleur = ROUGE if session.erreur else TEXTE
         titre = "Impossible de continuer" if session.erreur else "Session terminée"
@@ -224,10 +259,23 @@ def dessiner_session(
         _paragraphe(ecran, petite, session.message or "", 250, TEXTE, theme)
     elif session.phase is Phase.PARTIE:
         texte(ecran, petite, "Préparation de la partie…", CENTRE_X, 240, TEXTE, theme)
+    elif session.phase is Phase.CHOIX:
+        texte(ecran, petite, "Salons ouverts", CENTRE_X, 120, TEXTE_DISCRET, theme)
+        if not session.salons_ouverts:
+            _paragraphe(
+                ecran,
+                petite,
+                f"Aucun salon ouvert sur {session.adresse}. La liste se met à jour "
+                "toute seule : demandez à votre adversaire de créer le sien.",
+                240,
+                TEXTE,
+                theme,
+            )
+    elif session.attend_serveur:
+        texte(ecran, grande, "En attente du serveur", CENTRE_X, 170, ORANGE, theme)
+        _paragraphe(ecran, petite, session.message or "", 230, TEXTE, theme)
     else:
-        texte(
-            ecran, petite, session.message or "Connexion…", CENTRE_X, 240, TEXTE, theme
-        )
+        _paragraphe(ecran, petite, session.message or "Connexion…", 240, TEXTE, theme)
 
     boutons = boutons_session(session)
     for bouton in boutons:
@@ -245,10 +293,12 @@ def traiter_evenements_session(
     """Applique clics et touches de l'écran de session ; ``False`` pour quitter."""
     continuer = True
 
-    def appliquer(action: Action) -> None:
+    def appliquer(action: Action, choix: str = "") -> None:
         nonlocal continuer
         if action is Action.PRET:
             session.pret()
+        elif action is Action.CHOISIR:
+            session.choisir_salon(choix)
         elif action in (Action.QUITTER_SALON, Action.ANNULER):
             session.quitter_salon()
         elif action is Action.RETOUR_MENU:
@@ -275,7 +325,7 @@ def traiter_evenements_session(
                 continue
             for bouton in boutons:
                 if bouton.actif and bouton.zone.collidepoint(position):
-                    appliquer(bouton.action)
+                    appliquer(bouton.action, bouton.salon_id)
                     break
     return continuer
 
