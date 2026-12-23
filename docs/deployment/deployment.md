@@ -12,7 +12,7 @@ Les points d'entrée installés sont :
 |---|---|
 | `aiematour` | Lance le client desktop (menu, salon et partie dans une seule fenêtre) ; il ne démarre aucun serveur |
 | `aiematour-serveur` | Lance le serveur WebSocket autonome |
-| `aiematour-serveur-solo` | Lance le serveur solo sur la boucle locale |
+| `aiematour-serveur-solo` | Lance le serveur solo sur la boucle locale (`--reseau` : réseau local) |
 
 Le client graphique nécessite les dépendances optionnelles du groupe `client`. Le serveur peut être exécuté sans installer Pygame.
 
@@ -29,7 +29,7 @@ Le client ne lance jamais de serveur. Le projet distingue deux façons de démar
 | Mode | Qui démarre le processus | Usage |
 |---|---|---|
 | **Serveur autonome** | L'opérateur ou l'un des joueurs, via `aiematour-serveur` | Duel sur le LAN : les joueurs saisissent l'adresse et le port de cette machine ; l'un crée un salon, l'autre le rejoint avec son code (menu « Duel en réseau local ») ; peut aussi tourner sur une machine dédiée |
-| **Serveur solo** | Le joueur, via `aiematour-serveur-solo` | Écoute sur la boucle locale ; affiche l'adresse et le port à saisir dans le client ; s'arrête après 60 minutes sans connexion. Utilisé par le bouton `JOUER` du client |
+| **Serveur solo** | Le joueur, via `aiematour-serveur-solo` | Écoute sur la boucle locale, ou sur le réseau local avec `--reseau` (client sur téléphone) ; affiche l'adresse et le port à saisir dans le client ; s'arrête après 60 minutes sans connexion. Utilisé par le bouton `JOUER` du client |
 
 
 Le serveur autonome et le serveur solo exposent la même responsabilité logique. Ni l'un ni l'autre ne rend obligatoire la découverte automatique de parties, l'accès Internet ou une infrastructure externe (relais, matchmaking, cloud).

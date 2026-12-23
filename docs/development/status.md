@@ -19,7 +19,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 22 déce
 - salons à code court de 5 caractères, plusieurs salons par serveur, duel et solo ; en fin de partie le salon repasse à `attente` ;
 - solo : le client crée un salon solo, l'IA joue le camp B ; difficultés dont `cheat`, refusée sauf autorisation du serveur ;
 - reprise de connexion par jeton (60 s par défaut), déduplication des actions, resynchronisation ;
-- port 0 accepté et port réel annoncé ; arrêt automatique sur inactivité ou durée maximale, désactivé par défaut ; commande `aiematour-serveur-solo` (boucle locale, port 8766 puis repli) ;
+- port 0 accepté et port réel annoncé ; arrêt automatique sur inactivité ou durée maximale, désactivé par défaut ; commande `aiematour-serveur-solo` (boucle locale, ou réseau local avec `--reseau` ; port 8766 puis repli) ;
 - `welcome` annonce la version du contrat statique (`version_contrat`) ; `refus.code` est une énumération fermée de 18 valeurs, dont le serveur n'émet aucune autre (test).
 
 **Client Pygame-ce**, client PC de référence, modifié uniquement pour des corrections :
@@ -61,8 +61,8 @@ Ce document est l'unique référence de l'état constaté du projet, au 22 déce
 |---|---|
 | G0 — clore la V3, figer Pygame-ce, consigner les décisions | Faite |
 | G1 — figer et publier le contrat | Faite, critère de sortie non éprouvé (ci-dessus) |
-| G2 — prototype jetable (PC, APK Android, export web) | Pas commencée |
+| G2 — prototype jetable (PC, APK Android) | Pas commencée |
 | G3 — décision de migration | En attente de G2 |
 | G4 à G6 | Conditionnelles à G3 |
 
-Décisions prises : Android prioritaire, GDScript, export web de Godot à tester (pas de client web séparé), ressources embarquées, serveur de joueurs et REST reportés à la V7, solo inchangé (serveur requis). Les ponts de la rivière sont une évolution de règles non décidée. Détails dans `decisions.md`.
+Décisions prises : Android prioritaire, GDScript, pas de client web (ni export web de Godot), ressources embarquées, serveur de joueurs et REST reportés à la V7, solo inchangé (serveur requis). Les ponts de la rivière sont une évolution de règles non décidée. Détails dans `decisions.md`.

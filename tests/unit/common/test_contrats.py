@@ -24,6 +24,7 @@ from aiematour.common.messages import (
 )
 from aiematour.common.protocol import TAILLE_MAX_MESSAGE, encoder_message
 from aiematour.server.config_server import ConfigServeur
+from aiematour.server.websocket_server import CODE_CONNEXION_REMPLACEE
 
 RACINE = Path(__file__).resolve().parents[3] / "contracts"
 
@@ -118,6 +119,11 @@ def test_constantes_coherentes_avec_la_configuration_du_serveur() -> None:
     assert protocole["port_par_defaut"] == config.network.port
     assert protocole["delai_reprise_s"] == config.features.reconnect_delay_s
     assert protocole["taille_max_message_octets"] == TAILLE_MAX_MESSAGE
+
+
+def test_le_code_de_connexion_remplacee_est_publie() -> None:
+    codes = contrats.constantes()["protocole"]["codes_fermeture"]
+    assert str(CODE_CONNEXION_REMPLACEE) in codes
 
 
 def test_constantes_du_terrain_et_des_camps() -> None:

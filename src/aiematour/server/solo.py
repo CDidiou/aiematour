@@ -1,9 +1,10 @@
 """Serveur solo : ``aiematour-serveur-solo`` ou ``python -m aiematour.server.solo``.
 
 Petit programme à lancer à la main avant le client. Il démarre le serveur de
-parties en écoute sur la boucle locale seulement (``127.0.0.1``), affiche
-l'adresse et le port à saisir dans le client, puis garde sa fenêtre de console
-ouverte : la fermer (ou Ctrl+C) arrête le serveur.
+parties en écoute sur la boucle locale (``127.0.0.1``), ou sur le réseau local
+avec ``--reseau`` (client sur un autre appareil, un téléphone par exemple). Il
+affiche l'adresse et le port à saisir dans le client, puis garde sa fenêtre de
+console ouverte : la fermer (ou Ctrl+C) arrête le serveur.
 
 Le serveur s'arrête aussi de lui-même après une période sans aucune connexion
 (60 minutes par défaut) : un serveur oublié ne reste pas actif indéfiniment.
@@ -15,6 +16,7 @@ import argparse
 import asyncio
 import errno
 import logging
+import socket
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -29,6 +31,7 @@ from aiematour.server.config_server import (
 from aiematour.server.websocket_server import RAISON_DUREE_MAX, RAISON_INACTIVITE
 
 HOTE_SOLO = "127.0.0.1"
+HOTE_RESEAU = "0.0.0.0"
 PORT_SOLO_PAR_DEFAUT = 8766  # distinct du port LAN (8765) : voir decisions.md
 INACTIVITE_SOLO_MIN = 60
 CODE_SORTIE_CONFIGURATION = 2
@@ -45,7 +48,15 @@ def _minutes(texte: str) -> int:
 def lire_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="aiematour-serveur-solo",
-        description="Serveur de parties pour jouer seul (boucle locale uniquement).",
+        description="Serveur de parties pour jouer seul contre l'IA.",
+    )
+    parser.add_argument(
+        "--reseau",
+        action="store_true",
+        help=(
+            "accepter les connexions du réseau local (téléphone, autre PC) ; "
+            "par défaut, cette machine seulement"
+        ),
     )
     parser.add_argument(
         "--port",
@@ -88,16 +99,21 @@ def configuration_solo(
     inactivite_min: int | None = None,
     duree_max_min: int | None = None,
     config_path: Path | None = None,
+    reseau_local: bool = False,
 ) -> ConfigServeur:
-    """Configuration du serveur solo : écoute locale, arrêt sur inactivité.
+    """Configuration du serveur solo : écoute, arrêt sur inactivité.
 
-    L'adresse d'écoute est toujours la boucle locale, quel que soit le fichier
-    de configuration éventuel. Une limite donnée par le fichier est conservée
+    L'adresse d'écoute est la boucle locale, sauf demande explicite
+    (``reseau_local``) ; le fichier de configuration ne la change pas. Une limite donnée par le fichier est conservée
     sauf si la ligne de commande en donne une autre.
     """
     base = charger_config_serveur(config_path) if config_path else ConfigServeur()
     reseau = ConfigurationReseau.model_validate(
-        {**base.network.model_dump(), "address": HOTE_SOLO, "port": port}
+        {
+            **base.network.model_dump(),
+            "address": HOTE_RESEAU if reseau_local else HOTE_SOLO,
+            "port": port,
+        }
     )
     limites = {
         "idle_shutdown_min": inactivite_min
@@ -119,6 +135,18 @@ def configuration_solo(
 
 def _duree(minutes: int | None) -> str:
     return f"{minutes} minute{'s' if minutes != 1 else ''}"
+
+
+def adresse_reseau_local() -> str | None:
+    """Adresse IPv4 de cette machine sur le réseau local, ``None`` si inconnue."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sonde:
+            # En UDP, ``connect`` n'émet rien : il choisit seulement l'interface.
+            sonde.connect(("192.0.2.1", 9))
+            adresse = str(sonde.getsockname()[0])
+    except OSError:
+        return None
+    return None if adresse.startswith(("0.", "127.")) else adresse
 
 
 def bandeau(
@@ -179,6 +207,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 inactivite_min=args.inactivite_min,
                 duree_max_min=args.duree_max_min,
                 config_path=args.config,
+                reseau_local=args.reseau,
             )
 
             def afficher(
@@ -187,6 +216,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 config: ConfigServeur = config,
                 occupe: bool = port_habituel_occupe,
             ) -> None:
+                if adresse == HOTE_RESEAU:
+                    adresse = adresse_reseau_local() or (
+                        "adresse IP de ce PC (voir ipconfig ou ip addr)"
+                    )
                 print(
                     bandeau(
                         adresse,

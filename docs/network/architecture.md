@@ -22,7 +22,7 @@ La même responsabilité de **serveur de parties** s'exécute de deux façons :
 | Mode | Rôle |
 |---|---|
 | **Serveur autonome** | Processus démarré indépendamment (`aiematour-serveur` ou équivalent), éventuellement sur une autre machine du réseau local. |
-| **Serveur solo** | Processus démarré indépendamment (`aiematour-serveur-solo`), limité à `127.0.0.1:8766` par défaut. |
+| **Serveur solo** | Processus démarré indépendamment (`aiematour-serveur-solo`), limité à `127.0.0.1:8766` par défaut ; `--reseau` l'ouvre au réseau local. |
 
 Dans les deux cas, le serveur est l'autorité sur les commandes acceptées, la simulation et les résultats. Un client ne peut pas déclarer un résultat officiel. Le moteur et les règles sont identiques.
 

@@ -6,11 +6,13 @@ que le refactor ne change rien d'observable.
 """
 
 import json
+from pathlib import Path
 
 import pytest
 from tests.support.network.ws_bench import msg, recevoir, serveur_banc  # noqa: F401  (fixture « banc »)
 
 PING = {"horodatage_client": 12.5}
+EXEMPLES_CLIENT = Path(__file__).resolve().parents[4] / "contracts/examples/client"
 
 
 async def refus_de(ws, type_message, payload=None, **enveloppe):
@@ -151,6 +153,18 @@ async def test_creer_un_second_salon_est_refuse(banc):
     code = await refus_de(alice.ws, "creer_salon", {"mode": "duel"})
 
     assert code == "deja_dans_un_salon"
+
+
+@pytest.mark.parametrize("exemple", ["creer_salon", "creer_salon_solo"])
+async def test_les_exemples_publies_de_creer_salon_sont_acceptes(banc, exemple):
+    """Un exemple valide pour le schéma doit aussi l'être pour le serveur."""
+    message = json.loads((EXEMPLES_CLIENT / f"{exemple}.json").read_text("utf-8"))
+    alice = await banc.joueur("Alice")
+
+    await alice.ws.send(json.dumps(message))
+    reponse = await recevoir(alice.ws)
+
+    assert reponse["type"] == "salon", reponse
 
 
 async def test_creer_salon_mode_inconnu_refuse(banc):

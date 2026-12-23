@@ -1,11 +1,13 @@
 # AieMaTour : passage à Godot
 
-- **Migrer à la fin de la V3.** La V3 n'est pas close : l'essai manuel du duel sur deux PC et celui du solo sous Windows restent « non vérifiés » dans `status.md`. Le client Pygame-ce vient juste d'être stabilisé (coordonnées logiques, zones, effets d'emoji) et il est la référence pour le PC.
+- **La V3 est close** (essais manuels concluants, voir `status.md`). Le client Pygame-ce reste la référence pour le PC ; il est figé pendant l'évaluation de Godot (V4).
 - **Évaluer maintenant est pertinent.** Le serveur est déjà indépendant du client (aucun import de Pygame dans `server/` ni `common/`, aucun import du serveur dans le client, vérifiés par `tests/architecture`). Le protocole VP1.0 est versionné, avec reprise de connexion et déduplication des actions. 
 - **Objectif :** seulement Android. Sur PC seul, Godot remplacera un client qui marche, pour un gain surtout esthétique. Pour le mobile, Pygame-ce n'a pas de solution sérieuse et Godot est un bon choix.
 
 
-## 1. Godot ou client web ?
+## 1. Ce qu'apporte et coûte un client Godot
+
+Le client Godot est une **application** (PC et APK Android). Il n'y a ni client web, ni export web.
 
 **Apporte**
 
@@ -20,9 +22,6 @@
 - Chaîne d'outils : Godot et modèles d'export ; Android SDK et JDK ; **iOS exige un Mac et un compte Apple Developer payant**.
 - Deux clients à maintenir tant que Pygame-ce reste le client PC de référence.
 
-Le client web mérite une évaluation si le mobile est surtout un confort.
-A évaluer: développer sous Godot et générer en export web !
-
 ## 2. Contrats : correspondance avec le protocole existant
 
 Le client Godot dialogue avec le serveur actuel, sans couche REST intermédiaire.
@@ -36,7 +35,7 @@ Le client Godot dialogue avec le serveur actuel, sans couche REST intermédiaire
 | `SelectCharacter` | Pas un message : choix purement local au client (la sélection n'est transmise qu'avec l'action de pose) |
 | `SubmitReaction` | `reaction`, relayée en `game_event` (`event_type: "reaction"`), liste fermée de deux emoji |
 
-À ajouter côté contrat, sans changer le protocole : un répertoire `contracts/` avec les **schémas JSON générés depuis les modèles** (`common/messages.py`) et des **exemples de messages** (fichiers dorés) que les tests Python et les tests Godot rejouent à l'identique.
+Le répertoire `contracts/` fournit, sans changer le protocole, les **schémas JSON générés depuis les modèles** (`common/messages.py`) et des **exemples de messages** (fichiers dorés) que les tests Python et les tests Godot rejouent à l'identique.
 
 Les DTO sont déjà séparés des objets métier : le serveur sérialise via `serializer.py` et valide via `deserializer.py`. La règle « ne pas transmettre les classes Python à Godot » est donc déjà respectée.
 
@@ -92,89 +91,38 @@ C. Les ressources graphiques
 
 Elles n'ont pas besoin de transiter par le réseau.
 
-Il ne faut pas les embarquer dans le projet Godot :
+Elles sont embarquées dans le projet Godot :
 - image du terrain ;
 - six images de personnages ;
 - deux PNG de réactions ;
 - polices ;
 - éléments graphiques et effets.
-Le serveur n'a pas à connaître les images utilisées par les clients.
+Le serveur n'a pas à connaître les images utilisées par les clients. Les ressources ne transitent ni par le protocole WebSocket de partie ni par un autre service.
 
-- Les ressources ne transitent pas par le protocole WebSocket de partie.
-- Elles sont tout de même téléchargées depuis le serveur de joueurs par REST, puis conservées dans le cache local.
-Cela permet de ne pas embarquer les images dans le projet Godot tout en gardant la possibilité de les modifier sans redistribuer une nouvelle application.
-
-Il faut structurer les ressources par identifiant logique :
-resources/
+Les ressources sont rangées par identifiant logique, celui de `contracts/ressources.json` :
+assets/
 ├── terrain/
-│   └── terrain_principal.png
 ├── characters/
-│   ├── character_01.png
-│   ├── character_02.png
-│   ├── character_03.png
-│   ├── character_04.png
-│   ├── character_05.png
-│   └── character_06.png
-├── reactions/
-│   ├── reaction_01.png
-│   └── reaction_02.png
+│   ├── golem.png
+│   ├── ninja.png
+│   ├── archer.png
+│   ├── dragon.png
+│   ├── pirate.png
+│   ├── mage.png
+│   └── tour.png
+├── emojis/
+│   ├── emoji_rire.png
+│   └── emoji_grr.png
 ├── fonts/
-│   └── game_font.ttf
 └── effects/
 
+Par exemple, le snapshot indique le nom `Golem`, la table de correspondance donne `golem`, et Godot charge l'image embarquée associée. Le serveur de partie ne transmet jamais de chemin de fichier graphique.
 
-Le client fait ensuite la correspondance entre un type logique de personnage et une image locale.
+### Un seul serveur
 
-Par exemple, le snapshot indique character_03, et Godot sait que cela correspond à l'image locale associée à cet identifiant.
+Le client Godot ne parle qu'au serveur de partie Python, en WebSocket : salons, snapshots, événements, validation des actions et résultats. La configuration statique est lue dans la copie embarquée de `contracts/constantes.json`.
 
-Le serveur de partie ne transmet jamais character_03.png, ni aucun chemin de fichier graphique.
-
-## 4. Deux serveurs et un client
-
-Séparation propre entre authentification, ressources statiques et communication de partie.
-
-### Serveur de joueurs / API REST
-
--Authentification
-Identité, sessions, profil du joueur
-
--Configuration statique
-Géométrie du terrain, tours, zones, paramètres de camps, règles statiques
-
--Ressources graphiques
-Images, polices, effets, manifeste et empreintes
-
-Protocole REST : données statiques et identité
-Mise en place de endpoints pour l'API :
-| Endpoint	| Fonction |
-| --- | --- |
-| POST /api/auth/login	| Identification |
-| POST /api/auth/refresh	| Renouvellement de session |
-| GET /api/game/manifest	| Manifeste des données et ressources |
-| GET /api/game/config	| Configuration statique |
-| GET /api/game/resources/{hash}	| Téléchargement d'une ressource |
-
-Au lancement du client :
-1. Connexion au serveur de joueurs.
-2. Identification du joueur.
-3. Récupération du manifeste.
-4. Comparaison avec le cache local.
-5. Téléchargement des éléments absents ou obsolètes.
-6. Vérification des empreintes SHA-256.
-7. Chargement de la configuration et des ressources.
-8. Affichage du menu.
-Ainsi, le joueur arrive dans le menu avec les ressources nécessaires déjà disponibles.
-
-
-### Serveur de partie Python / WebSocket
-
-- Simulation et données dynamiques
-Salons, matchmaking, snapshots, événements, validation des actions et résultats
-
-Protocole WebSocket : données dynamiques uniquement
-
-
-Les deux serveurs ont des responsabilités bien distinctes.
+**Reporté à la V7**, avec les comptes : serveur de joueurs et API REST (authentification, configuration statique distante, manifeste, téléchargement des images avec empreintes et cache local).
 
 ### Règles vs Affichage
 
@@ -195,22 +143,11 @@ Il ne faut pas organiser le projet uniquement par écrans ou par types de donné
 
 Proposition :
 scripts/
-├── auth/
-│   └── auth_manager.gd
-│
-├── api/
-│   ├── rest_client.gd
-│   ├── player_api.gd
-│   └── game_api.gd
-│
 ├── config/
-│   ├── game_config_manager.gd
 │   └── game_config.gd
 │
 ├── resources/
-│   ├── resource_manager.gd
-│   ├── resource_manifest.gd
-│   └── resource_cache.gd
+│   └── resource_manager.gd
 │
 ├── network/
 │   ├── game_server_client.gd
@@ -226,10 +163,8 @@ scripts/
 
 
 Le rôle de chaque ensemble est simple :
-- auth : savoir qui est le joueur.
-- api : communiquer avec le serveur de joueurs.
-- config : charger et fournir les paramètres statiques.
-- resources : gérer les images et le cache.
+- config : lire les paramètres statiques embarqués.
+- resources : charger les images embarquées.
 - network : communiquer avec le serveur de partie.
 - game : interpréter les snapshots et événements.
 - managers : coordonner les différentes étapes.
@@ -242,20 +177,19 @@ Dans `decisions.md`, section « Portage mobile et Godot ».
 |---|---|---|
 | D1 | Quelles plateformes visées ? PC seul, Android, iOS | Android d'abord (outillage gratuit), iOS ensuite si le coût (Mac, compte) est accepté |
 | D2 | Langage du client | GDScript (simple, support complet sur toutes les plateformes) |
-| D3 | Solo sur téléphone | Pas de solo autonome comme sur la V2 : le téléphone se connecte à un serveur sur le PC ou le réseau local. |
+| D3 | Solo | Le serveur Python est requis. Sur PC, `localhost` ; sur téléphone, pas de solo autonome : il se connecte à un serveur sur le PC, par son adresse sur le réseau local |
 | D4 | Un dépôt ou deux | Reste à arbitrer au moment de G4 ; `decisions.md` préfère deux dépôts. Dans les deux cas : ne pas déplacer `src/` |
-| D5 | Réseau local sans TLS | Le protocole actuel est en `ws://` sur le LAN. Android et iOS limitent par défaut le trafic non chiffré : **à vérifier dans le prototype** (autorisation du trafic en clair ou réseau local, selon la plateforme) avant de promettre quoi que ce soit |
+| D5 | Réseau local sans TLS | Le protocole reste en `ws://`, sans proxy ni `wss://`. La restriction Android sur le trafic en clair vise les piles HTTP de la plateforme, pas les sockets : **à confirmer dans le prototype**, avec la permission `INTERNET` à l'export (et `ACCESS_LOCAL_NETWORK` si l'application cible Android 17, API 37, ou plus) |
 | D6 | Thèmes | Ne pas porter le TOML ; un `Theme` Godot suffit (section 7) |
 
 ## 6. Plan
 
-**G0. Clore la V3 et figer le client Pygame** *(prérequis)*
+**G0. Clore la V3 et figer le client Pygame** *(faite)*
 
-- Faire les essais manuels restants (duel sur deux PC, solo sous Windows) et corriger les deux tests en échec déjà connus (thème `classic` absent de l'archive, catalogue de cartes).
+- Essais manuels de la V3 faits.
 - Pygame-ce reste le client PC de référence jusqu'à la parité de Godot. Ne plus y investir que dans les corrections ; la surimpression limitée au terrain et la zone de debug de `terrain.md` peuvent attendre : Godot les rend gratuites.
-- *Sortie :* `status.md` à jour, suite verte hors les écarts connus.
 
-**G1. Figer et publier le contrat**
+**G1. Figer et publier le contrat** *(faite)*
 
 - `network/protocol.md` complété : champs de `snapshot`, repères (terrain 432 x 576, camps A et B, rotation du camp B), rythme d'envoi des snapshots, fenêtre de reprise, ordre du handshake.
 - Génération des schémas JSON depuis `common/messages.py` et fichiers dorés dans `contracts/`, avec un test Python qui valide les exemples.
@@ -270,18 +204,15 @@ Dans `decisions.md`, section « Portage mobile et Godot ».
 3. Séparer les ressources graphiques
    Définir les identifiants logiques et le manifeste des images, polices et effets.
 
-4. Ajouter le téléchargement REST et le cache
-   Faire fonctionner cette partie indépendamment de Godot, en gardant le serveur de joueurs comme source de référence.
-
-5. Porter le protocole dynamique
+4. Porter le protocole dynamique
    Reprendre les structures actuelles de snapshots et d'événements dans Godot, sans modifier inutilement VP1.0.
 
 
 
 **G2. Prototype jetable**
 
-- Projet Godot 4.x, un seul écran, `WebSocketPeer`, aucune interface soignée.
-- Scénario de réussite, sur PC puis sur un téléphone Android du même Wi-Fi : handshake, salon solo, snapshots reçus, terrain et soldats interpolés sans saccade, pose d'un personnage par clic ou tap avec `action_result`, réaction avec les deux PNG, **pour les deux camps** (terrain tourné), coupure du Wi-Fi quelques secondes puis reprise de la même partie.
+- Projet Godot 4.x séparé, en GDScript, un seul écran, `WebSocketPeer`, aucune interface soignée.
+- Scénario de réussite, sur PC (serveur en `localhost`) puis avec l'APK sur un téléphone Android du même Wi-Fi : handshake, salon solo, snapshots reçus, terrain et soldats interpolés sans saccade, pose d'un personnage par clic ou tap avec `action_result`, réaction avec les deux PNG, **pour les deux camps** (terrain tourné, donc en duel pour le camp B), coupure du Wi-Fi quelques secondes puis reprise de la même partie.
 - *Sortie :* liste chiffrée de ce qui a marché, de ce qui a posé problème (trafic en clair, tactile, mise en arrière-plan) et une estimation du reste à faire.
 
 **G3. Décision de migration** *(à consigner dans `decisions.md`)*

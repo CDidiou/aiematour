@@ -49,54 +49,22 @@ Le serveur n'a pas à connaître les images utilisées par les clients.
 3. contracts
 Un contrat indépendant du langage.
 
-G1.1 — Un contrat de géométrie du terrain
+G1.1 — Le contrat de géométrie du terrain
 
-Créer un modèle de données indépendant, par exemple :
-contracts/terrain_v1.json
+Il existe : `contracts/constantes.json`, généré depuis le code (ne pas le modifier à la main).
 
-Il contiendrait notamment :
-{
-  "version": 1,
-  "width": 432,
-  "height": 576,
-  "river": {},
-  "towers": [],
-  "deployment_zones": {
-    "A": {},
-    "B": {}
-  },
-  "coordinates": {
-    "origin": "top_left",
-    "x_direction": "right",
-    "y_direction": "down"
-  }
-}
+Il contient :
+- `version_contrat` ;
+- `terrain` : largeur, hauteur, origine, axes, milieu et rivière ;
+- `camps` : position, tours et zone de pose des camps A et B ;
+- `simulation`, `protocole` et `reactions` : cadence, limites réseau, emoji autorisés.
 
-
-Le serveur et Godot devront interpréter les mêmes données.
-Transmettre un identifiant de version et embarquer les définitions statiques dans le client si le terrain ne change pas pendant une partie. Cela évite de répéter des données inutiles.
-
-En revanche, le serveur doit vérifier que le client utilise une version compatible.
+Le serveur et Godot interprètent les mêmes données. Le client embarque sa copie et compare son `version_contrat` à celui annoncé par `welcome` ; en cas d'écart, il le signale à l'utilisateur.
 
 
 G1.2 — Un catalogue de ressources
-Créer un manifeste côté Godot, par exemple :
+La table de correspondance existe : `contracts/ressources.json`. Elle associe chaque nom de personnage et chaque emoji du protocole à un identifiant logique d'image (`golem`, `emoji_rire`), que Godot charge depuis ses ressources embarquées, par exemple `res://assets/characters/golem.png`.
 
-assets/manifest.json
-
-Il associerait les identifiants fonctionnels aux fichiers graphiques :
-{
-  "characters": {
-    "personnage_1": "res://assets/characters/personnage_1.png",
-    "personnage_2": "res://assets/characters/personnage_2.png"
-  },
-  "reactions": {
-    "rire": "res://assets/emojis/emoji_rire.png",
-    "grr": "res://assets/emojis/emoji_grr.png"
-  }
-}
-
-L'important est d'avoir une correspondance stable entre les noms du catalogue réseau et les ressources graphiques.
 Vérification automatique : chaque personnage du catalogue doit avoir une image correspondante.
 
 4. Comment commencer concrètement avec Godot
@@ -126,10 +94,10 @@ PHASE G2 — Installer Godot et réaliser un prototype
 Étape 1 — Installer Godot
 - Installer Godot 4.x, de préférence la version stable retenue pour le projet.
 - Utiliser la version standard avec GDScript.
-- Créer un nouveau projet, par exemple AieMaTour-Godot.
+- Créer un nouveau projet séparé, par exemple AieMaTour-Godot. Pas d'export web.
 - Choisir le rendu 2D.
 - Versionner le projet avec Git.
-Je commencerais par un projet séparé, sans déplacer le code Python.
+Projet séparé, sans déplacer le code Python.
 
 Étape 2 — Comprendre les trois notions fondamentales
 
@@ -284,8 +252,8 @@ Quelques principes :
 - BoardController s'occupe du rendu et des interactions.
 - Les scènes graphiques ne communiquent pas directement avec le serveur.
 Cette séparation évitera de reproduire les couplages qui peuvent apparaître dans un client graphique développé progressivement.
-6. Après le prototype : G4, G5 et G6
 
+6. Après le prototype : G4, G5 et G6
 1. G4 — Porter les écrans
    1. Accueil et connexion.
    2. Salons.
@@ -340,11 +308,11 @@ Le serveur Python reste l'unique autorité. Godot ne fait que représenter le je
 
 9. Par quoi commencer dès maintenant ?
 
-1. Modifier godot_portage.md pour intégrer les compléments à G1.
-2. Examiner précisément common/terrain.py et identifier toutes les données statiques nécessaires à Godot.
-3. Définir le contrat JSON du terrain.
-4. Créer les fichiers de référence et les tests Python.
-5. Installer Godot et créer un projet minimal.
-6. Réaliser le prototype WebSocket.
+G0 et G1 sont faites. La suite est le prototype G2 :
+
+1. Installer Godot et créer un projet séparé, un seul écran, en GDScript.
+2. Embarquer une copie de `contracts/constantes.json` et `contracts/ressources.json`.
+3. Réaliser le prototype WebSocket contre un serveur en `localhost` (solo).
+4. Exporter l'APK et tester sur le réseau local.
 Ne pas commencer par apprendre Godot en réalisant un jeu d'exemple sans rapport avec AieMaTour. Apprends directement avec ton vrai projet, mais sur un prototype jetable et très limité.
 

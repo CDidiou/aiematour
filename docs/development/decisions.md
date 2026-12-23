@@ -77,7 +77,7 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 
 ### Serveur solo
 
-- Le serveur solo écoute sur `127.0.0.1`. Son port par défaut est **8766**, distinct du port du serveur LAN (8765) : sur une même machine, une écoute sur `0.0.0.0:8765` et une écoute sur `127.0.0.1:8765` entrent en conflit, et une confusion entre les deux serveurs serait silencieuse. Si le port est occupé, ou si le port 0 est demandé, le système en choisit un libre.
+- Le serveur solo écoute sur `127.0.0.1`. Son port par défaut est **8766**, distinct du port du serveur LAN (8765) : sur une même machine, une écoute sur `0.0.0.0:8765` et une écoute sur `127.0.0.1:8765` entrent en conflit, et une confusion entre les deux serveurs serait silencieuse. Si le port est occupé, ou si le port 0 est demandé, le système en choisit un libre. L'option `--reseau` l'ouvre explicitement au réseau local (`0.0.0.0`), pour un client sur un autre appareil comme un téléphone.
 - Le serveur annonce l'adresse et le port réellement utilisés, une fois prêt à accepter des connexions.
 - Le programme garde une fenêtre de console ouverte, avec l'adresse, le port et la manière d'arrêter le serveur (fermer la fenêtre ou Ctrl+C).
 - Le serveur s'arrête de lui-même, proprement et avec une trace dans le journal, après une durée sans aucune connexion : **60 minutes** par défaut en solo, y compris s'il n'a jamais reçu de connexion. Cette durée est configurable.
@@ -118,16 +118,15 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 - Un **client Godot 4.x** est évalué en V4 (22 décembre 2026). Le serveur reste en Python et le protocole WebSocket VP1.0 est inchangé : pas de FastAPI ni d'API REST, un second protocole doublerait le contrat sans bénéfice.
 - **Android est la plateforme prioritaire** ; iOS viendrait ensuite, si le coût (Mac, compte développeur) est accepté.
 - **Langage : GDScript.** Le support C# de Godot est jugé fragile sur iOS ; GDScript est complet sur toutes les plateformes.
-- **Export web :** retenu comme livrable à évaluer au même titre que l'APK. Le prototype (G2) est testé sous les deux formes. Contraintes à mesurer : une page servie en `https` n'a le droit d'ouvrir que du `wss://`, alors que le serveur parle `ws://` en clair sur le réseau local ; le navigateur n'a pas de mise en arrière-plan fiable pour la reprise.
-- **Pas de client web écrit à part** (HTML/JS) : ce serait un troisième client à maintenir. Seul l'export web de Godot est une piste, à tester en G2.
+- **Pas de client web**, ni écrit à part (HTML/JS), ni par export web de Godot (22 décembre 2026) : une page web exigerait HTTPS et `wss://`, donc un proxy et des certificats sur le réseau local.
 - **Ressources embarquées.** Images, polices et effets sont embarqués dans chaque client (Pygame-ce comme Godot) ; ils ne transitent ni par le protocole de partie ni par un autre service. Le lien entre le protocole et l'image passe par des **identifiants logiques** (voir `network/protocol.md`).
 - **Serveur de joueurs et API REST : reportés à la V7**, avec les comptes. Authentification, configuration statique distante, manifeste et téléchargement de ressources avec empreintes sont prématurés : un seul serveur (WebSocket) suffit tant qu'aucun compte n'existe.
-- **Trafic en clair sur mobile :** Android et iOS limitent par défaut le trafic non chiffré. À vérifier au prototype avant de promettre l'accès par réseau local.
+- **Trafic en clair sur mobile :** le duel reste en `ws://` sur le réseau local, sans proxy. La restriction Android sur le trafic en clair vise les piles HTTP de la plateforme, pas les sockets ; à confirmer au prototype, avec les permissions réseau de l'APK.
 - La migration vers Godot n'est **pas décidée** : elle fait l'objet d'une décision explicite à l'étape G3 de la roadmap, d'après le prototype.
 
 ### Conséquences
 
-- Le solo est inchangé : il exige un serveur qui tourne (local ou distant). Un client mobile ou web n'a donc pas de solo hors ligne ; un solo embarqué exigerait de réécrire le moteur et l'IA en GDScript, avec le risque de deux moteurs divergents, et n'est pas envisagé.
+- Le solo est inchangé : il exige un serveur qui tourne (local ou distant). Sur PC, le solo utilise `localhost`. Un client mobile n'a donc pas de solo hors ligne ; un solo embarqué exigerait de réécrire le moteur et l'IA en GDScript, avec le risque de deux moteurs divergents, et n'est pas envisagé.
 - Le contrat réseau est publié dans `contracts/` (schémas, constantes du terrain, exemples) et vérifié par les tests : toute évolution du protocole ou du terrain doit régénérer ce dossier, et être testée avec les deux clients tant que Pygame-ce reste de référence.
 - La séparation en deux dépôts (version PC, version mobile) est préférée à deux branches divergentes. Elle reste à arbitrer au moment du portage.
 

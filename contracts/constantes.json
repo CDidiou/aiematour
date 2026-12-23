@@ -46,7 +46,8 @@
   "protocole": {
     "codes_fermeture": {
       "1002": "message invalide ou version de protocole incompatible",
-      "1008": "jeton de reprise invalide"
+      "1008": "jeton de reprise invalide",
+      "4001": "connexion remplacée par une reprise de la session"
     },
     "delai_reprise_s": 60,
     "port_par_defaut": 8765,

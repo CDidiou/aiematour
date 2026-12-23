@@ -37,7 +37,7 @@ Travaux attendus :
 
 ## V4 — Évaluation d'un client Godot
 
-**Objectif :** savoir, sur prototype, si un client Godot (GDScript) tient ses promesses sur Android et en export web, avant toute décision de migration. Le serveur Python et le protocole VP1.0 ne changent pas ; le solo continue d'exiger un serveur qui tourne.
+**Objectif :** savoir, sur prototype, si un client Godot (GDScript) tient ses promesses sur PC et sur Android, avant toute décision de migration. Le serveur Python et le protocole VP1.0 ne changent pas ; le solo continue d'exiger un serveur qui tourne.
 
 ### G0 — Clore la V3 et figer le client Pygame-ce
 
@@ -49,9 +49,9 @@ Travaux attendus :
 
 ### G2 — Prototype jetable (2 à 3 jours)
 
-**Objectif :** un projet Godot 4.x, un seul écran, `WebSocketPeer`, sans interface soignée.
+**Objectif :** un projet Godot 4.x séparé, en GDScript, un seul écran, `WebSocketPeer`, sans interface soignée.
 
-**Critères de sortie :** sur PC, sur Android (APK, même Wi-Fi) et en export web : handshake, salon solo, snapshots interpolés sans saccade, pose d'un personnage avec `action_result`, réaction avec les deux images, les deux camps (terrain tourné), coupure réseau de quelques secondes puis reprise de la partie. Un relevé chiffré de ce qui marche et de ce qui pose problème (trafic `ws://` en clair, tactile, mise en arrière-plan, restrictions du navigateur) et une estimation du reste à faire.
+**Critères de sortie :** sur PC (serveur en `localhost`) et sur Android (APK, même Wi-Fi) : handshake, salon solo, snapshots interpolés sans saccade, pose d'un personnage avec `action_result`, réaction avec les deux images, les deux camps (terrain tourné), coupure réseau de quelques secondes puis reprise de la partie. Un relevé chiffré de ce qui marche et de ce qui pose problème (trafic `ws://` en clair, tactile, mise en arrière-plan, permissions réseau) et une estimation du reste à faire.
 
 ### G3 — Décision de migration
 

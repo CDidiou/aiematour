@@ -65,6 +65,7 @@ DELAI_REACTION_S = 1.0
 CODES_FERMETURE = {
     "1002": "message invalide ou version de protocole incompatible",
     "1008": "jeton de reprise invalide",
+    "4001": "connexion remplacée par une reprise de la session",
 }
 
 

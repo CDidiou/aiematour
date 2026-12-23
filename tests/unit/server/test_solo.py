@@ -25,6 +25,12 @@ def test_le_solo_ecoute_sur_la_boucle_locale_avec_le_port_par_defaut():
     assert (config.network.address, config.network.port) == ("127.0.0.1", 8766)
 
 
+def test_l_option_reseau_ouvre_le_solo_au_reseau_local():
+    config = config_solo(reseau_local=True)
+
+    assert (config.network.address, config.network.port) == ("0.0.0.0", 8766)
+
+
 def test_le_port_solo_est_distinct_du_port_lan():
     assert solo.PORT_SOLO_PAR_DEFAUT != ConfigServeur().network.port
 
@@ -137,6 +143,18 @@ def test_main_affiche_le_bandeau_une_fois_pret(servir_simule, capsys):
     sortie = capsys.readouterr().out
     assert "Port    : 8766" in sortie and "Serveur arrêté." in sortie
     assert len(appels) == 1
+
+
+def test_main_en_reseau_affiche_l_adresse_a_saisir(servir_simule, monkeypatch, capsys):
+    async def comportement(config, pret, _n):
+        assert config.network.address == "0.0.0.0"
+        pret(config.network.address, 8766)
+
+    servir_simule(comportement)
+    monkeypatch.setattr(solo, "adresse_reseau_local", lambda: "192.168.1.20")
+
+    assert solo.main(["--reseau", "--sans-pause"]) == 0
+    assert "Adresse : 192.168.1.20" in capsys.readouterr().out
 
 
 def test_main_affiche_le_port_reel_quand_le_port_zero_est_demande(
