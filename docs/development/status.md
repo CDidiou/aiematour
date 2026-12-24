@@ -36,7 +36,8 @@ Ce document est l'unique référence de l'état constaté du projet, au 24 déce
 - partie : terrain (retourné pour le camp B), tours, soldats et tirs interpolés, énergie, six cartes, abandon, résultat, rejouer ;
 - reprise de partie par jeton après une coupure ; bouton retour d'Android ; orientation portrait ;
 - réactions animées comme dans Pygame-ce, visibles aussi par l'émetteur ;
-- images embarquées, désignées par les identifiants logiques de `ressources.json`, avec repli dessiné si elles manquent ; **pas encore de thèmes**.
+- ressources embarquées et chargées par **thème** (`resources/themes/<nom>.json`) : images, désignées par les identifiants logiques de `ressources.json`, couleurs de la partie, polices et sons ; repli dessiné ou silencieux si une ressource manque ;
+- réglages : choix du thème, appliqué aussitôt, et difficulté du solo.
 
 **Contrat publié** (dossier `contracts/`, `network/protocol.md`) :
 
@@ -56,6 +57,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 24 déce
 | Client Godot, duel entre un PC et un téléphone Android | Constaté par le porteur ; terrain tourné et réactions vus |
 | Client Godot, reprise après coupure | Essayée en simulation sous Linux seulement ; pas sur téléphone |
 | Client Godot, mise en arrière-plan sur Android | Non essayée |
+| Client Godot, thèmes et réglages | Essayés sous Linux (projet et paquet exporté) ; pas encore sur Android ni Windows |
 | Client Godot, tests automatisés | Aucun dans le dépôt |
 | Essai du duel hors cas nominal (coupure Wi-Fi, etc.) | Non fait |
 
@@ -67,7 +69,8 @@ Ce document est l'unique référence de l'état constaté du projet, au 24 déce
 - **Scripts de lancement.** La documentation cite `scripts/lancer_serveur_solo.sh` et `.bat`, absents de l'archive de revue.
 - **Limite de débit.** `max_messages_per_second` figure dans la configuration du serveur ; aucune application n'a été constatée dans le code. À vérifier avant d'ouvrir le serveur à d'autres clients.
 - **Critère de sortie de G1** (un développeur extérieur écrit un client à partir des seuls documents) non éprouvé au sens strict : le prototype Godot a été écrit avec le code du serveur sous les yeux.
-- **Thèmes dans Godot.** Demandés pour la parité ; le format est à arrêter. Godot ne lit pas le TOML nativement. Piste à confirmer : garder les TOML comme source et les convertir en JSON par un script, images, polices et sons étant embarqués dans l'export.
+- **Thèmes.** La section `[menu]` et l'image `menu` sont conservées dans le JSON mais aucun client ne les utilise. Le thème `classic` ne déclare aucun son.
+- **Licence des polices.** `classic` embarque Arial et Calibri, polices Microsoft dont la redistribution dans une application n'est en principe pas autorisée : à remplacer avant toute diffusion.
 - **Message « Adresse invalide ».** Le client Godot l'affiche pour tout échec d'ouverture de la connexion, y compris une permission manquante.
 
 ## V4 — client Godot

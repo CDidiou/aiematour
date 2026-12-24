@@ -60,7 +60,7 @@ Travaux attendus :
 ### G4 à G6 — Engagées par la décision G3
 
 - **G4 :** parité avec le client Pygame-ce, dans l'ordre proposé :
-    1. thèmes : images, couleurs, polices et sons désignés par le thème, choix du thème dans des réglages ;
+    1. thèmes : images, couleurs, polices et sons désignés par le thème, choix du thème dans des réglages (réalisé, à valider sur Android et PC) ;
     2. écrans manquants : catalogue des six personnages, réglages (thème, difficulté), rejoindre un salon par son code ;
     3. partie : zones d'identité des deux joueurs, caractéristiques de la carte choisie, musique et sons de fin ;
     4. enregistrement local des statistiques du solo.

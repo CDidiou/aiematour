@@ -124,6 +124,7 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 - **Trafic en clair sur mobile :** le duel reste en `ws://` sur le réseau local, sans proxy. La restriction Android sur le trafic en clair vise les piles HTTP de la plateforme, pas les sockets ; confirmé au prototype, l'APK déclarant la permission `INTERNET`.
 - **Godot devient le client** (G3, 24 décembre 2026), pour PC et Android, après un prototype essayé sur les deux (exports Android et Windows au comportement identique).
 - **Parité d'abord.** Le client Godot doit reprendre les fonctionnalités du client Pygame-ce, dont le chargement des ressources par **thèmes**. Jusque-là, Pygame-ce reste la référence fonctionnelle.
+- **Thèmes en JSON** (24 décembre 2026). Pour le client Godot, `resources/themes/<nom>.json` est la référence ; le format TOML, lié au client Python, est abandonné sans rétrocompatibilité (Pygame-ce garde son TOML jusqu'à son retrait). Les thèmes sont embarqués : en ajouter un demande un nouvel export.
 
 ### Conséquences
 
