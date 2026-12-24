@@ -1,6 +1,6 @@
 # AieMaTour : passage à Godot
 
-- **La V3 est close** (essais manuels concluants, voir `status.md`). Le client Pygame-ce reste la référence pour le PC ; il est figé pendant l'évaluation de Godot (V4).
+- **La V3 est close** (essais manuels concluants, voir `status.md`). Godot devient le client (G3, 24 décembre 2026, voir `decisions.md`) ; le client Pygame-ce, figé, reste la référence fonctionnelle jusqu'à la parité.
 - **Évaluer maintenant est pertinent.** Le serveur est déjà indépendant du client (aucun import de Pygame dans `server/` ni `common/`, aucun import du serveur dans le client, vérifiés par `tests/architecture`). Le protocole VP1.0 est versionné, avec reprise de connexion et déduplication des actions. 
 - **Objectif :** seulement Android. Sur PC seul, Godot remplacera un client qui marche, pour un gain surtout esthétique. Pour le mobile, Pygame-ce n'a pas de solution sérieuse et Godot est un bon choix.
 
@@ -180,7 +180,7 @@ Dans `decisions.md`, section « Portage mobile et Godot ».
 | D3 | Solo | Le serveur Python est requis. Sur PC, `localhost` ; sur téléphone, pas de solo autonome : il se connecte à un serveur sur le PC, par son adresse sur le réseau local |
 | D4 | Un dépôt ou deux | Reste à arbitrer au moment de G4 ; `decisions.md` préfère deux dépôts. Dans les deux cas : ne pas déplacer `src/` |
 | D5 | Réseau local sans TLS | Le protocole reste en `ws://`, sans proxy ni `wss://`. La restriction Android sur le trafic en clair vise les piles HTTP de la plateforme, pas les sockets : **à confirmer dans le prototype**, avec la permission `INTERNET` à l'export (et `ACCESS_LOCAL_NETWORK` si l'application cible Android 17, API 37, ou plus) |
-| D6 | Thèmes | Ne pas porter le TOML ; un `Theme` Godot suffit (section 7) |
+| D6 | Thèmes | Porter le chargement des ressources par thèmes (parité, section 7) ; format à arrêter |
 
 ## 6. Plan
 
@@ -237,7 +237,7 @@ Dans `decisions.md`, section « Portage mobile et Godot ».
 ## 7. Thèmes, emoji, ressources
 
 - **Emoji :** PNG 128 x 128 transparents, déclarés comme ressources (`resources/emojis/emoji_rire.png`, `emoji_grr.png`). Aucune dépendance à une police d'emoji. La liste fermée de deux emoji vient du protocole.
-- **Thèmes :** ne pas porter le chargeur TOML. Un `Theme` Godot (polices, `StyleBox`) suffit ; les couleurs de jeu (camps, énergie, résultats) tiennent dans un seul fichier de ressources. On perd les tests du chargeur, qui n'ont plus d'objet.
+- **Thèmes :** le client Godot charge ses couleurs, images, polices et sons d'après un thème, comme le client Pygame-ce. Piste à confirmer : les TOML restent la source, un script les convertit en JSON embarqué, avec les mêmes contrôles (six images de personnages obligatoires, autres absences tolérées).
 - **Personnages :** les six images actuelles sont réutilisées telles quelles.
 
 ## 8. Tests

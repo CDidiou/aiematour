@@ -1,7 +1,7 @@
 # Feuille de route
 
 La V2 (démonstrateur de duel LAN à deux joueurs invités) et la V3 (client pur et serveur indépendant) sont closes, avec des écarts acceptés consignés dans `decisions.md` et `status.md`.
-Le développement se concentre désormais sur la V4 : évaluer un client Godot, prioritairement pour Android, sans modifier le serveur ni le protocole. Les versions suivantes restent des intentions jusqu'à arbitrage.
+Le développement se concentre désormais sur la V4 : faire du client Godot le client du jeu, sur Android et PC, sans modifier le serveur ni le protocole. Les versions suivantes restent des intentions jusqu'à arbitrage.
 
 ## V3 — Client pur et serveur indépendant (close)
 
@@ -35,9 +35,9 @@ Travaux attendus :
 
 **Critères de sortie :** plus aucun lancement de sous-processus serveur côté client ; chemin local retiré après non-régression du solo vérifiée (faite) ; packaging et documentation (`network/architecture.md`, `deployment.md`, `architecture/target.md`, `client/menu.md`) cohérents avec la V3.
 
-## V4 — Évaluation d'un client Godot
+## V4 — Client Godot
 
-**Objectif :** savoir, sur prototype, si un client Godot (GDScript) tient ses promesses sur PC et sur Android, avant toute décision de migration. Le serveur Python et le protocole VP1.0 ne changent pas ; le solo continue d'exiger un serveur qui tourne.
+**Objectif :** un client Godot (GDScript) à parité avec le client Pygame-ce, sur PC et sur Android, après validation sur prototype. Le serveur Python et le protocole VP1.0 ne changent pas ; le solo continue d'exiger un serveur qui tourne.
 
 ### G0 — Clore la V3 et figer le client Pygame-ce
 
@@ -47,7 +47,7 @@ Travaux attendus :
 
 **Critères de sortie :** `network/protocol.md` complet (catégories de données, champs du snapshot, repères, cadence, fenêtre de reprise, ordre du handshake, codes d'erreur) ; dossier `contracts/` avec schémas JSON, constantes du terrain (rivière comprise), table des identifiants logiques de ressources, exemples valides et invalides ; tests qui échouent si `contracts/` diverge du code ; un développeur qui ne connaît pas Python peut écrire un client à partir de ces seuls documents.
 
-### G2 — Prototype jetable (2 à 3 jours)
+### G2 — Prototype (close)
 
 **Objectif :** un projet Godot 4.x séparé, en GDScript, un seul écran, `WebSocketPeer`, sans interface soignée.
 
@@ -57,13 +57,19 @@ Travaux attendus :
 
 **Critères de sortie :** décision consignée dans `decisions.md` : engager G4 ou rester sur Pygame-ce et archiver le prototype.
 
-### G4 à G6 — Conditionnelles à G3
+### G4 à G6 — Engagées par la décision G3
 
-- **G4 :** porter les écrans (accueil, salons, catalogue, session, résultats) ; critère : solo puis duel complets depuis Godot sur PC, sans Pygame.
+- **G4 :** parité avec le client Pygame-ce, dans l'ordre proposé :
+    1. thèmes : images, couleurs, polices et sons désignés par le thème, choix du thème dans des réglages ;
+    2. écrans manquants : catalogue des six personnages, réglages (thème, difficulté), rejoindre un salon par son code ;
+    3. partie : zones d'identité des deux joueurs, caractéristiques de la carte choisie, musique et sons de fin ;
+    4. enregistrement local des statistiques du solo.
+
+    Critère : chaque point est observable sur PC et sur Android, sans Pygame.
 - **G5 :** adapter au mobile (tactile, orientations, mise en arrière-plan, saisie de l'adresse du serveur) ; critère : duel Android contre PC sur le même réseau local.
 - **G6 :** exports, documentation, tests de bout en bout ; décider du sort du client Pygame-ce et du découpage en dépôts.
 
-Ces étapes sont des propositions : elles ne sont engagées qu'après arbitrage de leur découpage (voir Gouvernance).
+L'ordre interne de G4 et le découpage de G5 et G6 restent ajustables (voir Gouvernance).
 
 ## Versions ultérieures — non planifiées
 

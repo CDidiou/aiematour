@@ -30,7 +30,7 @@ Le mode solo doit rester disponible sans Internet. Le duel LAN ne doit pas intro
 | V1        | Jeu solo contre l'IA                                                  |
 | V2        | Préserver le solo et livrer un duel LAN pour deux joueurs invités     |
 | V3        | Client pur : solo et duel rejoignent un serveur indépendant, menu en écrans Pygame-ce |
-| V4        | Évaluer un client Godot, Android en priorité |
+| V4        | Passer au client Godot, Android en priorité |
 | V5        | Unifier les parcours de connexion aux différents types de serveurs    |
 | V6        | Introduire les spectateurs                                            |
 | V7        | Introduire comptes, profils, statistiques persistantes, serveur de joueurs |

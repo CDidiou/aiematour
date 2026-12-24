@@ -113,7 +113,7 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 
 ### Décisions
 
-- Le portage sur Android et iOS était hors périmètre de la V2 et de la V3 (closes). La version PC (Windows, Linux) reste en Python avec un client Pygame-ce, **client de référence figé** : il ne reçoit plus que des corrections pendant l'évaluation de Godot.
+- Le portage sur Android et iOS était hors périmètre de la V2 et de la V3 (closes). La version PC (Windows, Linux) reste en Python avec un client Pygame-ce, **client de référence figé** : il ne reçoit plus que des corrections.
 - Le portage mobile est une **reprise complète** du client, non une adaptation du code actuel. Il part de la documentation (`game/`, `network/`) et de `contracts/` comme spécifications.
 - Un **client Godot 4.x** est évalué en V4 (22 décembre 2026). Le serveur reste en Python et le protocole WebSocket VP1.0 est inchangé : pas de FastAPI ni d'API REST, un second protocole doublerait le contrat sans bénéfice.
 - **Android est la plateforme prioritaire** ; iOS viendrait ensuite, si le coût (Mac, compte développeur) est accepté.
@@ -121,14 +121,15 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 - **Pas de client web**, ni écrit à part (HTML/JS), ni par export web de Godot (22 décembre 2026) : une page web exigerait HTTPS et `wss://`, donc un proxy et des certificats sur le réseau local.
 - **Ressources embarquées.** Images, polices et effets sont embarqués dans chaque client (Pygame-ce comme Godot) ; ils ne transitent ni par le protocole de partie ni par un autre service. Le lien entre le protocole et l'image passe par des **identifiants logiques** (voir `network/protocol.md`).
 - **Serveur de joueurs et API REST : reportés à la V7**, avec les comptes. Authentification, configuration statique distante, manifeste et téléchargement de ressources avec empreintes sont prématurés : un seul serveur (WebSocket) suffit tant qu'aucun compte n'existe.
-- **Trafic en clair sur mobile :** le duel reste en `ws://` sur le réseau local, sans proxy. La restriction Android sur le trafic en clair vise les piles HTTP de la plateforme, pas les sockets ; à confirmer au prototype, avec les permissions réseau de l'APK.
-- La migration vers Godot n'est **pas décidée** : elle fait l'objet d'une décision explicite à l'étape G3 de la roadmap, d'après le prototype.
+- **Trafic en clair sur mobile :** le duel reste en `ws://` sur le réseau local, sans proxy. La restriction Android sur le trafic en clair vise les piles HTTP de la plateforme, pas les sockets ; confirmé au prototype, l'APK déclarant la permission `INTERNET`.
+- **Godot devient le client** (G3, 24 décembre 2026), pour PC et Android, après un prototype essayé sur les deux (exports Android et Windows au comportement identique).
+- **Parité d'abord.** Le client Godot doit reprendre les fonctionnalités du client Pygame-ce, dont le chargement des ressources par **thèmes**. Jusque-là, Pygame-ce reste la référence fonctionnelle.
 
 ### Conséquences
 
 - Le solo est inchangé : il exige un serveur qui tourne (local ou distant). Sur PC, le solo utilise `localhost`. Un client mobile n'a donc pas de solo hors ligne ; un solo embarqué exigerait de réécrire le moteur et l'IA en GDScript, avec le risque de deux moteurs divergents, et n'est pas envisagé.
-- Le contrat réseau est publié dans `contracts/` (schémas, constantes du terrain, exemples) et vérifié par les tests : toute évolution du protocole ou du terrain doit régénérer ce dossier, et être testée avec les deux clients tant que Pygame-ce reste de référence.
-- La séparation en deux dépôts (version PC, version mobile) est préférée à deux branches divergentes. Elle reste à arbitrer au moment du portage.
+- Le contrat réseau est publié dans `contracts/` (schémas, constantes du terrain, exemples) et vérifié par les tests : toute évolution du protocole ou du terrain doit régénérer ce dossier, et être testée avec les deux clients tant que Pygame-ce est maintenu.
+- La séparation en deux dépôts (version PC, version mobile) est préférée à deux branches divergentes. Le client Godot a son propre dépôt ; le serveur, le contrat et le client Pygame-ce restent dans le dépôt actuel.
 
 ## Évolutions non décidées
 
@@ -137,10 +138,10 @@ Les éléments suivants ne sont pas autorisés implicitement par leur présence 
 - serveurs publics, accès Internet, matchmaking, traversée NAT ou relais ;
 - comptes obligatoires, profils persistants et classement ;
 - admission et diffusion de spectateurs ;
-- migration effective vers Godot ou abandon du client Pygame-ce ;
+- retrait du client Pygame-ce une fois la parité atteinte ;
 - ponts de traversée de la rivière, comme dans Clash Royale : la rivière est aujourd'hui un décor franchissable partout. Des ponts changeraient les règles de déplacement, de tir et de pose, l'IA, et ajouteraient leur géométrie au contrat statique (`contracts/constantes.json`) ; les snapshots ne changeraient pas ;
 - serveur de joueurs et API REST (voir plus haut : V7) ;
-- portage mobile ;
+- portage iOS ;
 - séparation du dépôt en plusieurs dépôts.
 
 Chacun nécessite une décision explicite avant planification. Les détails du contrat réseau et des messages sont définis dans `network/protocol.md` ; les responsabilités des composants sont décrites dans `network/architecture.md`.
