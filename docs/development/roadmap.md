@@ -1,7 +1,7 @@
 # Feuille de route
 
 La V2 (démonstrateur de duel LAN à deux joueurs invités) et la V3 (client pur et serveur indépendant) sont closes, avec des écarts acceptés consignés dans `decisions.md` et `status.md`.
-Le développement se concentre désormais sur la V4 : faire du client Godot le client du jeu, sur Android et PC, sans modifier le serveur ni le protocole. Les versions suivantes restent des intentions jusqu'à arbitrage.
+Le développement se concentre désormais sur la V5 : une connexion unique à un serveur, des salons pour le solo comme pour le duel, puis la découverte sur le réseau local et l'accès Internet. Les versions suivantes restent des intentions jusqu'à arbitrage.
 
 ## V3 — Client pur et serveur indépendant (close)
 
@@ -35,7 +35,9 @@ Travaux attendus :
 
 **Critères de sortie :** plus aucun lancement de sous-processus serveur côté client ; chemin local retiré après non-régression du solo vérifiée (faite) ; packaging et documentation (`network/architecture.md`, `deployment.md`, `architecture/target.md`, `client/menu.md`) cohérents avec la V3.
 
-## V4 — Client Godot
+## V4 — Client Godot (close)
+
+Close avec les limitations listées dans `status.md`. Les objectifs ci-dessous sont conservés pour mémoire.
 
 **Objectif :** un client Godot (GDScript) à parité avec le client Pygame-ce, sur PC et sur Android, après validation sur prototype. Le serveur Python et le protocole VP1.0 ne changent pas ; le solo continue d'exiger un serveur qui tourne.
 
@@ -60,9 +62,9 @@ Travaux attendus :
 ### G4 à G6 — Engagées par la décision G3
 
 - **G4 :** parité avec le client Pygame-ce, dans l'ordre proposé :
-    1. thèmes : images, couleurs, polices et sons désignés par le thème, choix du thème dans des réglages (réalisé, à valider sur Android et PC) ;
-    2. écrans manquants : catalogue des six personnages, réglages (thème, difficulté), rejoindre un salon par son code ;
-    3. partie : zones d'identité des deux joueurs, caractéristiques de la carte choisie, musique et sons de fin ;
+    1. thèmes : images, couleurs, polices et sons désignés par le thème, choix du thème dans des réglages (réalisé) ;
+    2. écrans manquants : catalogue des six personnages et réglages (réalisés, à valider sur Android et PC), rejoindre un salon par son code ;
+    3. partie : zones d'identité des deux joueurs, caractéristiques de la carte choisie, portées (réalisés, à valider), musique et sons de fin ;
     4. enregistrement local des statistiques du solo.
 
     Critère : chaque point est observable sur PC et sur Android, sans Pygame.
@@ -71,13 +73,44 @@ Travaux attendus :
 
 L'ordre interne de G4 et le découpage de G5 et G6 restent ajustables (voir Gouvernance).
 
+## V5 — Connexion unique, salons, réseau
+
+**Objectif :** le joueur se connecte à un serveur, puis choisit solo ou duel. Godot est le seul client.
+
+Les étapes se suivent dans cet ordre.
+
+### Étape 1 — Connexion unique
+
+Travaux attendus : client Godot avec une seule adresse (réglée et mémorisée une fois), le choix solo ou duel après la connexion, puis les salons ; retrait du serveur solo (`aiematour-serveur-solo`, marqueur `--server-solo`, `serveur_solo_win.bat`), `aiematour-serveur` acceptant déjà les salons solo.
+
+**Critères de sortie :** depuis un PC et un téléphone, avec le seul `aiematour-serveur` : connexion, partie solo, retour au choix sans ressaisie ni reconnexion, partie duel ; aucune mention du serveur solo dans le code et la documentation d'exploitation.
+
+### Étape 2 — Retrait de Pygame-ce
+
+Préalable : les tests d'intégration du serveur qui passent par le client Python sont réécrits avec un client de test minimal, pour ne pas perdre la couverture du serveur. Un tag git marque le dernier état avec Pygame-ce.
+
+Travaux attendus : retrait du client, du chargeur de ressources Python, de leurs tests et de la dépendance `pygame-ce` ; `launcher.py` et le `.spec` ne produisent plus qu'un serveur.
+
+**Critères de sortie :** suite de tests réussie sans `pygame-ce` installé ; l'exécutable lance le serveur ; documentation sans le client Pygame-ce.
+
+### Étape 3 — Découverte du serveur sur le réseau local
+
+Mécanisme proposé, à confirmer par un prototype sur Android : le client diffuse une demande en UDP à l'ouverture de l'écran de connexion (puis sur « Actualiser »), chaque serveur répond au seul demandeur avec son nom, son port et sa version de protocole. La saisie manuelle de l'adresse reste possible.
+
+**Critères de sortie :** un téléphone du même Wi-Fi voit le serveur sans saisir d'adresse ; le message de découverte est décrit dans le contrat publié.
+
+### Étape 4 — Accès Internet par un proxy inverse
+
+Un proxy inverse termine le `wss://` et relaie en `ws://` vers le serveur. Préalables à l'exposition : nom de domaine et certificat ; contrôle d'accès au serveur (à arbitrer, sans attendre les comptes de la V7) ; limites de débit et de sessions réellement appliquées (les clés `max_messages_per_second` et `max_sessions` sont réservées et sans effet) ; adresse `wss://` acceptée par le client.
+
+**Critères de sortie :** une partie solo et une partie duel depuis un réseau extérieur, avec coupure et reprise ; une connexion non autorisée ou trop bavarde est refusée.
+
 ## Versions ultérieures — non planifiées
 
 | Version | Intention | Condition préalable à la planification |
 |---|---|---|
-| V5 | Gestion unifiée des connexions et salons | Capitaliser sur les retours des versions précédentes ; arbitrer séparément l'accès Internet |
 | V6 | Spectateurs | Définir rôles, autorisations et données diffusées |
-| V7 | Comptes, statistiques persistantes et serveur de joueurs (identité, API REST, ressources distantes éventuelles) | Définir l'identité persistante et le service associé sans rendre le compte obligatoire |
+| V7 | Comptes, statistiques persistantes et serveur de joueurs (identité, API REST, ressources distantes éventuelles) | Définir l'identité persistante et le service associé sans rendre le compte obligatoire ; définir les contrôles de références (identifiants de personnages connus, version du catalogue embarqué, droits liés au compte), sans que le serveur de parties gère comptes ou thèmes |
 | V8 | IA moins aléatoire | Définir le comportement attendu et ses critères d'évaluation |
 | V9 | Plusieurs cartes | Définir le contenu, la sélection et la compatibilité des cartes |
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import cast
 
 import pygame
@@ -306,6 +307,29 @@ def position_camp_vers_terrain(
     return position_terrain_vers_camp(position, camp)
 
 
+def _tourner(vue: VueJeu) -> VueJeu:
+    """Vue tournée de 180° : seules les positions changent, pas les dessins."""
+
+    def point(x: float, y: float) -> tuple[float, float]:
+        return LARGEUR_TERRAIN - x, HAUTEUR_TERRAIN - y
+
+    return replace(
+        vue,
+        tours=tuple(
+            replace(t, x=LARGEUR_TERRAIN - t.x, y=HAUTEUR_TERRAIN - t.y)
+            for t in vue.tours
+        ),
+        soldats=tuple(
+            replace(s, x=LARGEUR_TERRAIN - s.x, y=HAUTEUR_TERRAIN - s.y)
+            for s in vue.soldats
+        ),
+        tirs=tuple(
+            replace(t, depart=point(*t.depart), arrivee=point(*t.arrivee))
+            for t in vue.tirs
+        ),
+    )
+
+
 def position_effet(effet: Effet) -> tuple[int, int]:
     """Centre de l'effet dans le repère local du terrain, selon son âge.
 
@@ -364,6 +388,10 @@ def dessiner_champ(
 
     petite, grande = polices
     camp = vue.mon_camp
+    # Le camp B se voit en bas : on tourne les positions, pas l'image dessinée,
+    # pour que les sprites et les barres de vie restent à l'endroit.
+    if camp is Camp.B:
+        vue = _tourner(vue)
     surface.fill(
         _rgb(
             theme,
@@ -458,12 +486,7 @@ def dessiner_champ(
             surface, couleur_camp(tir.camp, camp, theme), tir.depart, tir.arrivee, 3
         )
 
-    # Le monde est tourné avant les surimpressions, qui restent lisibles.
-    if camp is Camp.B:
-        copie = surface.copy()
-        surface.blit(pygame.transform.rotate(copie, 180), (0, 0))
-
-    # Après la rotation : les effets sont déjà dans le repère de l'écran du joueur.
+    # Les effets sont déjà dans le repère de l'écran du joueur.
     if effets:
         dessiner_effets(surface, effets, rendu_emoji or RenduEmoji(petite, petite))
 

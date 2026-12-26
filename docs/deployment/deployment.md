@@ -81,9 +81,14 @@ L'exécutable généré est produit dans dist/Aiematour.exe (sur Windows).
 
 ### Distribution du code du serveur
 
-Le .spec actuel utilise console=False, adapté au lanceur graphique (launcher.py).
-Le serveur local est relancé depuis le même binaire via un marqueur/argument dédié.
-Pour exposer séparément aiematour-serveur ou aiematour-serveur-solo, il faut prévoir un point d'entrée dédié ou un binaire console distinct.
+Un seul binaire contient le client et le serveur. `launcher.py` choisit le mode d'après un marqueur, qu'il retire avant de transmettre les autres arguments ; sans marqueur, il lance le client. Le `.spec` utilise `console=True` : les messages du serveur sont visibles.
+
+| Fichier dans `dist` | Commande | Écoute par défaut | Usage |
+|---|---|---|---|
+| `serveur_duel_win.bat` | `Aiematour.exe --server` | `0.0.0.0:8765` | réseau local ; accepte les salons de duel **et** solo |
+| `serveur_solo_win.bat` | `Aiematour.exe --server-solo` | `127.0.0.1:8766` | solo sur ce PC ; ajouter `--reseau` pour jouer depuis un téléphone |
+
+La configuration du serveur n'est pas embarquée. Le serveur cherche `config/serveur.yaml` dans le dossier courant (les fichiers `.bat` se placent dans `dist`) et, à défaut, applique les valeurs par défaut avec un avertissement.
 
 ### Distribution des ressources
 

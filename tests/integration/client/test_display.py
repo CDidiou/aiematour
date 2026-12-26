@@ -83,22 +83,26 @@ def test_le_rendu_affiche_chaque_issue(surface, polices, issue):
     dessiner(surface, polices, vue, 0, {})  # ne lève pas
 
 
-def test_le_camp_b_voit_le_terrain_retourne_sans_retourner_le_panneau(surface, polices):
-    vue_a = vue_en_cours()
+def test_le_camp_b_voit_les_positions_retournees_et_les_sprites_a_l_endroit(
+    surface, polices
+):
+    sprite = pygame.Surface((40, 40))
+    sprite.fill((255, 0, 255), (0, 0, 40, 20))  # haut magenta
+    sprite.fill((0, 255, 255), (0, 20, 40, 20))  # bas cyan
+    soldat = SoldatVue(1, Camp.B, "Golem", 100, 150, 1, 1, 20, 0)
+    vue_a = replace(vue_en_cours(), tours=(), soldats=(soldat,), tirs=())
     vue_b = replace(vue_a, mon_camp=Camp.B)
     surface_a = surface.copy()
     surface_b = surface.copy()
 
-    dessiner(surface_a, polices, vue_a, 0, {})
-    dessiner(surface_b, polices, vue_b, 0, {})
+    dessiner(surface_a, polices, vue_a, 0, {"Golem": sprite}, afficher_portee=False)
+    dessiner(surface_b, polices, vue_b, 0, {"Golem": sprite}, afficher_portee=False)
 
     layout = GameLayout.creer()
-    terrain_a = surface_a.subsurface(layout.terrain).copy()
-    terrain_b = surface_b.subsurface(layout.terrain).copy()
-    attendu = pygame.transform.rotate(terrain_a, 180)
-    assert pygame.image.tobytes(terrain_b, "RGBA") == pygame.image.tobytes(
-        attendu, "RGBA"
-    )
+    terrain_b = surface_b.subsurface(layout.terrain)
+    x, y = 432 - 100, 576 - 150
+    assert terrain_b.get_at((x, y - 10))[:3] == (255, 0, 255)
+    assert terrain_b.get_at((x, y + 10))[:3] == (0, 255, 255)
 
     for zone in (layout.energie, layout.cartes):
         zone_a = surface_a.subsurface(zone)

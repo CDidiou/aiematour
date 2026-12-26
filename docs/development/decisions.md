@@ -129,20 +129,30 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 ### Conséquences
 
 - Le solo est inchangé : il exige un serveur qui tourne (local ou distant). Sur PC, le solo utilise `localhost`. Un client mobile n'a donc pas de solo hors ligne ; un solo embarqué exigerait de réécrire le moteur et l'IA en GDScript, avec le risque de deux moteurs divergents, et n'est pas envisagé.
-- Le contrat réseau est publié dans `contracts/` (schémas, constantes du terrain, exemples) et vérifié par les tests : toute évolution du protocole ou du terrain doit régénérer ce dossier, et être testée avec les deux clients tant que Pygame-ce est maintenu.
-- La séparation en deux dépôts (version PC, version mobile) est préférée à deux branches divergentes. Le client Godot a son propre dépôt ; le serveur, le contrat et le client Pygame-ce restent dans le dépôt actuel.
+- Le contrat réseau est publié dans `contracts/` (schémas, constantes du terrain, exemples) et vérifié par les tests : toute évolution du protocole ou du terrain doit régénérer ce dossier, et être testée avec les deux clients avec le client Godot.
+- La séparation en deux dépôts (version PC, version mobile) est préférée à deux branches divergentes. Le client Godot a son propre dépôt ; le serveur et le contrat restent dans le dépôt actuel.
+
+## V5 — Connexion unique et réseau
+
+Décisions du 26 décembre 2026.
+
+- **V4 close** avec ses limitations (voir `status.md`).
+- **Une connexion, puis des salons.** On se connecte à un serveur, puis on choisit solo ou duel.
+- **Le serveur solo est supprimé.** `aiematour-serveur` sert les deux modes : un second point d'entrée n'a plus de raison d'être. Sur PC, le solo utilise ce serveur en `localhost`.
+- **Pygame-ce est abandonné.** Godot est le seul client. Les décisions antérieures sur le client Pygame-ce et le serveur solo ne s'appliquent plus.
+- **Découverte sur le réseau local** après la connexion unique.
+- **Accès Internet ensuite**, par un serveur derrière un proxy inverse en `wss://`. Le réseau local reste en `ws://`, sans proxy.
 
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :
 
-- serveurs publics, accès Internet, matchmaking, traversée NAT ou relais ;
+- serveurs publics ouverts à tous, matchmaking, traversée NAT ou relais ;
 - comptes obligatoires, profils persistants et classement ;
 - admission et diffusion de spectateurs ;
-- retrait du client Pygame-ce une fois la parité atteinte ;
 - ponts de traversée de la rivière, comme dans Clash Royale : la rivière est aujourd'hui un décor franchissable partout. Des ponts changeraient les règles de déplacement, de tir et de pose, l'IA, et ajouteraient leur géométrie au contrat statique (`contracts/constantes.json`) ; les snapshots ne changeraient pas ;
 - serveur de joueurs et API REST (voir plus haut : V7) ;
 - portage iOS ;
-- séparation du dépôt en plusieurs dépôts.
+- séparation supplémentaire du dépôt serveur ;
 
 Chacun nécessite une décision explicite avant planification. Les détails du contrat réseau et des messages sont définis dans `network/protocol.md` ; les responsabilités des composants sont décrites dans `network/architecture.md`.

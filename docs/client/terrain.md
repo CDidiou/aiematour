@@ -132,7 +132,7 @@ if position is not None:
 
 ### Rotation du camp B
 
-Le terrain est tourné pour le camp B dans `rendering/champ.py`. Le clic doit donc subir la rotation inverse. La fonction de rotation et son inverse sont définies côte à côte dans ce module, et un test d'aller-retour vérifie, pour les deux camps, qu'un point converti dans un sens puis dans l'autre revient au point d'origine.
+Pour le camp B, `rendering/champ.py` tourne de 180° les **positions** (tours, soldats, tirs), pas l'image dessinée : sprites et barres de vie restent à l'endroit. Le clic doit donc subir la rotation inverse. La fonction de rotation et son inverse sont définies côte à côte dans ce module, et un test d'aller-retour vérifie, pour les deux camps, qu'un point converti dans un sens puis dans l'autre revient au point d'origine.
 
 ## Rendering
 
