@@ -55,7 +55,7 @@ def enregistrer_resultat(
     vainqueur = resultat.get("vainqueur")
     egalite = resultat.get("egalite") is True
     if vainqueur not in ("A", "B", None) or (vainqueur is None and not egalite):
-        raise ValueError("Résultat serveur solo incomplet ou invalide.")
+        raise ValueError("Résultat de partie solo incomplet ou invalide.")
     brut_stats = resultat.get("statistiques") or {}
     nb_ticks = brut_stats.get("ticks", 0) if isinstance(brut_stats, dict) else 0
     if isinstance(nb_ticks, bool) or not isinstance(nb_ticks, int) or nb_ticks < 0:

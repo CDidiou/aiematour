@@ -1,7 +1,7 @@
 # Le menu
 
 Le menu exprime une intention :
-- jouer en solo via un serveur indépendant (adresse et port, préremplis à `127.0.0.1:8766`) ;
+- jouer en solo via un serveur indépendant (adresse et port, préremplis à `127.0.0.1:8765`) ;
 - jouer un duel en réseau local, via l'accueil des salons : créer un salon, ou en rejoindre un (pseudo, adresse et port du serveur préremplis avec les dernières valeurs saisies, et code du salon pour rejoindre) ;
 - afficher les personnages ;
 - modifier les paramètres.
@@ -121,9 +121,15 @@ La partie est un service métier utilisé par ces scènes.
 Par exemple, Jeu.tscn ne devrait pas contenir les règles de jeu, le protocole réseau ou la gestion des sessions.
 Il devrait consommer le contrat PartieClient, exactement comme le futur écran de jeu Pygame.
 
+## Client Godot : une connexion, puis le choix (V5, étape 1)
+
+Le menu principal propose **Jouer**, **Cartes**, **Réglages** et **Quitter**. **Jouer** ouvre la connexion : pseudo, adresse et port, saisis une fois et mémorisés. Une fois connecté, le joueur choisit **Solo** (la partie démarre, à la difficulté choisie sur cet écran) ou **Duel** (liste des salons). « Retour », « Quitter le salon » et « Menu » après une partie ramènent sans reconnexion ; seul « Se déconnecter » (ou le bouton retour d'Android sur l'écran du choix) ferme la liaison et revient au menu principal.
+
+Les sections suivantes décrivent le client Pygame-ce, retiré à l'étape 2 de la V5.
+
 ## Parcours solo réseau (V3, étape 1)
 
-Le bouton `JOUER` demande l'adresse et le port du serveur solo, préremplis avec `127.0.0.1` et `8766`. Le joueur démarre au préalable le serveur avec `scripts/lancer_serveur_solo.sh` (Linux/macOS) ou `scripts\lancer_serveur_solo.bat` (Windows), ou la commande installée `aiematour-serveur-solo`. Le client crée ensuite un salon solo. Le salon s'affiche dès son entrée, puis le joueur est déclaré prêt automatiquement et la partie démarre si le serveur est bien lancé. À la fin d'une partie (ou en la quittant), le client revient au salon, qui reste ouvert : le bouton `Jouer` relance une partie sans repasser par le menu ; `Quitter le salon` ferme la session. Si la connexion échoue, il indique de lancer le serveur et de vérifier les coordonnées affichées dans sa console.
+Le bouton `JOUER` demande l'adresse et le port du serveur, préremplis avec `127.0.0.1` et `8765`. Le joueur démarre au préalable le serveur avec la commande `aiematour-serveur`. Le client crée ensuite un salon solo. Le salon s'affiche dès son entrée, puis le joueur est déclaré prêt automatiquement et la partie démarre si le serveur est bien lancé. À la fin d'une partie (ou en la quittant), le client revient au salon, qui reste ouvert : le bouton `Jouer` relance une partie sans repasser par le menu ; `Quitter le salon` ferme la session. Si la connexion échoue, il indique de lancer le serveur et de vérifier les coordonnées affichées dans sa console.
 
 Les paramètres d'adresse et de port du solo sont mémorisés séparément de ceux du duel. Le résultat reçu dans `partie_finished` de chaque partie alimente les agrégats locaux `statistiques_solo.yaml` (parties, victoires, défaites, égalités et ticks), dans le répertoire de configuration utilisateur.
 
@@ -140,6 +146,6 @@ Le lancement du client (`aiematour`, ou `python -m aiematour.client`) ouvre une 
 | `EcranReglages` | Thème (si plusieurs sont installés) et difficulté du solo, enregistrés dans les préférences ; le thème n'est chargé qu'au lancement suivant. |
 | `EcranSession` | Salon et partie d'une `SessionDuel` dans la même fenêtre ; « Retour au menu » revient à l'accueil sans relancer de processus. |
 
-Le serveur peut héberger plusieurs salons : le duel passe par l'accueil des salons, et la saisie demande toujours pseudo, adresse et port. **Créer** (`SessionDuel.creer`) demande au serveur un salon et affiche, au salon, l'adresse du serveur et le code du salon à communiquer à l'adversaire. **Rejoindre** (`SessionDuel.rejoindre`) entre dans le salon dont on donne le code ; sans code, la liste des salons ouverts du serveur est proposée et se met à jour toutes les 2 secondes. Pour le solo et la création, un serveur absent n'est pas une erreur : une fenêtre explique comment le lancer (`aiematour-serveur-solo` ou `aiematour-serveur`), le client réessaie seul et enchaîne dès qu'il répond. Le serveur est lancé à part ; le client n'en démarre ni n'en arrête aucun.
+Le serveur peut héberger plusieurs salons : le duel passe par l'accueil des salons, et la saisie demande toujours pseudo, adresse et port. **Créer** (`SessionDuel.creer`) demande au serveur un salon et affiche, au salon, l'adresse du serveur et le code du salon à communiquer à l'adversaire. **Rejoindre** (`SessionDuel.rejoindre`) entre dans le salon dont on donne le code ; sans code, la liste des salons ouverts du serveur est proposée et se met à jour toutes les 2 secondes. Pour le solo et la création, un serveur absent n'est pas une erreur : une fenêtre explique comment le lancer (`aiematour-serveur`), le client réessaie seul et enchaîne dès qu'il répond. Le serveur est lancé à part ; le client n'en démarre ni n'en arrête aucun.
 
 Les composants (`composants.py`) fournissent le bouton et le champ de texte (curseur, suppression, flèches, Ctrl+V). Le menu Tkinter, le sous-processus `--aiematour-jeu` et les adaptateurs Tkinter sont retirés (lot 3) ; l'hébergement par le client (`ServeurLocal`, `--aiematour-serveur`) et le solo local (`PartieLocale`, `game.main`) le sont à l'étape 3.

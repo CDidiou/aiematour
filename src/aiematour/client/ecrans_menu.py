@@ -428,7 +428,7 @@ class EcranSaisie:
         petite, grande = self._app.polices
         _fond(surface)
         titre = {
-            MODE_SOLO: "Connexion au serveur solo",
+            MODE_SOLO: "Connexion au serveur",
             MODE_CREER: "Créer un salon",
             MODE_REJOINDRE: "Rejoindre un salon",
         }[self.mode]
@@ -450,7 +450,7 @@ class EcranSaisie:
                 temps=self._temps,
             )
         aide = {
-            MODE_SOLO: "Lancez d'abord aiematour-serveur-solo (127.0.0.1:8766).",
+            MODE_SOLO: "Lancez d'abord aiematour-serveur (127.0.0.1:8765).",
             MODE_CREER: "Serveur lancé avec aiematour-serveur ; le code du salon vous sera donné.",
             MODE_REJOINDRE: "Sans code, vous choisirez dans les salons ouverts.",
         }[self.mode]

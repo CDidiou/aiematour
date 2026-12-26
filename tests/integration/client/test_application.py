@@ -184,7 +184,7 @@ def test_fermer_la_fenetre_quitte_l_application(app):
 def test_la_saisie_solo_propose_les_coordonnees_par_defaut(app):
     saisie = demarrer(app, EcranSaisie(app, MODE_SOLO))
     assert saisie.hote.valeur == "127.0.0.1"
-    assert saisie.port.valeur == "8766"
+    assert saisie.port.valeur == "8765"
     assert saisie.code_difficulte == "normal"
 
 
@@ -416,7 +416,7 @@ def _session_solo():
         lambda b: SessionDuel.solo(
             "Alice",
             "127.0.0.1",
-            8766,
+            8765,
             fabrique_liaison=b.fabrique_liaison,
             fabrique_partie=b.fabrique_partie,
         )

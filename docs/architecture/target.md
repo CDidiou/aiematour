@@ -17,7 +17,7 @@ Le serveur de comptes est un service indépendant, ajouté après validation du 
 
 Le moteur est utilisé dans les deux modes principaux :
 
-- **Solo** : le joueur lance un serveur sur sa machine (`aiematour-serveur-solo`) ; le serveur exécute la partie contre l'IA. Aucun compte n'est requis.
+- **Solo** : le joueur lance un serveur sur sa machine (`aiematour-serveur`) ; le serveur exécute la partie contre l'IA. Aucun compte n'est requis.
 - **Duel réseau** : le serveur de parties héberge la session et constitue l'autorité sur les commandes acceptées, la simulation et le résultat.
 
 Dans les deux modes le client se limite à la présentation et à la transmission des commandes : il ne contient ni moteur ni lancement de serveur.

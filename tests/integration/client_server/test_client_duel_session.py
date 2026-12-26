@@ -805,7 +805,7 @@ def _banc_solo(difficulte="difficile"):
         return SessionDuel.solo(
             "Alice",
             "127.0.0.1",
-            8766,
+            8765,
             difficulte=difficulte,
             fabrique_liaison=banc.fabrique_liaison,
             fabrique_partie=banc.fabrique_partie,
@@ -878,13 +878,13 @@ def test_solo_conserve_le_resultat_final_recu_du_serveur():
 
 def test_solo_attend_le_serveur_en_expliquant_comment_le_lancer():
     banc = _banc_solo()
-    banc.liaison.morte("Impossible de joindre le serveur 127.0.0.1:8766.", True)
+    banc.liaison.morte("Impossible de joindre le serveur 127.0.0.1:8765.", True)
     banc.avancer()
 
     assert banc.session.phase is Phase.CONNEXION and not banc.session.erreur
     assert banc.session.attend_serveur
-    assert "aiematour-serveur-solo" in banc.session.message
-    assert "127.0.0.1:8766" in banc.session.message
+    assert "aiematour-serveur" in banc.session.message
+    assert "127.0.0.1:8765" in banc.session.message
 
 
 def test_solo_demarre_des_que_le_serveur_est_lance():
@@ -1008,7 +1008,7 @@ def test_solo_notifie_le_resultat_de_chaque_partie_une_seule_fois():
         return SessionDuel.solo(
             "Alice",
             "127.0.0.1",
-            8766,
+            8765,
             fabrique_liaison=banc.fabrique_liaison,
             fabrique_partie=banc.fabrique_partie,
             sur_resultat=recus.append,

@@ -107,11 +107,11 @@ python -m aiematour.client
 
 Le menu, le salon et la partie s'affichent dans une seule fenêtre. Le menu permet de jouer en solo (`JOUER`), de jouer un duel en réseau local (`DUEL EN RÉSEAU LOCAL`), de consulter les caractéristiques des personnages et de modifier les réglages (thème, difficulté).
 
-Le client ne lance aucun serveur : il se connecte à un serveur démarré séparément (voir ci-dessous). Pour `JOUER`, lancer d'abord `aiematour-serveur-solo` (adresse et port préremplis : `127.0.0.1:8766`). Pour un duel, lancer `aiematour-serveur` sur l'un des PC, puis, dans `DUEL EN RÉSEAU LOCAL`, saisir son adresse et son port (8765) sur les deux postes : le premier crée un salon et communique son code (cinq caractères) au second, qui choisit « rejoindre » et le saisit (ou choisit dans la liste des salons ouverts). Un serveur peut héberger plusieurs salons. Si le serveur n'est pas encore lancé, le client attend qu'il le soit.
+Le client ne lance aucun serveur : il se connecte à un serveur démarré séparément (voir ci-dessous). Solo et duel utilisent le même serveur, `aiematour-serveur`. Pour `JOUER`, le lancer sur ce PC (adresse et port préremplis : `127.0.0.1:8765`). Pour un duel, le lancer sur l'un des PC, puis, dans `DUEL EN RÉSEAU LOCAL`, saisir son adresse et son port (8765) sur les deux postes : le premier crée un salon et communique son code (cinq caractères) au second, qui choisit « rejoindre » et le saisit (ou choisit dans la liste des salons ouverts). Un serveur peut héberger plusieurs salons. Si le serveur n'est pas encore lancé, le client attend qu'il le soit.
 
 Les niveaux proposés sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. Leurs paramètres sont décrits dans [`docs/game/balance.md`](docs/game/balance.md).
 
-### Serveur (duel sur réseau local)
+### Serveur (solo et duel)
 
 ```bash
 aiematour-serveur
@@ -119,7 +119,7 @@ aiematour-serveur
 python -m aiematour.server --config config/serveur.yaml
 ```
 
-Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans `config/serveur.yaml`). Il accueille deux joueurs par partie : identification, salons, démarrage de la partie quand les joueurs sont prêts, simulation à 20 Hz, snapshots, actions, abandon et reprise après une coupure (60 s). Il peut aussi héberger une partie solo contre l'IA. Le client graphique s'y connecte (duel en réseau local, ou solo via `aiematour-serveur-solo`). Voir [État du développement](#état-du-développement).
+Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans `config/serveur.yaml`). Il accueille deux joueurs par partie : identification, salons, démarrage de la partie quand les joueurs sont prêts, simulation à 20 Hz, snapshots, actions, abandon et reprise après une coupure (60 s). Il peut aussi héberger une partie solo contre l'IA. Le client graphique s'y connecte (solo et duel en réseau local). Voir [État du développement](#état-du-développement).
 
 Les options `--host` et `--port` remplacent `network.address` et `network.port` du fichier. Si le fichier par défaut `config/serveur.yaml` est absent, les valeurs par défaut s'appliquent avec un avertissement. Si un fichier demandé avec `--config` est introuvable, ou si la configuration est invalide, la commande journalise l'erreur et se termine avec le code de sortie 2.
 

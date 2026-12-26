@@ -13,20 +13,15 @@ Les responsabilités réseau sont séparées :
 
 La version actuelle prend en charge les salons à deux joueurs au maximum et n'admet pas de spectateurs. Le serveur gère la reconnexion au moyen d'un jeton de reprise. Les échanges applicatifs utilisent le protocole JSON VP1.0 décrit dans le document de protocole.
 
-Le client dispose d'un adaptateur réseau et d'un parcours solo et duel qui utilisent le même contrat de partie. Le solo crée automatiquement un salon `solo` sur le serveur indiqué ; le serveur démarre la partie dès que l'unique participant est prêt. L'IA, la simulation et les règles restent côté serveur.
+Le client se connecte et s'identifie une fois, puis le joueur choisit solo ou duel sur la même liaison ; les deux utilisent le même contrat de partie. Le solo crée automatiquement un salon `solo` sur le serveur indiqué ; le serveur démarre la partie dès que l'unique participant est prêt. L'IA, la simulation et les règles restent côté serveur.
 
-## Serveur local et serveur autonome
+## Serveur de parties
 
-La même responsabilité de **serveur de parties** s'exécute de deux façons :
+Un seul processus, **`aiematour-serveur`**, démarré indépendamment du client, sert le solo et le duel. Il peut tourner sur la machine du joueur ou sur une autre machine du réseau local.
 
-| Mode | Rôle |
-|---|---|
-| **Serveur autonome** | Processus démarré indépendamment (`aiematour-serveur` ou équivalent), éventuellement sur une autre machine du réseau local. |
-| **Serveur solo** | Processus démarré indépendamment (`aiematour-serveur-solo`), limité à `127.0.0.1:8766` par défaut ; `--reseau` l'ouvre au réseau local. |
+Le serveur est l'autorité sur les commandes acceptées, la simulation et les résultats. Un client ne peut pas déclarer un résultat officiel. Le moteur et les règles sont identiques dans les deux modes.
 
-Dans les deux cas, le serveur est l'autorité sur les commandes acceptées, la simulation et les résultats. Un client ne peut pas déclarer un résultat officiel. Le moteur et les règles sont identiques.
-
-Le serveur local et le serveur autonome ne dépendent pas d'une découverte automatique, d'un accès Internet ni d'une infrastructure externe. Ces éléments restent hors périmètre tant qu'une décision explicite ne les introduit pas.
+Le serveur ne dépend pas d'une découverte automatique, d'un accès Internet ni d'une infrastructure externe.
 
 ## Adresse d'écoute et accessibilité
 
@@ -34,11 +29,11 @@ Le serveur écoute une adresse et un port configurables :
 
 - adresse typique d'écoute ouverte au LAN : `0.0.0.0` ;
 - adresse limitée à la machine : `127.0.0.1` ;
-- port par défaut LAN : **8765** (surchargeable en configuration ou en ligne de commande) ; serveur solo : **8766** (repli sur un port libre si nécessaire).
+- port par défaut : **8765** (surchargeable en configuration ou en ligne de commande).
 
 Pour un duel sur réseau local, les clients doivent pouvoir joindre l'adresse IP de la machine qui exécute le serveur et son port d'écoute. L'accessibilité dépend du réseau et du pare-feu de l'environnement ; le projet ne fournit pas de mécanisme de traversée NAT, de relais ou de publication Internet.
 
-Le client solo se connecte à `127.0.0.1:8766` par défaut ; le joueur lance le serveur indépendamment du client. Les joueurs d'un duel utilisent l'adresse LAN du serveur.
+Le client Godot garde une seule adresse, pour le solo et le duel : sur PC, `127.0.0.1:8765` par défaut ; sur un autre appareil, l'adresse LAN du serveur.
 
 ## Architecture logique et exploitation
 

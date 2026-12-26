@@ -22,7 +22,7 @@ def test_valeurs_par_defaut_neutres():
     assert config.network.address == "127.0.0.1"
     assert config.network.port == 8765
     assert config.network.solo_address == "127.0.0.1"
-    assert config.network.solo_port == 8766
+    assert config.network.solo_port == 8765
     assert config.display.window.mode == "windowed"
     assert config.display.window.resizable is True
     assert config.game.cheat is False
@@ -264,7 +264,7 @@ def test_save_user_config_refuse_un_port_invalide(tmp_path: Path):
         save_user_config(path=tmp_path / "config_user.yaml", port=70000)
 
 
-def test_sauvegarde_des_parametres_serveur_solo_sans_modifier_ceux_du_duel(tmp_path):
+def test_sauvegarde_des_parametres_du_solo_sans_modifier_ceux_du_duel(tmp_path):
     chemin = tmp_path / "config_user.yaml"
     config = save_user_config(
         path=chemin, pseudo="Alice", solo_address="127.0.0.1", solo_port=9001

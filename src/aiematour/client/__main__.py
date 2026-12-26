@@ -2,7 +2,7 @@
 
 Une seule fenêtre et un seul processus portent tout le parcours du joueur. Le
 client ne lance aucun serveur : il se connecte à l'adresse et au port saisis
-(``aiematour-serveur-solo`` pour le solo, ``aiematour-serveur`` pour le duel).
+(``aiematour-serveur``, pour le solo comme pour le duel).
 """
 
 from __future__ import annotations

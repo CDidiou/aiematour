@@ -329,7 +329,7 @@ class SessionDuel:
         cls,
         pseudo: str,
         hote: str = "127.0.0.1",
-        port: int = 8766,
+        port: int = 8765,
         difficulte: str = "normal",
         **options: Any,
     ) -> SessionDuel:
@@ -706,8 +706,8 @@ class SessionDuel:
         self._prochain_essai = self._delai_nouvel_essai_s
         if self.parcours == PARCOURS_SOLO:
             self.message = (
-                f"Aucun serveur solo ne répond sur {self.adresse}. Lancez-le "
-                "(aiematour-serveur-solo) : la partie démarrera dès qu'il sera prêt."
+                f"Aucun serveur ne répond sur {self.adresse}. Lancez-le "
+                "(aiematour-serveur) : la partie démarrera dès qu'il sera prêt."
             )
         else:
             self.message = (

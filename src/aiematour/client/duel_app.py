@@ -44,7 +44,7 @@ def creer_session(
         return SessionDuel.solo(
             pseudo,
             hote,
-            port or 8766,
+            port or PORT_PAR_DEFAUT,
             difficulte=difficulte_serveur,
             sur_resultat=_enregistrer_resultat_solo,
         )

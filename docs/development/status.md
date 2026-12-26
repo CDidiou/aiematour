@@ -10,7 +10,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 26 déce
 | V2 — démonstrateur de duel LAN | Close | Écarts acceptés consignés dans `decisions.md`. |
 | V3 — client pur et serveur indépendant | Close | Essais manuels du porteur concluants : duel sur deux PC du même réseau local, solo sous Windows. Tag `V3`. |
 | V4 — client Godot | Close | Godot est le client (PC et Android). Limitations acceptées : pas d'entrée dans un salon par son code, pas de statistiques du solo. |
-| V5 — connexion et salons | Engagée | Étapes dans `roadmap.md` ; aucune commencée. |
+| V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone ; étapes 2 à 4 non commencées (`roadmap.md`). |
 | V6 à V9 | Non commencées | Intentions seulement (`roadmap.md`). |
 
 ## Ce qui existe
@@ -20,7 +20,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 26 déce
 - salons à code court de 5 caractères, plusieurs salons par serveur, duel et solo ; en fin de partie le salon repasse à `attente` ;
 - solo : le client crée un salon solo, l'IA joue le camp B ; difficultés dont `cheat`, refusée sauf autorisation du serveur ;
 - reprise de connexion par jeton (60 s par défaut), déduplication des actions, resynchronisation ;
-- port 0 accepté et port réel annoncé ; arrêt automatique sur inactivité ou durée maximale, désactivé par défaut ; commande `aiematour-serveur-solo` (boucle locale, ou réseau local avec `--reseau` ; port 8766 puis repli) ;
+- port 0 accepté et port réel annoncé ; arrêt automatique sur inactivité ou durée maximale, désactivé par défaut ; une seule commande, `aiematour-serveur`, pour le solo et le duel ;
 - `welcome` annonce la version du contrat statique (`version_contrat`) ; `refus.code` est une énumération fermée de 18 valeurs, dont le serveur n'émet aucune autre (test).
 
 **Client Pygame-ce**, abandonné ; son code reste dans le dépôt jusqu'à son retrait (V5, étape 2) :
@@ -33,7 +33,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 26 déce
 
 **Client Godot** (GDScript, dépôt séparé ; tag `v1.0` au premier démonstrateur, tag `v1.1` à la clôture de G2), exporté pour Android et Windows :
 
-- menu (adresse, port, pseudo, difficulté), solo et duel via un serveur désigné ; salons de duel : créer, rejoindre depuis la liste, se déclarer prêt ;
+- une connexion (pseudo, adresse et port mémorisés), puis le choix solo (avec difficulté) ou duel ; retour à ce choix sans reconnexion ; salons de duel : créer, rejoindre depuis la liste, se déclarer prêt ;
 - partie : terrain (retourné pour le camp B), tours, soldats et tirs interpolés, énergie, six cartes, abandon, résultat, rejouer ;
 - reprise de partie par jeton après une coupure ; bouton retour d'Android ; orientation portrait ;
 - réactions animées comme dans Pygame-ce, visibles aussi par l'émetteur ;
@@ -61,7 +61,8 @@ Ce document est l'unique référence de l'état constaté du projet, au 26 déce
 | Client Godot, mise en arrière-plan sur Android | Non essayée |
 | Client Godot, thèmes et sons | Constaté par le porteur (polices Arimo et Carlito, sons activés dans `classic`) |
 | Client Godot, catalogue, noms, cartes, portées | Essayés sous Linux ; pas encore par le porteur |
-| Client Godot, tests automatisés | Aucun dans le dépôt |
+| Client Godot, tests automatisés | Scripts dans `tests/` du dépôt Godot, lancés à la main |
+| V5 étape 1, parcours connexion, solo, duel, solo | Essayé sous Linux (Godot 4.8 sans affichage, `tests/integration/connexion_unique.gd`) ; pas sur PC Windows ni téléphone |
 | Essai du duel hors cas nominal (coupure Wi-Fi, etc.) | Non fait |
 
 ## Écarts et points ouverts
@@ -78,7 +79,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 26 déce
 
 - Rejoindre un salon de duel se fait depuis la liste seulement, pas par son code.
 - Le client Godot n'enregistre pas les statistiques du solo.
-- Aucun test automatisé dans le dépôt Godot.
+- Aucun test automatisé dans le dépôt Godot (à la clôture de la V4).
 - La reprise après coupure et la mise en arrière-plan n'ont pas été constatées sur téléphone.
 - Fluidité et latence n'ont pas été mesurées.
 - Sur Android, l'export doit déclarer la permission `INTERNET` et imposer le portrait ; un téléphone géré par une entreprise peut refuser l'installation d'un APK.

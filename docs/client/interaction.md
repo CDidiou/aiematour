@@ -18,7 +18,7 @@ Un seul parcours pour les deux joueurs : aucun ne « héberge » depuis le clien
 6. Le joueur voit l'état du salon et la disponibilité des participants selon les informations reçues du serveur, puis signale qu'il est prêt. Le client présente ensuite les transitions et le démarrage décidés par le serveur.
 7. Lorsque la partie démarre, le client ouvre la partie réseau et présente l'état reçu du serveur, les résultats des actions et le résultat de la partie. À la fin, on retourne au salon.
 
-Le solo suit le même enchaînement sans accueil des salons : `JOUER` se connecte (en attendant le serveur solo s'il n'est pas lancé), crée le salon solo et démarre la partie ; la fin de partie ramène au salon, où `Jouer` relance.
+Le solo suit le même enchaînement sans accueil des salons : `JOUER` se connecte (en attendant le serveur s'il n'est pas lancé), crée le salon solo et démarre la partie ; la fin de partie ramène au salon, où `Jouer` relance.
 
 Une connexion au serveur ne signifie pas à elle seule que le joueur est dans un salon. De même, la présence de deux joueurs dans un salon ne signifie pas à elle seule que la partie a démarré.
 

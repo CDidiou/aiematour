@@ -100,7 +100,7 @@ def test_le_code_n_est_lu_que_pour_rejoindre():
 def test_valider_saisie_solo_exige_adresse_et_port():
     from aiematour.client.parametres_duel import MODE_SOLO, valider_saisie
 
-    saisie = valider_saisie(MODE_SOLO, "Alice", "127.0.0.1", "8766")
-    assert (saisie.mode, saisie.hote, saisie.port) == (MODE_SOLO, "127.0.0.1", 8766)
+    saisie = valider_saisie(MODE_SOLO, "Alice", "127.0.0.1", "8765")
+    assert (saisie.mode, saisie.hote, saisie.port) == (MODE_SOLO, "127.0.0.1", 8765)
     with pytest.raises(ParametresInvalides):
-        valider_saisie(MODE_SOLO, "Alice", "", "8766")
+        valider_saisie(MODE_SOLO, "Alice", "", "8765")

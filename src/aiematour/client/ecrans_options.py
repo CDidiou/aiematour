@@ -353,7 +353,7 @@ class EcranReglages(_EcranSimple):
         texte(
             surface,
             petite,
-            "Solo : lancez aiematour-serveur-solo",
+            "Solo et duel : lancez aiematour-serveur",
             CENTRE_X,
             468,
             TEXTE,
@@ -362,7 +362,7 @@ class EcranReglages(_EcranSimple):
         texte(
             surface,
             petite,
-            "(127.0.0.1:8766). Duel : serveur réseau.",
+            "(sur ce PC : 127.0.0.1:8765).",
             CENTRE_X,
             490,
             TEXTE,
