@@ -4,8 +4,8 @@ Le serveur ne transmet jamais de nom de fichier ni de chemin d'image. Un client
 fait la correspondance entre ce que dit le protocole (nom de personnage, emoji
 de réaction) et l'image qu'il embarque, au moyen d'un identifiant logique.
 
-Ces identifiants sont ceux des clés de la section ``[images]`` du thème du
-client Pygame-ce ; un client Godot les reprend comme noms de ressources.
+Un client les utilise comme noms de ses ressources (clés de la section
+``images`` d'un thème du client Godot).
 Ils sont publiés dans ``contracts/ressources.json``.
 """
 

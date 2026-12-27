@@ -1,10 +1,10 @@
 # La Bataille des Tours
 
-**La Bataille des Tours** (projet `aiematour`) est un jeu de stratégie en temps réel développé en Python avec Pygame. Deux camps s'affrontent en déployant des personnages pour détruire les tours adverses.
+**La Bataille des Tours** (projet `aiematour`) est un jeu de stratégie en temps réel. Deux camps s'affrontent en déployant des personnages pour détruire les tours adverses.
 
-Le joueur choisit ses unités, gère son énergie et compose avec les forces et les faiblesses de chaque personnage. Dans l'état actuel du projet, il affronte une intelligence artificielle.
+Le joueur choisit ses unités, gère son énergie et compose avec les forces et les faiblesses de chaque personnage, seul contre l'intelligence artificielle ou à deux sur un réseau local.
 
-Le projet évolue vers une architecture client/serveur afin de permettre des parties multijoueurs sur un réseau local (voir [État du développement](#état-du-développement)).
+Ce dépôt contient le **serveur** (Python). Le client de jeu est développé avec Godot, pour PC et Android, dans un dépôt séparé (voir [État du développement](#état-du-développement)).
 
 ## Fonctionnalités
 
@@ -17,39 +17,29 @@ Le projet évolue vers une architecture client/serveur afin de permettre des par
 - Déplacements et combats automatiques.
 - Système d'avantages et de faiblesses entre personnages.
 - Intelligence artificielle qui déploie des renforts.
-- Cinq niveaux de difficulté accessibles depuis le menu.
+- Cinq niveaux de difficulté en solo.
 - Détection des victoires, défaites et égalités.
-- Thème graphique configurable (`resources/themes/`).
-
-### Menu d'accueil
-
-- Choix du niveau de difficulté et lancement d'une partie (`JOUER`).
-- Consultation des caractéristiques des personnages (`CARTES`).
-- Réglages (`SETTINGS`) : thème, difficulté par défaut et serveur, enregistrés dans le fichier utilisateur `config_user.yaml`.
 
 ### Architecture et simulation
 
 - Simulation à pas fixe de **20 Hz** (`DT = 0,05 s`).
-- Rendu graphique indépendant de la fréquence de simulation.
-- Moteur de jeu indépendant de Pygame.
+- Serveur autoritaire : les clients transmettent des commandes et affichent l'état reçu.
+- Moteur de jeu indépendant de toute interface graphique.
 - Deux camps gérés selon les mêmes règles.
 - Gestionnaire permettant d'isoler plusieurs parties.
 - Générateur aléatoire initialisé avec une graine propre à chaque partie.
-- Protocole réseau V1.0 : modèles de messages validés (Pydantic), sérialisation et désérialisation des états.
+- Protocole réseau V1.0 : modèles de messages validés (Pydantic), contrat publié dans `contracts/`.
 
 ## Prérequis
 
 - Python 3.11 à 3.15.
 - pip.
-- Pygame-ce pour le client graphique.
 
 Le projet utilise notamment :
 
-- [Pygame-ce](https://pyga.me/) pour le jeu graphique.
 - [Pydantic](https://docs.pydantic.dev/) pour la validation des données.
 - [PyYAML](https://pyyaml.org/) pour les fichiers de configuration.
-- [python-dotenv](https://pypi.org/project/python-dotenv/) pour le fichier `.env` facultatif.
-- [websockets](https://websockets.readthedocs.io/) pour la communication réseau du serveur.
+- [websockets](https://websockets.readthedocs.io/) pour la communication réseau.
 
 ## Installation
 
@@ -80,38 +70,16 @@ Activer l'environnement :
 source .venv/bin/activate
 ```
 
-Installer le projet en mode développement avec les dépendances du client :
+Installer le projet en mode développement :
 
 ```bash
 python -m pip install --upgrade pip
-python -m pip install -e ".[client]"
+python -m pip install -e .
 ```
 
-Cette installation déclare les commandes `aiematour` et `aiematour-serveur` (voir `pyproject.toml`).
+Cette installation déclare la commande `aiematour-serveur` (voir `pyproject.toml`).
 
-Sur une machine qui n'exécute que le serveur (par exemple un Raspberry Pi), l'installation sans l'option `[client]` suffit : Pygame n'est pas nécessaire.
-
-## Lancement du jeu
-
-### Menu d'accueil
-
-```bash
-aiematour
-```
-
-Ou directement avec Python :
-
-```bash
-python -m aiematour.client
-```
-
-Le menu, le salon et la partie s'affichent dans une seule fenêtre. Le menu permet de jouer en solo (`JOUER`), de jouer un duel en réseau local (`DUEL EN RÉSEAU LOCAL`), de consulter les caractéristiques des personnages et de modifier les réglages (thème, difficulté).
-
-Le client ne lance aucun serveur : il se connecte à un serveur démarré séparément (voir ci-dessous). Solo et duel utilisent le même serveur, `aiematour-serveur`. Pour `JOUER`, le lancer sur ce PC (adresse et port préremplis : `127.0.0.1:8765`). Pour un duel, le lancer sur l'un des PC, puis, dans `DUEL EN RÉSEAU LOCAL`, saisir son adresse et son port (8765) sur les deux postes : le premier crée un salon et communique son code (cinq caractères) au second, qui choisit « rejoindre » et le saisit (ou choisit dans la liste des salons ouverts). Un serveur peut héberger plusieurs salons. Si le serveur n'est pas encore lancé, le client attend qu'il le soit.
-
-Les niveaux proposés sont `decouverte`, `facile`, `normal`, `difficile` et `expert`. Leurs paramètres sont décrits dans [`docs/game/balance.md`](docs/game/balance.md).
-
-### Serveur (solo et duel)
+## Lancement du serveur
 
 ```bash
 aiematour-serveur
@@ -119,9 +87,11 @@ aiematour-serveur
 python -m aiematour.server --config config/serveur.yaml
 ```
 
-Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans `config/serveur.yaml`). Il accueille deux joueurs par partie : identification, salons, démarrage de la partie quand les joueurs sont prêts, simulation à 20 Hz, snapshots, actions, abandon et reprise après une coupure (60 s). Il peut aussi héberger une partie solo contre l'IA. Le client graphique s'y connecte (solo et duel en réseau local). Voir [État du développement](#état-du-développement).
+Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans `config/serveur.yaml`). Il sert le solo contre l'IA et le duel, et peut héberger plusieurs salons : identification, salons, démarrage de la partie quand les joueurs sont prêts, simulation à 20 Hz, snapshots, actions, abandon et reprise après une coupure (60 s).
 
 Les options `--host` et `--port` remplacent `network.address` et `network.port` du fichier. Si le fichier par défaut `config/serveur.yaml` est absent, les valeurs par défaut s'appliquent avec un avertissement. Si un fichier demandé avec `--config` est introuvable, ou si la configuration est invalide, la commande journalise l'erreur et se termine avec le code de sortie 2.
+
+Pour jouer, lancer ensuite le client Godot et saisir l'adresse et le port du serveur (`127.0.0.1:8765` sur le même PC, l'adresse locale du PC depuis un autre appareil). Le parcours est décrit dans [`docs/client/interaction.md`](docs/client/interaction.md).
 
 ## Règles du jeu
 
@@ -131,14 +101,9 @@ Chaque camp possède trois tours. Le but est de détruire toutes les tours adver
 
 ### Déploiement
 
-Le joueur pilote habituellement le camp A, situé dans la moitié basse du terrain.
+Le joueur sélectionne une carte de personnage puis touche ou clique sa zone de terrain pour le déployer. Chaque personnage consomme une quantité d'énergie.
 
-- Cliquer sur une carte de personnage pour le sélectionner.
-- Utiliser les touches `1` à `6` pour sélectionner un personnage.
-- Cliquer dans sa zone de terrain pour le déployer.
-- Chaque personnage consomme une quantité d'énergie.
-
-Le camp B est piloté par l'intelligence artificielle en mode Solo.
+En solo, le camp B est piloté par l'intelligence artificielle.
 
 ### Personnages
 
@@ -155,124 +120,42 @@ Les six personnages disponibles sont :
 
 Chaque personnage possède ses propres points de vie, dégâts, vitesse, portée et relations d'avantage ou de faiblesse. Le détail figure dans [`docs/game/balance.md`](docs/game/balance.md).
 
-### Commandes
-
-| Commande | Action |
-|---|---|
-| Clic sur une carte | Sélectionner un personnage |
-| Touches `1` à `6` | Sélectionner un personnage |
-| Clic dans sa zone | Déployer le personnage sélectionné |
-| `P` | Afficher ou masquer les portées d'attaque |
-| `Échap` | Quitter la partie et revenir au menu |
-
-Une partie ne se met pas en pause et ne se relance pas à la touche : pour rejouer, on revient au menu et on lance une nouvelle partie.
-
 Pour les règles détaillées, consulter [`docs/game/rules.md`](docs/game/rules.md).
 
 ## Configuration
 
-Les configurations ont des responsabilités séparées :
-
-| Fichier | Rôle |
-|---|---|
-| `config/config_app.yaml` | Configuration technique de l'application : identité, journaux et ressources |
-| `config_user.yaml` | Préférences personnelles : pseudo, réseau par défaut, affichage, fenêtre et options de jeu |
-| `config/serveur.yaml` | Paramètres propres au processus serveur |
-| `.env` (facultatif, à la racine) | Variables d'environnement locales, lues par `python-dotenv` |
-
-`AppConfig` et `UserConfig` sont validés séparément. Le fichier utilisateur ne peut pas modifier `app`, `logging` ou `resources`. Il n'existe aucune fusion entre les deux configurations.
-
-Le fichier utilisateur est enregistré dans le répertoire de configuration de l'utilisateur déterminé par `platformdirs` (par exemple `%APPDATA%/AieMaTour` sous Windows et `~/.config/AieMaTour` sous Linux). Le `config/config_user.yaml` livré avec le projet sert de configuration initiale/de repli pour les installations existantes. Le chargement ne crée ni fichier ni répertoire ; la première sauvegarde crée le dossier personnel. Si un ancien `config_user.yaml` existe encore dans le dossier `config/` de l’installation, il sert de repli et ses préférences sont reprises lors de la première sauvegarde explicite dans le dossier personnel.
-
-Le mode triche du solo s'active avec `game.cheat: true` dans `config_user.yaml`, ou avec la variable d'environnement `AIEMATOUR_CHEAT=1` (par exemple dans `.env`), qui l'emporte sur le YAML. Ce n'est pas un secret : le client ne fait que demander ce mode en solo, et le serveur (`cheat_mode` dans sa configuration) l'autorise ou le refuse. L'ancienne variable `CHEAT_KEY` est ignorée.
-
-Exemple de `config_user.yaml` :
-
-```yaml
-pseudo:
-  name: ""
-network:
-  server: local
-  address: 127.0.0.1
-  port: 8765
-display:
-  theme: classic
-  window:
-    mode: windowed
-    width: 500
-    height: 900
-    resizable: true
-game:
-  difficulty: normal
-  cheat: false
-```
-
-Les journaux se règlent dans la section `logging` de `config/config_app.yaml` (`level`, `format`, `output: console | file`). Les ressources se trouvent dans `resources/`.
+La configuration du serveur est dans `config/serveur.yaml` : adresse et port d'écoute, salons, délais de reprise, arrêt automatique, journal (section `logging` : niveau, format, console ou fichier) et autorisation du mode triche du solo (`features.cheat_mode`).
 
 ## Architecture du projet
 
 ```text
 AieMaTour/
 ├── config/
-│   ├── config_app.yaml
-│   └── config_user.yaml  # modèle initial / repli
-│
+│   └── serveur.yaml
+├── contracts/             # schémas, constantes et exemples pour les clients
 ├── docs/
-│   ├── architecture/      # architecture du jeu, du moteur, client/serveur
-│   ├── client/            # application Pygame : menu, salon, partie
-│   ├── evolution/         # pistes futures (serveurs, Android)
-│   ├── engine/            # règles, personnages, niveaux, IA
-│   ├── protocol/          # protocole réseau V1.0
-│   ├── resources/         # ressources et thèmes
-│   ├── server/            # serveur, parties, salons, boucle de simulation
-│   └── tests/             # stratégie et organisation des tests
-│
-├── resources/
-│   ├── images/
-│   ├── polices/
-│   ├── sounds/
-│   └── themes/
-│
 ├── src/
 │   └── aiematour/
-│       ├── client/        # menu, rendu Pygame, contrôles
-│       ├── commun/        # camps, personnages, terrain, temps, messages, protocole
-│       ├── config/        # chargement et validation de la configuration
-│       ├── resources/     # thèmes, chargement et gestion des ressources
+│       ├── common/        # camps, personnages, terrain, temps, messages, protocole
 │       └── server/        # parties, IA, boucle, sérialisation, connexions
-│           └── moteur/    # règles et simulation
-│
+│           └── engine/    # règles et simulation
 ├── tests/
-│   ├── client/
-│   ├── commun/
-│   ├── config/
-│   ├── resources/
-│   └── server/
-│
+│   ├── architecture/
+│   ├── integration/
+│   ├── support/
+│   └── unit/
 └── pyproject.toml
 ```
 
-### `client`
+### `common`
 
-Contient l'interface graphique, le menu d'accueil et ses écrans (Pygame), les contrôles du joueur et le rendu.
-
-### `commun`
-
-Contient les éléments partagés entre le client et le serveur : camps, personnages, terrain, gestion du temps de simulation, modèles de messages (`messages.py`) et encodage du protocole (`protocol.py`).
-
-### `config`
-
-Charge et valide séparément les configurations applicative et utilisateur, et initialise les journaux.
-
-### `resources`
-
-Charge les thèmes TOML, vérifie les chemins de ressources et fournit images, polices et sons à l'interface Pygame.
+Contient les éléments partagés et la source du contrat publié : camps, personnages, terrain, temps de simulation, modèles de messages (`messages.py`) et encodage du protocole (`protocol.py`).
 
 ### `server`
 
-Contient le moteur de jeu (`moteur/`), l'intelligence artificielle, le gestionnaire de parties, la boucle de simulation, la gestion des connexions, la sérialisation et la désérialisation des messages.
+Contient le moteur de jeu (`engine/`), l'intelligence artificielle, le gestionnaire de parties, la boucle de simulation, la gestion des connexions, la sérialisation et la désérialisation des messages.
 
-Le moteur est indépendant de l'affichage graphique et fait évoluer une partie par pas fixes.
+Le moteur est indépendant de l'affichage et du réseau et fait évoluer une partie par pas fixes.
 
 ## État du développement
 
@@ -299,17 +182,15 @@ python -m pytest
 Exécuter une catégorie de tests :
 
 ```bash
-python -m pytest tests/commun
-python -m pytest tests/server
-python -m pytest tests/client
-python -m pytest tests/resources
-python -m pytest tests/config
+python -m pytest tests/unit
+python -m pytest tests/integration
+python -m pytest tests/architecture
 ```
 
 Exécuter un fichier particulier :
 
 ```bash
-python -m pytest tests/server/engine/test_fixed_step.py
+python -m pytest tests/unit/server/engine/test_fixed_step.py
 ```
 
 Les tests couvrent notamment :
@@ -318,14 +199,12 @@ Les tests couvrent notamment :
 - La simulation à pas fixe et la boucle de simulation.
 - La gestion et l'isolation des parties.
 - Les graines aléatoires et les identifiants des entités.
-- La sérialisation et la désérialisation.
-- Les connexions et les numéros de séquence.
-- Les salons, le démarrage de partie, les échanges de jeu, la déconnexion et la reprise (vrais sockets locaux, horloge simulée).
-- Les interactions du client.
-- Les thèmes, les chemins et le chargement des ressources.
+- La sérialisation, la désérialisation et le contrat publié.
+- Les salons, le démarrage de partie, les échanges de jeu, la déconnexion et la reprise (vrais sockets locaux).
+- Des parties complètes contre un vrai serveur, avec un client de test minimal.
 - La configuration et le point d'entrée du serveur.
 
-Consulter [`docs/testing/testing.md`](docs/testing/testing.md) et [`docs/testing/testing.md`](docs/testing/testing.md) pour davantage de détails.
+Consulter [`docs/testing/testing.md`](docs/testing/testing.md) et [`docs/testing/test_catalog.md`](docs/testing/test_catalog.md) pour davantage de détails.
 
 ## Documentation
 
@@ -340,13 +219,13 @@ La documentation de référence se trouve dans `docs/`. Commencer par [l’index
 
 ## Technologies
 
-- **Python** : langage principal.
-- **Pygame-ce** : interface graphique et rendu.
+- **Python** : langage du serveur.
+- **Godot / GDScript** : client de jeu (dépôt séparé).
 - **Pydantic** : validation des modèles de données.
-- **PyYAML** et **TOML** : configuration et thèmes.
+- **PyYAML** : configuration.
 - **pytest** : tests automatisés.
 - **ruff** : analyse statique du code.
-- **asyncio / websockets** : couche de communication réseau du serveur.
+- **asyncio / websockets** : couche de communication réseau.
 
 ---
 

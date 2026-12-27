@@ -1,6 +1,6 @@
 # État du projet
 
-Ce document est l'unique référence de l'état constaté du projet, au 26 décembre 2026. Il décrit l'état présent, pas l'historique : une information périmée est remplacée, non ajoutée à la suite. Il distingue ce qui est décidé, ce qui est réalisé dans le code et ce qui est validé. Une fonctionnalité implémentée n'est pas considérée comme validée tant que les tests ou essais prévus n'ont pas été exécutés. Les objectifs et leurs critères sont dans `roadmap.md`, les arbitrages dans `decisions.md`.
+Ce document est l'unique référence de l'état constaté du projet, au 27 décembre 2026. Il décrit l'état présent, pas l'historique : une information périmée est remplacée, non ajoutée à la suite. Il distingue ce qui est décidé, ce qui est réalisé dans le code et ce qui est validé. Une fonctionnalité implémentée n'est pas considérée comme validée tant que les tests ou essais prévus n'ont pas été exécutés. Les objectifs et leurs critères sont dans `roadmap.md`, les arbitrages dans `decisions.md`.
 
 ## Synthèse
 
@@ -10,7 +10,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 26 déce
 | V2 — démonstrateur de duel LAN | Close | Écarts acceptés consignés dans `decisions.md`. |
 | V3 — client pur et serveur indépendant | Close | Essais manuels du porteur concluants : duel sur deux PC du même réseau local, solo sous Windows. Tag `V3`. |
 | V4 — client Godot | Close | Godot est le client (PC et Android). Limitations acceptées : pas d'entrée dans un salon par son code, pas de statistiques du solo. |
-| V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone ; étapes 2 à 4 non commencées (`roadmap.md`). |
+| V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone. Étape 2 réalisée ; exécutable à valider sous Windows. Étapes 3 et 4 non commencées (`roadmap.md`). |
 | V6 à V9 | Non commencées | Intentions seulement (`roadmap.md`). |
 
 ## Ce qui existe
@@ -23,23 +23,15 @@ Ce document est l'unique référence de l'état constaté du projet, au 26 déce
 - port 0 accepté et port réel annoncé ; arrêt automatique sur inactivité ou durée maximale, désactivé par défaut ; une seule commande, `aiematour-serveur`, pour le solo et le duel ;
 - `welcome` annonce la version du contrat statique (`version_contrat`) ; `refus.code` est une énumération fermée de 18 valeurs, dont le serveur n'émet aucune autre (test).
 
-**Client Pygame-ce**, abandonné ; son code reste dans le dépôt jusqu'à son retrait (V5, étape 2) :
-
-- client pur : plus d'hébergement de serveur ni de solo local, aucun import du serveur (test d'architecture) ;
-- menu en écrans Pygame-ce (accueil, solo, créer ou rejoindre un salon, cartes, réglages, résultat) dans une seule fenêtre, sans Tkinter ;
-- jeu en coordonnées logiques 432 × layout, zones distinctes pour l'énergie et les cartes ; terrain du camp B retourné de 180° côté client ;
-- réactions 😂 et 😡 avec effets, plusieurs à la fois ; images PNG du thème en priorité, police et libellé en repli ;
-- interpolation des snapshots à 2 ticks de retard, sans extrapolation.
-
 **Client Godot** (GDScript, dépôt séparé ; tag `v1.0` au premier démonstrateur, tag `v1.1` à la clôture de G2), exporté pour Android et Windows :
 
 - une connexion (pseudo, adresse et port mémorisés), puis le choix solo (avec difficulté) ou duel ; retour à ce choix sans reconnexion ; salons de duel : créer, rejoindre depuis la liste, se déclarer prêt ;
 - partie : terrain (retourné pour le camp B), tours, soldats et tirs interpolés, énergie, six cartes, abandon, résultat, rejouer ;
 - reprise de partie par jeton après une coupure ; bouton retour d'Android ; orientation portrait ;
-- réactions animées comme dans Pygame-ce, visibles aussi par l'émetteur ;
+- réactions 😂 et 😡 animées, visibles aussi par l'émetteur ;
 - ressources embarquées et chargées par **thème** (`resources/themes/<nom>.json`) : images, désignées par les identifiants logiques de `ressources.json`, couleurs de la partie, polices et sons ; repli dessiné ou silencieux si une ressource manque ;
 - réglages : choix du thème, appliqué aussitôt, et difficulté du solo ; catalogue des six personnages ;
-- en partie, comme dans Pygame-ce : noms de l'adversaire et du joueur, six cartes sur une ligne en portrait, forces et faiblesses de la carte choisie, portées affichées ou masquées (bouton, ou touche P), touches 1 à 6.
+- en partie : noms de l'adversaire et du joueur, six cartes sur une ligne en portrait, forces et faiblesses de la carte choisie, portées affichées ou masquées (bouton, ou touche P), touches 1 à 6.
 
 **Contrat publié** (dossier `contracts/`, `network/protocol.md`) :
 
@@ -50,8 +42,8 @@ Ce document est l'unique référence de l'état constaté du projet, au 26 déce
 
 | Point | État |
 |---|---|
-| Suite automatisée | 1 580 réussis dans l'environnement de revue ; mypy et ruff sans erreur ; `mkdocs build --strict` sans erreur |
-| Poste du porteur (Windows) | 1 547 réussis, 0 échec, 11 ignorés, après G0 et G1 ; non réexécuté depuis les derniers correctifs de G1 |
+| Suite automatisée | 806 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur ; `mkdocs build --strict` sans erreur |
+| Poste du porteur (Windows) | 1 547 réussis, 0 échec, 11 ignorés, après G0 et G1 ; non réexécuté depuis |
 | Duel sur deux PC du même réseau local | Constaté par le porteur |
 | Solo sous Windows | Constaté par le porteur |
 | Suspension, reprise, expiration après déconnexion | Tests automatisés en boucle locale ; non essayé sur deux PC |
@@ -67,7 +59,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 26 déce
 
 ## Écarts et points ouverts
 
-- **Pygame-ce.** Ses écarts connus (grille des cartes, surimpression de fin de partie, thème `classic` absent de l'archive de revue) ne seront pas corrigés : le client est abandonné.
+- **Exécutable.** `launcher.py` ne lance plus que le serveur ; construit avec PyInstaller sous Linux, pas encore sous Windows. Les fichiers `.bat` et `scripts/`, absents de l'archive de revue, restent à vérifier.
 - **Limite de débit.** `max_messages_per_second` figure dans la configuration du serveur ; aucune application n'a été constatée dans le code. À vérifier avant d'ouvrir le serveur à d'autres clients.
 - **Critère de sortie de G1** (un développeur extérieur écrit un client à partir des seuls documents) non éprouvé au sens strict : le prototype Godot a été écrit avec le code du serveur sous les yeux.
 - **Thèmes.** La section `[menu]` et l'image `menu` sont conservées dans le JSON mais le client ne les utilise pas.

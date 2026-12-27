@@ -1,6 +1,6 @@
 """Codec JSON du protocole réseau AieMaTour V1.0.
 
-Le codec est indépendant de Pygame, du moteur et du transport réseau.
+Le codec est indépendant de l'interface, du moteur et du transport réseau.
 Il contrôle la taille, la syntaxe JSON et délègue la validation de
 l'enveloppe et des payloads aux modèles de ``commun.messages``.
 

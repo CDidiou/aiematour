@@ -1,9 +1,8 @@
 """Gestionnaire de parties indépendantes.
 
 Couche d'hébergement au-dessus du moteur (`Partie`). Aucune dépendance à
-Pygame ni à un transport réseau : le client local (solo) et le serveur
-WebSocket s'appuient sur ce module pour créer, retrouver, faire avancer et
-sécuriser l'accès aux parties.
+une interface ni à un transport réseau : le serveur WebSocket s'appuie sur ce
+module pour créer, retrouver, faire avancer et sécuriser l'accès aux parties.
 """
 
 from __future__ import annotations

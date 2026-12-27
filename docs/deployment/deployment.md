@@ -1,29 +1,22 @@
 # Construction et déploiement
 
-Le projet est un paquet Python qui distingue les dépendances communes du serveur et les dépendances facultatives du client graphique.
+Ce dépôt produit le serveur, un paquet Python. Le client Godot est construit et exporté depuis son propre dépôt.
 
 ## Environnements d'exécution
 
-Le paquet requiert Python 3.11 ou ultérieur, dans la plage déclarée par le projet. Les dépendances communes couvrent notamment la configuration, la validation des données et le transport WebSocket. Pygame-ce est une dépendance facultative du client.
+Le paquet requiert Python 3.11 ou ultérieur, dans la plage déclarée par le projet. Ses dépendances couvrent la configuration, la validation des données et le transport WebSocket ; aucune bibliothèque graphique n'est nécessaire.
 
-Les points d'entrée installés sont :
+Un seul point d'entrée est installé : `aiematour-serveur`, le serveur WebSocket autonome, pour le solo comme pour le duel. `python -m aiematour.server` est équivalent.
 
-| Commande | Rôle |
-|---|---|
-| `aiematour` | Lance le client desktop (menu, salon et partie dans une seule fenêtre) ; il ne démarre aucun serveur |
-| `aiematour-serveur` | Lance le serveur WebSocket autonome, pour le solo comme pour le duel |
+## Configuration
 
-Le client graphique nécessite les dépendances optionnelles du groupe `client`. Le serveur peut être exécuté sans installer Pygame.
+La configuration du serveur est un fichier YAML. Le serveur accepte un fichier de configuration et des surcharges de ligne de commande pour l'adresse d'écoute et le port. Le port par défaut est **8765** ; l'adresse d'écoute typique pour le LAN est `0.0.0.0` (joignable depuis le réseau local) ou `127.0.0.1` (machine uniquement). Les paramètres effectifs doivent être adaptés à l'environnement d'hébergement et à son pare-feu.
 
-## Configuration et données externes
-
-La configuration applicative et celle du serveur sont fournies sous forme de fichiers YAML. Les préférences utilisateur sont distinctes de la configuration du paquet. Le répertoire de ressources doit être disponible à l'emplacement désigné par la configuration ; il contient notamment les thèmes TOML et leurs fichiers graphiques et sonores.
-
-Le serveur accepte un fichier de configuration et des surcharges de ligne de commande pour l'adresse d'écoute et le port. Le port par défaut est **8765** ; l'adresse d'écoute typique pour le LAN est `0.0.0.0` (joignable depuis le réseau local) ou `127.0.0.1` (machine uniquement). Les paramètres effectifs doivent être adaptés à l'environnement d'hébergement et à son pare-feu.
+La section `logging` règle le journal : `enabled`, `level` (`DEBUG` à `CRITICAL`), `format` (`simple`, `standard`, `detailed`), `output` (`console` ou `file`) et `file`. Par défaut : console (flux d'erreur), niveau `INFO`, format `standard`. Avec `output: file`, les messages vont dans le fichier seulement ; son chemin est relatif au dossier de lancement.
 
 ## Modes d'exécution
 
-Le client ne lance jamais de serveur. Un seul point d'entrée, `aiematour-serveur`, sert les deux modes et peut héberger plusieurs salons à la fois :
+Le client ne lance jamais de serveur. Un seul processus sert les deux modes et peut héberger plusieurs salons à la fois :
 
 | Usage | Adresse à saisir dans le client |
 |---|---|
@@ -42,7 +35,7 @@ Un serveur autonome peut être installé sur une autre machine du réseau local.
 
 ## Erreurs de démarrage et arrêt du processus
 
-**Démarrage** : le serveur est lancé par l'opérateur. Si le port est occupé ou si la configuration est invalide, la commande journalise l'erreur et se termine (code de sortie 2). Côté client, un serveur injoignable est expliqué à l'écran (adresse, port, serveur à lancer, pare-feu) sans qu'aucun processus ne soit lancé.
+**Démarrage** : le serveur est lancé par l'opérateur. Si le port est occupé ou si la configuration est invalide, la commande journalise l'erreur et se termine (code de sortie 2).
 
 **Arrêt** :
 
@@ -55,14 +48,14 @@ Les décisions de cycle de vie (fin de partie qui conserve salon et serveur, dis
 
 ## Distribution
 
-PyInstaller figure dans le groupe packaging, mais sa seule présence ne suffit pas à fournir une chaîne de packaging prête à distribuer. Un exécutable doit embarquer les données externes nécessaires (configurations, répertoire resources/), vérifier leur résolution hors du répertoire courant et permettre le lancement du serveur via le même binaire avec un marqueur dédié.
+PyInstaller figure dans le groupe packaging. L'exécutable ne contient que le serveur.
 
-Android et Buildozer sont hors périmètre pour l'instant.
+Android et Buildozer sont hors périmètre pour le serveur.
 
 ### Préparation de l'environnement
 
-Installer les dépendances runtime, l'extra client et le groupe packaging (en excluant dev) :
-> poetry install --extras client --with packaging --without dev
+Installer les dépendances runtime et le groupe packaging (en excluant dev) :
+> poetry install --with packaging --without dev
 
 ### Vérification du paquet Python
 
@@ -73,23 +66,10 @@ Construire l'archive et contrôler que dist/*.whl contient bien aiematour/ (et n
 
 Depuis la racine du projet (où se trouvent launcher.py et Aiematour.spec) :
 > poetry run pyinstaller --clean --noconfirm Aiematour.spec
-L'exécutable généré est produit dans dist/Aiematour.exe (sur Windows).
 
-### Distribution du code du serveur
-
-Un seul binaire contient le client et le serveur. `launcher.py` choisit le mode d'après un marqueur, qu'il retire avant de transmettre les autres arguments ; sans marqueur, il lance le client. Le `.spec` utilise `console=True` : les messages du serveur sont visibles.
-
-| Fichier dans `dist` | Commande | Écoute par défaut | Usage |
-|---|---|---|---|
-| `serveur_duel_win.bat` | `Aiematour.exe --server` | `0.0.0.0:8765` | solo et duel, sur ce PC ou sur le réseau local |
+L'exécutable généré est produit dans dist/Aiematour.exe (sur Windows). `launcher.py` lance le serveur (le marqueur `--server` reste accepté) ; le `.spec` utilise `console=True` : les messages du serveur sont visibles.
 
 La configuration du serveur n'est pas embarquée. Le serveur cherche `config/serveur.yaml` dans le dossier courant (les fichiers `.bat` se placent dans `dist`) et, à défaut, applique les valeurs par défaut avec un avertissement.
-
-### Distribution des ressources
-
-Adapter le chemin réel des ressources (src/aiematour/resources).
-Les déclarer dans Analysis(..., datas=[('src/aiematour/resources', 'aiematour/resources')]) (en complétant datas=[] dans Aiematour.spec).
-Les résoudre dans le code via sys._MEIPASS quand getattr(sys, "frozen", False), avec repli sur importlib.resources en exécution normale.
 
 ### Packaging final pour utilisateurs
 

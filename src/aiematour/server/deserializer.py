@@ -2,7 +2,7 @@
 
 Ce module valide exclusivement les enveloppes documentées et adapte les
 actions réseau aux commandes attendues par le moteur. Il ne dépend ni de
-Pygame ni du transport WebSocket.
+l'interface d'un client ni du transport WebSocket.
 """
 
 from __future__ import annotations

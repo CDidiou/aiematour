@@ -30,7 +30,7 @@ Le premier mode multijoueur visé est un duel 1 contre 1 sur le réseau local, s
 
 Le client collecte les entrées, les transforme en commandes, les transmet dans le mode réseau et affiche l'état reçu. Il ne décide pas du résultat officiel d'une action ou d'un match réseau.
 
-L'interface graphique utilise un contrat commun pour accéder à une partie locale ou réseau. Les détails de transport restent confinés à l'adaptateur réseau. La communication ne doit jamais bloquer la boucle de rendu. Le client réseau présente les états reçus à partir d'un tampon temporel et d'une interpolation ; le rendu et la fréquence de simulation restent indépendants.
+Les détails de transport restent confinés à un adaptateur réseau. La communication ne doit jamais bloquer la boucle de rendu. Le client présente les états reçus à partir d'un tampon temporel et d'une interpolation ; le rendu et la fréquence de simulation restent indépendants.
 
 ### Moteur
 
@@ -72,9 +72,8 @@ La fréquence de simulation et la fréquence d'envoi des états sont indépendan
 - Le serveur de comptes est reporté après validation du duel LAN.
 - Les parties en mode triche sont non classées.
 - YAML reste le format de configuration.
-- Le menu est réalisé en écrans Pygame dans une fenêtre et un processus uniques (V3, étape 2) ; Tkinter est retiré.
-- Android commence par un prototype technique ; la compatibilité n'est pas présumée.
+- Le client de jeu est le client Godot (V4) ; le client Python est retiré (V5).
 
 ## Éléments différés ou à préciser
 
-Le serveur de comptes, les profils authentifiés et les statistiques persistantes appartiennent à une évolution ultérieure. Le portage Android reste conditionné à un prototype technique. Les modalités précises de classement, de conservation des résultats solo et certains détails du cycle de vie réseau doivent être spécifiés avant leur mise en service ; ils ne changent pas les frontières de responsabilité décrites ici.
+Le serveur de comptes, les profils authentifiés et les statistiques persistantes appartiennent à une évolution ultérieure. Les modalités précises de classement, de conservation des résultats solo et certains détails du cycle de vie réseau doivent être spécifiés avant leur mise en service ; ils ne changent pas les frontières de responsabilité décrites ici.

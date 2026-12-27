@@ -1,7 +1,7 @@
 """Chargement et validation de la configuration du serveur LAN."""
 
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -34,12 +34,22 @@ class ConfigurationFonctionnalites(ModeleConfiguration):
     max_lifetime_min: int | None = Field(default=None, ge=1)
 
 
+class ConfigurationJournal(ModeleConfiguration):
+    enabled: bool = True
+    level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    format: Literal["simple", "standard", "detailed"] = "standard"
+    output: Literal["console", "file"] = "console"
+    # Utilisé si output vaut "file" ; relatif au dossier de lancement.
+    file: str = Field(default="logs/aiematour.log", min_length=1)
+
+
 class ConfigServeur(ModeleConfiguration):
     network: ConfigurationReseau = Field(default_factory=ConfigurationReseau)
     identity: ConfigurationIdentite = Field(default_factory=ConfigurationIdentite)
     features: ConfigurationFonctionnalites = Field(
         default_factory=ConfigurationFonctionnalites
     )
+    logging: ConfigurationJournal = Field(default_factory=ConfigurationJournal)
 
     @model_validator(mode="after")
     def valider_configuration(self) -> Self:
@@ -49,7 +59,7 @@ class ConfigServeur(ModeleConfiguration):
 
 
 def charger_config_serveur(path: Path) -> ConfigServeur:
-    """Charge un YAML au format network / identity / features."""
+    """Charge un YAML au format network / identity / features / logging."""
     if not path.is_file():
         raise FileNotFoundError(f"Configuration serveur introuvable : {path}")
     with path.open("r", encoding="utf-8") as fichier:

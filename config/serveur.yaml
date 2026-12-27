@@ -9,6 +9,13 @@ network:
 identity:
   name: AieMaTour    # nom annoncé par le serveur
 
+logging:
+  enabled: true
+  level: INFO        # DEBUG - INFO - WARNING - ERROR - CRITICAL
+  format: standard   # simple - standard - detailed
+  output: console    # console - file
+  file: logs/aiematour.log   # si output: file ; relatif au dossier de lancement
+
 features:
   reconnect_delay_s: 60   # délai de reprise d'un joueur déconnecté, puis abandon de sa partie
   cheat_mode: false       # autorise le mode triche en solo (jamais en duel)

@@ -1,18 +1,11 @@
 import sys
 
+from aiematour.server.__main__ import main as server_main
+
 
 def main() -> None:
-    args = sys.argv[1:]
-
-    if "--server" in args:
-        sys.argv = [sys.argv[0], *[a for a in args if a != "--server"]]
-        from aiematour.server.__main__ import main as server_main
-
-        sys.exit(server_main())
-
-    from aiematour.client.__main__ import main as client_main
-
-    sys.exit(client_main())
+    # "--server" n'est plus nécessaire ; il reste accepté pour les .bat existants.
+    sys.exit(server_main([a for a in sys.argv[1:] if a != "--server"]))
 
 
 if __name__ == "__main__":

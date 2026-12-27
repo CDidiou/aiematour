@@ -29,7 +29,7 @@ La documentation est organisée par domaines conceptuels, et non par modules ou 
 | `architecture/` | Architecture existante et architecture cible, clairement séparées |
 | `game/` | Règles du jeu, équilibrage et intelligence artificielle |
 | `network/` | Architecture des échanges et contrat du protocole |
-| `client/` | Interaction et comportement visible du client |
+| `client/` | Interaction et comportement visible du client Godot |
 | `resources/` | Organisation et utilisation des thèmes et ressources |
 | `deployment/` | Construction, installation et déploiement |
 | `development/` | Roadmap, état d'avancement et décisions |

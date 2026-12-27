@@ -11,9 +11,11 @@ from pathlib import Path
 from aiematour.server.config_server import (
     ConfigServeur,
     ConfigurationFonctionnalites,
+    ConfigurationJournal,
     ConfigurationReseau,
     charger_config_serveur,
 )
+from aiematour.server.logging_setup import configurer_journal
 from aiematour.server.websocket_server import ServeurWebSocket
 
 logger = logging.getLogger(__name__)
@@ -63,8 +65,8 @@ def _config_effective(
 ) -> ConfigServeur:
     """Charge la configuration puis applique les surcharges de la ligne de commande.
 
-    Le fichier par défaut peut manquer (exécutable installé, serveur local lancé
-    par le client) : les valeurs par défaut s'appliquent alors, avec un avertissement.
+    Le fichier par défaut peut manquer (exécutable installé sans fichier de
+    configuration) : les valeurs par défaut s'appliquent alors, avec un avertissement.
     Un fichier demandé explicitement et absent reste une erreur.
     """
     if config_path == CONFIG_PAR_DEFAUT and not config_path.is_file():
@@ -140,12 +142,14 @@ async def servir(
         inactivite_min=inactivite_min,
         duree_max_min=duree_max_min,
     )
+    configurer_journal(config.logging)
     return await servir_config(config)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = lire_arguments(argv)
-    logging.basicConfig(level=logging.INFO)
+    # Réglage par défaut jusqu'à la lecture de la configuration.
+    configurer_journal(ConfigurationJournal())
     try:
         surcharges = {
             nom: valeur

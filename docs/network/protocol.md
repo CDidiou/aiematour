@@ -92,7 +92,7 @@ Les événements ponctuels servent à la présentation ; ils ne remplacent pas u
 
 La simulation avance par pas fixes de 50 ms (20 Hz). Le serveur envoie un `snapshot` par tick à chaque joueur, soit 20 par seconde. Pour un client lent, le serveur fusionne les snapshots en attente : il envoie l'état le plus récent plutôt que d'accumuler un retard, donc `tick` peut sauter des valeurs mais ne recule jamais. Un client ne doit pas supposer que `tick` augmente de 1.
 
-Un client fluide interpole entre deux snapshots avec un retard d'environ 2 ticks (100 ms) et ne doit pas extrapoler : sans snapshot suivant, il garde la dernière position. Le client Python tolère un trou de 4 ticks avant de considérer qu'il manque des données.
+Un client fluide interpole entre deux snapshots avec un retard d'environ 2 ticks (100 ms) et ne doit pas extrapoler : sans snapshot suivant, il garde la dernière position.
 
 ### Contenu d'un snapshot
 
