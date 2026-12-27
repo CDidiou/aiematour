@@ -12,9 +12,10 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from tests.support.network.ws_bench import msg
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
+
+from tests.support.network.ws_bench import msg
 
 Message = dict[str, Any]
 DELAI_S = 10.0

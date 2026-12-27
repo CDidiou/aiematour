@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 from aiematour.common import contrats
+from aiematour.common.decouverte import AnnonceServeur, DemandeDecouverte
 from aiematour.common.messages import (
     CODES_REFUS,
     MESSAGES_CLIENT,
@@ -110,7 +111,14 @@ def test_un_schema_par_message() -> None:
     attendus = {f"schemas/client/{t}.json" for t in MESSAGES_CLIENT} | {
         f"schemas/serveur/{t}.json" for t in MESSAGES_SERVEUR
     }
+    attendus |= {f"schemas/decouverte/{t}.json" for t in ("annonce", "recherche")}
     assert chemins == attendus
+
+
+def test_les_exemples_de_decouverte_sont_valides() -> None:
+    dossier = RACINE / "examples" / "decouverte"
+    DemandeDecouverte.model_validate_json((dossier / "recherche.json").read_bytes())
+    AnnonceServeur.model_validate_json((dossier / "annonce.json").read_bytes())
 
 
 def test_constantes_coherentes_avec_la_configuration_du_serveur() -> None:

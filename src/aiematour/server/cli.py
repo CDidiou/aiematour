@@ -8,6 +8,7 @@ import logging
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from aiematour.common.decouverte import PORT_DECOUVERTE
 from aiematour.server.config_server import (
     ConfigServeur,
     ConfigurationFonctionnalites,
@@ -121,6 +122,7 @@ async def servir_config(
         nom_serveur=config.identity.name,
         inactivite_max_s=_minutes_en_secondes(config.features.idle_shutdown_min),
         duree_vie_max_s=_minutes_en_secondes(config.features.max_lifetime_min),
+        port_decouverte=PORT_DECOUVERTE if config.network.discovery else None,
     )
     await serveur.demarrer(pret=pret)
     return serveur.raison_arret

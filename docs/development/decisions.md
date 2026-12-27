@@ -143,6 +143,13 @@ Décisions du 26 décembre 2026.
 - **Découverte sur le réseau local** après la connexion unique.
 - **Accès Internet ensuite**, par un serveur derrière un proxy inverse en `wss://`. Le réseau local reste en `ws://`, sans proxy.
 
+## V5 — Découverte sur le réseau local
+
+- UDP en diffusion, sur le port fixe 8765 : le client demande, chaque serveur répond au seul demandeur. Pas d'annonce périodique ni de mDNS : le téléphone n'a rien à écouter en permanence.
+- La découverte est activée par défaut et désactivable (`network.discovery`) ; la saisie manuelle reste possible.
+- Le serveur ne répond qu'aux adresses privées ou locales, pour ne pas servir de relais s'il est un jour exposé à Internet.
+- `version_contrat` reste à 1 : seuls des éléments sont ajoutés au contrat.
+
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :

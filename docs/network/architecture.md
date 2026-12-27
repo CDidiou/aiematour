@@ -21,7 +21,7 @@ Un seul processus, **`aiematour-serveur`**, démarré indépendamment du client,
 
 Le serveur est l'autorité sur les commandes acceptées, la simulation et les résultats. Un client ne peut pas déclarer un résultat officiel. Le moteur et les règles sont identiques dans les deux modes.
 
-Le serveur ne dépend pas d'une découverte automatique, d'un accès Internet ni d'une infrastructure externe.
+Le serveur répond aux recherches diffusées sur le réseau local (UDP, voir le protocole), mais aucun usage n'en dépend : l'adresse peut toujours être saisie. Il ne requiert ni accès Internet ni infrastructure externe.
 
 ## Adresse d'écoute et accessibilité
 

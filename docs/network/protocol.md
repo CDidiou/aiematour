@@ -117,6 +117,17 @@ Toutes les positions du protocole sont dans le repère absolu du terrain, identi
 
 Le terrain et ses constantes ne sont pas transmis par le protocole : un client les lit dans `contracts/constantes.json`, avec les positions des tours de chaque camp. Le client du camp B retourne l'affichage de 180° pour voir son camp en bas ; c'est une présentation locale. Les messages restent toujours dans le repère absolu, y compris la position `x`, `y` d'une action `poser_personnage`, que le client convertit avant l'envoi par la rotation de 180° : `(x, y)` devient `(432 − x, 576 − y)`.
 
+## Découverte sur le réseau local
+
+La découverte est facultative et précède la connexion ; elle ne fait pas partie du dialogue WebSocket. La saisie manuelle de l'adresse reste toujours possible.
+
+- Le client diffuse un datagramme UDP `recherche` sur le port **8765**, indépendant du port WebSocket du serveur.
+- Chaque serveur répond au seul demandeur par un datagramme `annonce` : son nom (`identity.name`), son port WebSocket, sa version de protocole et un identifiant tiré à chaque démarrage, qui permet de ne lister qu'une fois un serveur joint par deux adresses.
+- L'adresse du serveur n'est pas dans le message : c'est la source du datagramme reçu.
+- Les datagrammes sont en JSON UTF-8, 512 octets au plus. Le serveur ignore tout autre contenu et ne répond qu'aux adresses privées ou locales.
+
+Les schémas et les exemples sont dans `contracts/schemas/decouverte/` et `contracts/examples/decouverte/`.
+
 ## Erreurs et sécurité
 
 Le protocole distingue les erreurs de structure, les refus métier et les erreurs internes du serveur. Un refus métier ne ferme pas automatiquement la connexion. Les messages destinés au client ne révèlent ni traces internes ni secrets.

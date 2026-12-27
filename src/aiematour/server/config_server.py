@@ -15,6 +15,8 @@ class ConfigurationReseau(ModeleConfiguration):
     address: str = "0.0.0.0"
     # 0 : le système choisit un port libre (le serveur annonce alors le port réel).
     port: int = Field(default=8765, ge=0, le=65535)
+    # Répondre aux recherches de serveur des clients du réseau local (UDP).
+    discovery: bool = True
 
 
 class ConfigurationIdentite(ModeleConfiguration):

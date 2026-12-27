@@ -8,10 +8,10 @@ Inventaire du 27 décembre 2026, après le retrait du client Python.
 
 | Indicateur | Valeur |
 |---|---:|
-| Fichiers `test_*.py` | 43 |
-| Lignes dans les fichiers `test_*.py` | 8727 |
-| Fonctions et méthodes nommées `test_*` | 561 |
-| Cas collectés par pytest | 806 |
+| Fichiers `test_*.py` | 44 |
+| Lignes dans les fichiers `test_*.py` | 8871 |
+| Fonctions et méthodes nommées `test_*` | 569 |
+| Cas collectés par pytest | 822 |
 
 ## Règles de classement
 
@@ -34,7 +34,7 @@ Inventaire du 27 décembre 2026, après le retrait du client Python.
 
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
-| `unit/common/test_contrats.py` | 281 | 28 | Contrat publié dans `contracts/` : exemples valides et invalides, schémas et constantes identiques au code. |
+| `unit/common/test_contrats.py` | 289 | 29 | Contrat publié dans `contracts/` : exemples valides et invalides, schémas et constantes identiques au code. |
 | `unit/common/test_messages.py` | 174 | 15 | Validation des messages et données partagées. |
 | `unit/common/test_protocol.py` | 105 | 12 | Encodage/décodage et garanties du protocole. |
 | `unit/common/test_timing.py` | 75 | 9 | Constantes et règles temporelles partagées. |
@@ -93,6 +93,7 @@ Inventaire du 27 décembre 2026, après le retrait du client Python.
 | `integration/server/network/test_acceptance_lan.py` | 427 | 18 | Acceptation du sous-système serveur avec WebSockets locaux et deux clients ; pas de parcours graphique ni de deux machines physiques. |
 | `integration/server/network/test_arret_automatique.py` | 139 | 10 | Arrêt automatique sur inactivité ou durée de vie, port réellement écouté. |
 | `integration/server/network/test_client_channel.py` | 207 | 9 | Canal d'envoi, ordre, tâches de fond et fermeture. |
+| `integration/server/network/test_decouverte.py` | 136 | 7 | Découverte UDP : annonce, datagrammes étrangers, adresses publiques, port occupé. |
 | `integration/server/network/test_game_exchanges.py` | 513 | 31 | Échanges en partie, snapshots, actions, déduplication et fin. |
 | `integration/server/network/test_game_resume.py` | 286 | 16 | Suspension et reprise d'une partie après déconnexion. |
 | `integration/server/network/test_game_start.py` | 246 | 17 | Démarrage duel/solo, état du salon et premier snapshot. |

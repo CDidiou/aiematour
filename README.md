@@ -91,7 +91,7 @@ Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans 
 
 Les options `--host` et `--port` remplacent `network.address` et `network.port` du fichier. Si le fichier par défaut `config/serveur.yaml` est absent, les valeurs par défaut s'appliquent avec un avertissement. Si un fichier demandé avec `--config` est introuvable, ou si la configuration est invalide, la commande journalise l'erreur et se termine avec le code de sortie 2.
 
-Pour jouer, lancer ensuite le client Godot et saisir l'adresse et le port du serveur (`127.0.0.1:8765` sur le même PC, l'adresse locale du PC depuis un autre appareil). Le parcours est décrit dans [`docs/client/interaction.md`](docs/client/interaction.md).
+Pour jouer, lancer ensuite le client Godot : il cherche le serveur sur le réseau local (UDP 8765, `network.discovery`). À défaut, saisir son adresse et son port (`127.0.0.1:8765` sur le même PC, l'adresse locale du PC depuis un autre appareil). Le parcours est décrit dans [`docs/client/interaction.md`](docs/client/interaction.md).
 
 ## Règles du jeu
 

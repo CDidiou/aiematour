@@ -27,6 +27,7 @@ from aiematour.server.connection_manager import (
     GestionnaireConnexions,
     preparer_enveloppe_serveur,
 )
+from aiematour.server.decouverte import ServiceDecouverte
 from aiematour.server.engine.rules import ResultatAction
 from aiematour.server.game_loop import BoucleServeur
 from aiematour.server.game_manager import (
@@ -265,8 +266,12 @@ class ServeurWebSocket:
         parties: GestionnaireParties | None = None,
         inactivite_max_s: float | None = None,
         duree_vie_max_s: float | None = None,
+        port_decouverte: int | None = None,
     ) -> None:
         self.host, self.port = host, port
+        # ``None`` : pas de réponse aux recherches ; 0 : port libre (tests).
+        self.port_decouverte = port_decouverte
+        self._decouverte: ServiceDecouverte | None = None
         self.triche_autorisee = triche_autorisee
         self.delai_reconnexion_s = delai_reconnexion_s
         self.nom_serveur = nom_serveur
@@ -327,6 +332,11 @@ class ServeurWebSocket:
             return self.port
         return int(self._server.sockets[0].getsockname()[1])
 
+    @property
+    def port_decouverte_effectif(self) -> int | None:
+        """Port UDP ouvert pour la découverte, ``None`` si elle est inactive."""
+        return None if self._decouverte is None else self._decouverte.port
+
     async def demarrer(self, *, pret: Callable[[str, int], None] | None = None) -> None:
         """Écoute jusqu'à l'arrêt (``demander_arret``, arrêt automatique ou annulation).
 
@@ -354,15 +364,28 @@ class ServeurWebSocket:
         self._loop = asyncio.get_running_loop()
         self._tache_expiration = asyncio.create_task(self._boucle_expiration())
         self.boucle.demarrer()
+        if self.port_decouverte is not None:
+            self._decouverte = await ServiceDecouverte.ouvrir(
+                hote_serveur=self.host,
+                port_serveur=self.port_effectif,
+                nom=self.nom_serveur,
+                port=self.port_decouverte,
+            )
         if pret is not None:
             pret(self.host, self.port_effectif)
         try:
             await self._evenement_arret.wait()
         finally:
+            self._fermer_decouverte()
             await self._arreter_taches()
             await asyncio.to_thread(self.boucle.arreter)
             self._server.close()
             await self._server.wait_closed()
+
+    def _fermer_decouverte(self) -> None:
+        if self._decouverte is not None:
+            self._decouverte.fermer()
+            self._decouverte = None
 
     def raison_d_arret(self) -> str | None:
         """Raison pour laquelle le serveur doit s'arrêter maintenant, sinon ``None``.
@@ -397,6 +420,7 @@ class ServeurWebSocket:
     async def fermer(self) -> None:
         if self._evenement_arret is not None:
             self._evenement_arret.set()  # ``demarrer`` en cours rend la main
+        self._fermer_decouverte()
         await self._arreter_taches()
         await asyncio.to_thread(self.boucle.arreter)
         if self._server is not None:

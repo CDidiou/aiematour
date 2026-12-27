@@ -30,6 +30,8 @@ Un serveur WebSocket autonome (`aiematour-serveur`) coordonne les connexions, le
 
 Le serveur fait autorité sur les parties : les commandes sont vérifiées côté serveur et les états de jeu sont diffusés aux clients. Les connexions et les sessions de jeu ont des cycles de vie distincts ; une reprise de connexion est prévue par un jeton de reprise.
 
+Le serveur répond aussi aux recherches UDP du réseau local, pour que le client trouve son adresse.
+
 Le protocole applicatif repose sur des messages JSON versionnés et validés. Il distingue notamment les commandes, les résultats d'action, les états périodiques et les demandes de resynchronisation.
 
 ## Éléments partagés

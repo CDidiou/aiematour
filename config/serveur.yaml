@@ -5,6 +5,7 @@
 network:
   address: 0.0.0.0   # 0.0.0.0 : joignable depuis le réseau local ; 127.0.0.1 : cette machine seulement
   port: 8765         # 0 : le système choisit un port libre (annoncé au démarrage)
+  discovery: true    # répondre aux recherches des clients du réseau local (UDP 8765)
 
 identity:
   name: AieMaTour    # nom annoncé par le serveur

@@ -43,6 +43,12 @@
       ]
     }
   },
+  "decouverte": {
+    "port": 8765,
+    "service": "aiematour",
+    "taille_max_datagramme_octets": 512,
+    "transport": "UDP"
+  },
   "protocole": {
     "codes_fermeture": {
       "1002": "message invalide ou version de protocole incompatible",

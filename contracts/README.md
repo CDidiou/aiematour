@@ -6,6 +6,7 @@ Ce dossier permet d'écrire un client (Godot, web, autre) sans lire le code Pyth
 | --- | --- |
 | `schemas/client/<type>.json` | schéma JSON (draft 2020-12) de chaque message client → serveur |
 | `schemas/serveur/<type>.json` | schéma JSON de chaque message serveur → client |
+| `schemas/decouverte/<type>.json`, `examples/decouverte/` | les deux datagrammes UDP de la recherche de serveur sur le réseau local (`recherche`, `annonce`) ; port dans `constantes.json` |
 | `constantes.json` | ce que le protocole ne transmet pas : terrain 432 × 576, rivière, camps, zones de pose, positions des tours, 20 Hz, limites réseau, réactions |
 | `ressources.json` | table de correspondance : nom de personnage ou emoji du protocole → identifiant logique de l'image que le client embarque |
 | `catalogue.json` | les six personnages (informatif : le catalogue d'une partie vient de `debut_partie`) |

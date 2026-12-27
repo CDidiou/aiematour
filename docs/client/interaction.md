@@ -6,7 +6,9 @@ Le client de jeu est le client Godot (PC et Android), développé dans un dépô
 
 Le menu principal propose **Jouer**, **Cartes**, **Réglages** et **Quitter**. Les réglages portent sur le thème, appliqué aussitôt, et la difficulté du solo ; **Cartes** présente les six personnages.
 
-**Jouer** ouvre la connexion : pseudo, adresse et port, saisis une fois et mémorisés. Le serveur est lancé séparément (`aiematour-serveur`), sur le PC du joueur ou sur une autre machine du réseau local ; le client n'en démarre ni n'en arrête aucun. Une fois connecté, le joueur choisit :
+**Jouer** ouvre la connexion : pseudo, adresse et port, saisis une fois et mémorisés. Le serveur est lancé séparément (`aiematour-serveur`), sur le PC du joueur ou sur une autre machine du réseau local ; le client n'en démarre ni n'en arrête aucun. À l'ouverture de cet écran, puis sur **Actualiser**, le client cherche les serveurs du réseau local et les liste ; toucher une ligne remplit l'adresse et le port. Si un seul serveur répond et qu'aucune adresse n'est saisie, elle est remplie d'office. Sans réponse, l'adresse se saisit à la main.
+
+Une fois connecté, le joueur choisit :
 
 - **Solo** : la partie démarre, à la difficulté choisie sur cet écran ;
 - **Duel** : le joueur crée un salon ou en rejoint un depuis la liste, puis se déclare prêt. La partie démarre quand les deux joueurs sont prêts.

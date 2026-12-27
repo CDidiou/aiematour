@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "service": {
+      "const": "aiematour",
+      "title": "Service",
+      "type": "string"
+    },
+    "type": {
+      "const": "recherche",
+      "title": "Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "service",
+    "type"
+  ],
+  "title": "decouverte:recherche",
+  "type": "object"
+}

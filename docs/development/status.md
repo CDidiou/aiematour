@@ -10,13 +10,14 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 | V2 — démonstrateur de duel LAN | Close | Écarts acceptés consignés dans `decisions.md`. |
 | V3 — client pur et serveur indépendant | Close | Essais manuels du porteur concluants : duel sur deux PC du même réseau local, solo sous Windows. Tag `V3`. |
 | V4 — client Godot | Close | Godot est le client (PC et Android). Limitations acceptées : pas d'entrée dans un salon par son code, pas de statistiques du solo. |
-| V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone. Étape 2 réalisée ; exécutable à valider sous Windows. Étapes 3 et 4 non commencées (`roadmap.md`). |
+| V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone. Étape 2 réalisée ; exécutable à valider sous Windows. Étape 3 réalisée, à essayer sur téléphone. Étape 4 non commencée (`roadmap.md`). |
 | V6 à V9 | Non commencées | Intentions seulement (`roadmap.md`). |
 
 ## Ce qui existe
 
 **Serveur** (Python, WebSocket, protocole VP1.0, autorité sur la partie, simulation à 20 Hz) :
 
+- découverte sur le réseau local : réponse aux recherches UDP (port 8765), désactivable ;
 - salons à code court de 5 caractères, plusieurs salons par serveur, duel et solo ; en fin de partie le salon repasse à `attente` ;
 - solo : le client crée un salon solo, l'IA joue le camp B ; difficultés dont `cheat`, refusée sauf autorisation du serveur ;
 - reprise de connexion par jeton (60 s par défaut), déduplication des actions, resynchronisation ;
@@ -42,7 +43,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 
 | Point | État |
 |---|---|
-| Suite automatisée | 806 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur ; `mkdocs build --strict` sans erreur |
+| Suite automatisée | 822 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur ; `mkdocs build --strict` sans erreur |
 | Poste du porteur (Windows) | 1 547 réussis, 0 échec, 11 ignorés, après G0 et G1 ; non réexécuté depuis |
 | Duel sur deux PC du même réseau local | Constaté par le porteur |
 | Solo sous Windows | Constaté par le porteur |
@@ -55,6 +56,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 | Client Godot, catalogue, noms, cartes, portées | Essayés sous Linux ; pas encore par le porteur |
 | Client Godot, tests automatisés | Scripts dans `tests/` du dépôt Godot, lancés à la main |
 | V5 étape 1, parcours connexion, solo, duel, solo | Essayé sous Linux (Godot 4.8 sans affichage, `tests/integration/connexion_unique.gd`) ; pas sur PC Windows ni téléphone |
+| V5 étape 3, serveur trouvé par le client | Essayé sous Linux sur une seule machine (`tests/integration/decouverte.gd`, diffusion comprise) ; **pas sur téléphone ni sous Windows** |
 | Essai du duel hors cas nominal (coupure Wi-Fi, etc.) | Non fait |
 
 ## Écarts et points ouverts
