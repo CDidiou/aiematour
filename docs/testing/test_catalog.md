@@ -4,14 +4,14 @@ Ce catalogue sert à retrouver les tests et à comprendre leur niveau dominant ;
 
 ## État de l'inventaire
 
-Inventaire du 27 décembre 2026, après le retrait du client Python.
+Inventaire du 27 décembre 2026, avec l'accès Internet (V5, étape 4).
 
 | Indicateur | Valeur |
 |---|---:|
-| Fichiers `test_*.py` | 44 |
-| Lignes dans les fichiers `test_*.py` | 8871 |
-| Fonctions et méthodes nommées `test_*` | 569 |
-| Cas collectés par pytest | 822 |
+| Fichiers `test_*.py` | 46 |
+| Lignes dans les fichiers `test_*.py` | 9082 |
+| Fonctions et méthodes nommées `test_*` | 581 |
+| Cas collectés par pytest | 839 |
 
 ## Règles de classement
 
@@ -43,6 +43,7 @@ Inventaire du 27 décembre 2026, après le retrait du client Python.
 
 | Fichier | Lignes | Fonctions | Périmètre |
 |---|---:|---:|---|
+| `unit/server/test_protection.py` | 78 | 7 | Limiteur de débit, origine d'une connexion, code d'accès et essais répétés. |
 | `unit/server/test_config_arret_automatique.py` | 45 | 5 | Port libre et limites d'arrêt automatique. |
 | `unit/server/test_config_server.py` | 51 | 6 | Chargement et validation de la configuration serveur. |
 | `unit/server/test_connection_manager.py` | 124 | 8 | Séquences, handshake et isolation des connexions. |
@@ -102,6 +103,7 @@ Inventaire du 27 décembre 2026, après le retrait du client Python.
 | `integration/server/network/test_lobby_broadcast.py` | 258 | 16 | Notifications d'arrivée, prêt, départ, déconnexion et reprise. |
 | `integration/server/network/test_lobby_manager_start.py` | 206 | 16 | Conditions de démarrage, liaison salon-partie et libération du salon. |
 | `integration/server/network/test_message_handling.py` | 326 | 21 | Traitement des commandes reçues et erreurs de protocole. |
+| `integration/server/network/test_protection_reseau.py` | 133 | 5 | Code d'accès, motif avant fermeture, débit, plafonds de connexions et de parties, sur de vraies sockets. |
 | `integration/server/network/test_server_resume.py` | 323 | 17 | Identité, jetons, remplacement de connexion et expiration. |
 | `integration/server/network/test_websocket_server.py` | 75 | 2 | Handshake WebSocket et refus d'un premier message incorrect. |
 

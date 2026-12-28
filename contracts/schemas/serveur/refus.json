@@ -20,6 +20,7 @@
             "salon_non_disponible",
             "salon_non_pret",
             "partie_en_cours",
+            "serveur_complet",
             "partie_non_demarree",
             "partie_inconnue",
             "action_id_reutilise"

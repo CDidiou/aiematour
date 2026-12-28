@@ -45,3 +45,7 @@ def configurer_journal(config: ConfigurationJournal) -> None:
     _handler = handler
     racine.addHandler(handler)
     racine.setLevel(config.level if config.enabled else logging.CRITICAL + 1)
+    # En DEBUG, websockets recopie chaque message reçu, code d'accès compris.
+    logging.getLogger("websockets").setLevel(
+        max(logging.INFO, racine.getEffectiveLevel())
+    )

@@ -3,6 +3,19 @@
     "HelloPayload": {
       "additionalProperties": false,
       "properties": {
+        "code_acces": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code Acces"
+        },
         "version_client": {
           "maxLength": 32,
           "minLength": 1,

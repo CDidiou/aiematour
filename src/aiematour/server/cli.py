@@ -17,6 +17,7 @@ from aiematour.server.config_server import (
     charger_config_serveur,
 )
 from aiematour.server.logging_setup import configurer_journal
+from aiematour.server.protection import ControleAcces
 from aiematour.server.websocket_server import ServeurWebSocket
 
 logger = logging.getLogger(__name__)
@@ -123,6 +124,13 @@ async def servir_config(
         inactivite_max_s=_minutes_en_secondes(config.features.idle_shutdown_min),
         duree_vie_max_s=_minutes_en_secondes(config.features.max_lifetime_min),
         port_decouverte=PORT_DECOUVERTE if config.network.discovery else None,
+        acces=ControleAcces(
+            config.security.access_code,
+            local_sans_code=config.security.lan_without_code,
+        ),
+        messages_max_par_s=config.features.max_messages_per_second,
+        parties_max=config.features.max_sessions,
+        connexions_max=config.features.max_connections,
     )
     await serveur.demarrer(pret=pret)
     return serveur.raison_arret

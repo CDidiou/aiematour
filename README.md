@@ -2,7 +2,7 @@
 
 **La Bataille des Tours** (projet `aiematour`) est un jeu de stratégie en temps réel. Deux camps s'affrontent en déployant des personnages pour détruire les tours adverses.
 
-Le joueur choisit ses unités, gère son énergie et compose avec les forces et les faiblesses de chaque personnage, seul contre l'intelligence artificielle ou à deux sur un réseau local.
+Le joueur choisit ses unités, gère son énergie et compose avec les forces et les faiblesses de chaque personnage, seul contre l'intelligence artificielle ou à deux, sur un réseau local ou par Internet.
 
 Ce dépôt contient le **serveur** (Python). Le client de jeu est développé avec Godot, pour PC et Android, dans un dépôt séparé (voir [État du développement](#état-du-développement)).
 
@@ -92,6 +92,8 @@ Le serveur écoute en WebSocket (par défaut sur `0.0.0.0:8765`, réglable dans 
 Les options `--host` et `--port` remplacent `network.address` et `network.port` du fichier. Si le fichier par défaut `config/serveur.yaml` est absent, les valeurs par défaut s'appliquent avec un avertissement. Si un fichier demandé avec `--config` est introuvable, ou si la configuration est invalide, la commande journalise l'erreur et se termine avec le code de sortie 2.
 
 Pour jouer, lancer ensuite le client Godot : il cherche le serveur sur le réseau local (UDP 8765, `network.discovery`). À défaut, saisir son adresse et son port (`127.0.0.1:8765` sur le même PC, l'adresse locale du PC depuis un autre appareil). Le parcours est décrit dans [`docs/client/interaction.md`](docs/client/interaction.md).
+
+Pour jouer par Internet, placer le serveur derrière un proxy inverse (`deploy/Caddyfile`) et définir un code d'accès : voir [`docs/deployment/deployment.md`](docs/deployment/deployment.md).
 
 ## Règles du jeu
 

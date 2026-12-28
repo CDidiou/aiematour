@@ -27,6 +27,7 @@ class ConfigurationFonctionnalites(ModeleConfiguration):
     min_client_protocol_version: int = Field(default=1, ge=1)
     max_sessions: int = Field(default=4, ge=1)
     max_messages_per_second: int = Field(default=20, ge=1)
+    max_connections: int = Field(default=32, ge=1)
     reconnect_delay_s: int = Field(default=60, ge=0)
     cheat_mode: bool = False
     # Arrêt automatique après N minutes sans aucune connexion (y compris si
@@ -45,6 +46,12 @@ class ConfigurationJournal(ModeleConfiguration):
     file: str = Field(default="logs/aiematour.log", min_length=1)
 
 
+class ConfigurationSecurite(ModeleConfiguration):
+    # Sans code, seul le réseau local peut jouer.
+    access_code: str | None = Field(default=None, min_length=8, max_length=128)
+    lan_without_code: bool = True
+
+
 class ConfigServeur(ModeleConfiguration):
     network: ConfigurationReseau = Field(default_factory=ConfigurationReseau)
     identity: ConfigurationIdentite = Field(default_factory=ConfigurationIdentite)
@@ -52,6 +59,7 @@ class ConfigServeur(ModeleConfiguration):
         default_factory=ConfigurationFonctionnalites
     )
     logging: ConfigurationJournal = Field(default_factory=ConfigurationJournal)
+    security: ConfigurationSecurite = Field(default_factory=ConfigurationSecurite)
 
     @model_validator(mode="after")
     def valider_configuration(self) -> Self:

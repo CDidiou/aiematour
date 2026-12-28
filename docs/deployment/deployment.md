@@ -14,6 +14,8 @@ La configuration du serveur est un fichier YAML. Le serveur accepte un fichier d
 
 `network.discovery` (activé par défaut) fait répondre le serveur aux recherches des clients du réseau local, sur le port **UDP 8765**, quel que soit son port WebSocket. Un serveur limité à `127.0.0.1` ne répond qu'à sa propre machine. Si le port UDP est déjà pris (second serveur sur la même machine), le serveur démarre sans découverte et le signale dans le journal.
 
+`features.max_sessions` (4) limite les parties simultanées, `features.max_connections` (32) les joueurs connectés, `features.max_messages_per_second` (20, rafales du double) les messages de chaque connexion. La section `security` porte `access_code` (8 à 128 caractères, absent par défaut) et `lan_without_code` (`true`).
+
 La section `logging` règle le journal : `enabled`, `level` (`DEBUG` à `CRITICAL`), `format` (`simple`, `standard`, `detailed`), `output` (`console` ou `file`) et `file`. Par défaut : console (flux d'erreur), niveau `INFO`, format `standard`. Avec `output: file`, les messages vont dans le fichier seulement ; son chemin est relatif au dossier de lancement.
 
 ## Modes d'exécution
@@ -25,15 +27,38 @@ Le client ne lance jamais de serveur. Un seul processus sert les deux modes et p
 | Solo sur le PC du serveur | `127.0.0.1` et le port du serveur (8765) |
 | Solo ou duel depuis un autre appareil (téléphone, second PC) | Adresse IP locale de la machine du serveur et son port |
 
-Il ne rend obligatoire ni la découverte du serveur, ni l'accès Internet, ni une infrastructure externe (relais, matchmaking, cloud).
+Il ne rend obligatoire ni la découverte du serveur, ni l'accès Internet, ni une infrastructure externe (relais, matchmaking, cloud). L'accès Internet est facultatif (voir ci-dessous).
 
-Un serveur autonome peut être installé sur une autre machine du réseau local. L'hébergement sur Raspberry Pi, VPS ou Internet nécessite une configuration d'exploitation adaptée (pare-feu, adresse joignable, supervision) et n'est pas une procédure fournie ici.
+Un serveur autonome peut être installé sur une autre machine du réseau local. L'hébergement sur Raspberry Pi ou VPS nécessite une configuration d'exploitation adaptée (supervision, démarrage automatique) et n'est pas une procédure fournie ici.
 
 ## Adresse, port et accessibilité LAN
 
 - **Port par défaut** : 8765 (surchargeable ; `0` : le système choisit un port libre, annoncé au démarrage).
 - **Adresse d'écoute** : `0.0.0.0` pour accepter des clients du réseau local ; `127.0.0.1` pour limiter à la machine.
-- **Accessibilité** : les clients doivent pouvoir ouvrir une connexion TCP (puis WebSocket) vers l'IP de la machine du serveur et son port. Cela suppose en pratique d'être sur le même LAN et que le pare-feu de cette machine autorise le port. La découverte évite de saisir l'adresse ; elle exige en plus que le pare-feu autorise le port UDP 8765 en entrée et que le réseau relaie la diffusion (un Wi-Fi invité ou à isolation des clients la bloque). Sous Windows, autoriser le programme sur les réseaux privés. Aucun mécanisme de NAT traversal ou de publication Internet n'est fourni.
+- **Accessibilité** : les clients doivent pouvoir ouvrir une connexion TCP (puis WebSocket) vers l'IP de la machine du serveur et son port. Cela suppose en pratique d'être sur le même LAN et que le pare-feu de cette machine autorise le port. La découverte évite de saisir l'adresse ; elle exige en plus que le pare-feu autorise le port UDP 8765 en entrée et que le réseau relaie la diffusion (un Wi-Fi invité ou à isolation des clients la bloque). Sous Windows, autoriser le programme sur les réseaux privés. Aucun mécanisme de traversée NAT n'est fourni.
+
+## Jouer par Internet (proxy inverse)
+
+Le serveur ne chiffre rien lui-même. [Caddy](https://caddyserver.com/), sur la **même machine**, reçoit le `wss://` et relaie en `ws://` vers `127.0.0.1:8765`. Le réseau local continue en `ws://`, sans passer par lui.
+
+1. **Vérifier la box** : son adresse IPv4 publique doit être propre à l'abonnement. Si l'adresse WAN qu'elle affiche diffère de celle vue par un site « quelle est mon IP », ou si l'IPv4 est partagée, la redirection de ports ne fonctionne pas : demander au fournisseur une IPv4 complète.
+2. **Nom de domaine** : par exemple un sous-domaine gratuit [DuckDNS](https://www.duckdns.org/), pointé sur l'adresse publique. Si celle-ci change, installer le script de mise à jour proposé par le service.
+3. **Box** : réserver une adresse locale fixe au PC, puis rediriger les ports TCP **80** et **443** vers lui. Ne jamais rediriger le port 8765.
+4. **Code d'accès** : renseigner `security.access_code` dans `config/serveur.yaml`, long et non devinable, puis relancer le serveur.
+5. **Caddy** : copier `deploy/Caddyfile`, y mettre le nom de domaine, lancer `caddy run` dans son dossier. Autoriser Caddy dans le pare-feu de la machine. La première fois, il obtient le certificat.
+6. **Client** : saisir `wss://mon-nom.duckdns.org` comme adresse (le port est alors ignoré) et le code.
+
+Essayer depuis un réseau extérieur (données mobiles) : depuis le Wi-Fi de la maison, beaucoup de box ne savent pas revenir sur leur propre adresse publique. Le serveur et Caddy doivent tous deux tourner ; arrêter Caddy suffit à fermer l'accès extérieur.
+
+### Qui doit donner le code
+
+| Origine de la connexion | Code demandé |
+|---|---|
+| Par le proxy (en-tête `X-Forwarded-For` reçu de la machine elle-même) | Toujours |
+| Adresse publique, ou en-tête `X-Forwarded-For` venu d'ailleurs | Toujours |
+| Réseau local ou machine du serveur, en direct | Non, sauf `lan_without_code: false` et code configuré |
+
+Sans code configuré, aucune connexion extérieure n'est acceptée. Après 5 codes faux en une minute, l'adresse est refusée jusqu'à expiration de la minute. Sur le réseau local en `ws://`, un code saisi circule en clair. Le code protège l'accès au serveur, pas l'identité des joueurs : ceux qui le connaissent sont tous égaux.
 
 ## Erreurs de démarrage et arrêt du processus
 

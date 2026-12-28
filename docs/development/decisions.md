@@ -150,6 +150,16 @@ Décisions du 26 décembre 2026.
 - Le serveur ne répond qu'aux adresses privées ou locales, pour ne pas servir de relais s'il est un jour exposé à Internet.
 - `version_contrat` reste à 1 : seuls des éléments sont ajoutés au contrat.
 
+## V5 — Accès Internet
+
+Décisions du 27 décembre 2026.
+
+- Le serveur reste sur un PC à la maison, derrière **Caddy** sur la même machine, avec un nom de domaine et une redirection de ports.
+- **Un code d'accès partagé**, exigé de toute connexion venant d'Internet et pas du réseau local. Sans code configuré, l'extérieur est refusé. Pas de comptes avant la V7.
+- L'en-tête `X-Forwarded-For` n'est cru que s'il vient de la machine du serveur.
+- Les limites de débit, de joueurs et de parties sont appliquées à tous, réseau local compris.
+- `version_contrat` reste à 1 : seuls des éléments sont ajoutés au contrat.
+
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :

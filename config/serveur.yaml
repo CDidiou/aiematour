@@ -23,7 +23,14 @@ features:
   # Arrêts automatiques (absents par défaut : le serveur ne s'arrête jamais seul) :
   # idle_shutdown_min: 60   # arrêt après 60 minutes sans aucune connexion
   # max_lifetime_min: 1440  # durée de vie maximale, en minutes
-  # Réservés, non appliqués par le serveur actuel :
+  max_sessions: 4              # parties simultanées
+  max_connections: 32          # joueurs connectés en même temps
+  max_messages_per_second: 20  # par joueur, rafales du double ; au-delà : déconnecté
+  # Réservé, non appliqué par le serveur actuel :
   # min_client_protocol_version: 1
-  # max_sessions: 4
-  # max_messages_per_second: 20
+
+security:
+  # Code demandé aux joueurs venant d'Internet (8 caractères au moins). Sans code,
+  # seul le réseau local peut jouer.
+  access_code: Domi-jepeuxjouer?
+  lan_without_code: true       # le réseau local joue sans code

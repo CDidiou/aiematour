@@ -23,6 +23,8 @@ Le serveur est l'autorité sur les commandes acceptées, la simulation et les r�
 
 Le serveur répond aux recherches diffusées sur le réseau local (UDP, voir le protocole), mais aucun usage n'en dépend : l'adresse peut toujours être saisie. Il ne requiert ni accès Internet ni infrastructure externe.
 
+Pour jouer par Internet, un proxy inverse sur la même machine termine le `wss://` et relaie en `ws://`. Le serveur contrôle alors l'accès par un code et applique les limites de débit, de joueurs et de parties (`deployment/deployment.md`).
+
 ## Adresse d'écoute et accessibilité
 
 Le serveur écoute une adresse et un port configurables :
@@ -31,9 +33,9 @@ Le serveur écoute une adresse et un port configurables :
 - adresse limitée à la machine : `127.0.0.1` ;
 - port par défaut : **8765** (surchargeable en configuration ou en ligne de commande).
 
-Pour un duel sur réseau local, les clients doivent pouvoir joindre l'adresse IP de la machine qui exécute le serveur et son port d'écoute. L'accessibilité dépend du réseau et du pare-feu de l'environnement ; le projet ne fournit pas de mécanisme de traversée NAT, de relais ou de publication Internet.
+Pour un duel sur réseau local, les clients doivent pouvoir joindre l'adresse IP de la machine qui exécute le serveur et son port d'écoute. L'accessibilité dépend du réseau et du pare-feu de l'environnement ; le projet ne fournit pas de mécanisme de traversée NAT ni de relais.
 
-Le client Godot garde une seule adresse, pour le solo et le duel : sur PC, `127.0.0.1:8765` par défaut ; sur un autre appareil, l'adresse LAN du serveur.
+Le client Godot garde une seule adresse, pour le solo et le duel : sur PC, `127.0.0.1:8765` par défaut ; sur un autre appareil, l'adresse LAN du serveur ; hors du réseau local, une adresse `wss://`.
 
 ## Architecture logique et exploitation
 

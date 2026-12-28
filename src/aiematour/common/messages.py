@@ -178,6 +178,8 @@ class EtatPublic(ModeleStrict):
 
 class HelloPayload(ModeleStrict):
     version_client: Annotated[str, StringConstraints(min_length=1, max_length=32)]
+    # Demandé par un serveur protégé ; absent sinon.
+    code_acces: Annotated[str, StringConstraints(max_length=128)] | None = None
 
 
 class Hello(EnveloppeClient[HelloPayload]):
@@ -321,6 +323,7 @@ CodeRefus = Literal[
     "salon_non_disponible",
     "salon_non_pret",
     "partie_en_cours",
+    "serveur_complet",
     # parties et actions
     "partie_non_demarree",
     "partie_inconnue",

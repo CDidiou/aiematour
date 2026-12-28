@@ -66,6 +66,10 @@ La suite complète est la vérification automatisée de référence. Un résulta
 
 Ces tests restent sur la boucle locale : ils ne remplacent pas l'essai sur deux machines, qui doit inclure au moins un scénario hors cas nominal.
 
+## Accès Internet
+
+`tests/unit/server/test_protection.py` couvre le limiteur de débit, l'origine d'une connexion et le code d'accès ; `tests/integration/server/network/test_protection_reseau.py` les vérifie sur de vraies sockets, le proxy étant simulé par son en-tête. Le vrai proxy, le certificat public et la box relèvent des essais manuels.
+
 ## Essais manuels
 
 Les tests automatisés ne remplacent pas l'essai sur appareils réels. La validation doit notamment couvrir la création et la jonction d'un salon, une partie complète, les interruptions réseau, la reprise, la fin de partie et le mode solo.

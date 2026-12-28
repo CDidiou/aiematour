@@ -101,7 +101,7 @@ Mécanisme proposé, à confirmer par un prototype sur Android : le client diffu
 
 ### Étape 4 — Accès Internet par un proxy inverse
 
-Un proxy inverse termine le `wss://` et relaie en `ws://` vers le serveur. Préalables à l'exposition : nom de domaine et certificat ; contrôle d'accès au serveur (à arbitrer, sans attendre les comptes de la V7) ; limites de débit et de sessions réellement appliquées (les clés `max_messages_per_second` et `max_sessions` sont réservées et sans effet) ; adresse `wss://` acceptée par le client.
+Un proxy inverse termine le `wss://` et relaie en `ws://` vers le serveur. Préalables à l'exposition : nom de domaine et certificat ; contrôle d'accès au serveur (à arbitrer, sans attendre les comptes de la V7) ; limites de débit et de sessions réellement appliquées (clés `max_messages_per_second`, `max_sessions` et `max_connections`) ; adresse `wss://` acceptée par le client.
 
 **Critères de sortie :** une partie solo et une partie duel depuis un réseau extérieur, avec coupure et reprise ; une connexion non autorisée ou trop bavarde est refusée.
 

@@ -1,0 +1,16 @@
+# Proxy inverse pour jouer par Internet : wss:// devant le serveur, qui reste en ws://.
+# Remplacer le nom, puis lancer « caddy run » dans le dossier de ce fichier.
+# Caddy obtient et renouvelle seul le certificat : les ports 80 et 443 de la box
+# doivent être redirigés vers cette machine. Il doit tourner sur la machine du
+# serveur, faute de quoi le serveur ignore l'adresse réelle annoncée par le proxy.
+
+{
+	auto_https disable_redirects
+}
+
+aiematour.duckdns.org:8080 {
+	tls {
+		dns duckdns {env.DUCKDNS_TOKEN}
+	}
+	reverse_proxy 127.0.0.1:8765
+}

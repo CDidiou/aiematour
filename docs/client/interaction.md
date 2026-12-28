@@ -8,6 +8,8 @@ Le menu principal propose **Jouer**, **Cartes**, **Réglages** et **Quitter**. L
 
 **Jouer** ouvre la connexion : pseudo, adresse et port, saisis une fois et mémorisés. Le serveur est lancé séparément (`aiematour-serveur`), sur le PC du joueur ou sur une autre machine du réseau local ; le client n'en démarre ni n'en arrête aucun. À l'ouverture de cet écran, puis sur **Actualiser**, le client cherche les serveurs du réseau local et les liste ; toucher une ligne remplit l'adresse et le port. Si un seul serveur répond et qu'aucune adresse n'est saisie, elle est remplie d'office. Sans réponse, l'adresse se saisit à la main.
 
+Pour jouer par Internet, l'adresse est de la forme `wss://nom-de-domaine` (le champ du port est alors désactivé) et le champ **Code** reçoit le code d'accès du serveur, mémorisé avec le reste. Sur le réseau local, il reste vide. Un refus (code faux, serveur complet) est affiché avec son motif.
+
 Une fois connecté, le joueur choisit :
 
 - **Solo** : la partie démarre, à la difficulté choisie sur cet écran ;

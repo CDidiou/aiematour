@@ -9,6 +9,7 @@ import time
 import uuid
 from collections import deque
 from collections.abc import Awaitable, Callable, Coroutine
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -41,9 +42,13 @@ from aiematour.server.lobby_manager import (
     SalonErreur,
     SalonInterne,
 )
+from aiematour.server.protection import ControleAcces, Limiteur, origine
 from aiematour.server.serializer import parametres_partie_vers_dict
 
 logger = logging.getLogger(__name__)
+
+# Temps laissé à un client refusé pour lire le motif et fermer lui-même.
+DELAI_AVANT_FERMETURE_S = 1.0
 
 RAISON_INACTIVITE = "inactivite"
 RAISON_DUREE_MAX = "duree_max"
@@ -267,11 +272,21 @@ class ServeurWebSocket:
         inactivite_max_s: float | None = None,
         duree_vie_max_s: float | None = None,
         port_decouverte: int | None = None,
+        acces: ControleAcces | None = None,
+        messages_max_par_s: int | None = None,
+        parties_max: int | None = None,
+        connexions_max: int | None = None,
     ) -> None:
         self.host, self.port = host, port
         # ``None`` : pas de réponse aux recherches ; 0 : port libre (tests).
         self.port_decouverte = port_decouverte
         self._decouverte: ServiceDecouverte | None = None
+        # Par défaut : réseau local libre, extérieur refusé. ``None`` : pas de limite.
+        self.acces = acces or ControleAcces()
+        self.messages_max_par_s = messages_max_par_s
+        self.parties_max = parties_max
+        self.connexions_max = connexions_max
+        self._joueurs_admis = 0
         self.triche_autorisee = triche_autorisee
         self.delai_reconnexion_s = delai_reconnexion_s
         self.nom_serveur = nom_serveur
@@ -485,13 +500,27 @@ class ServeurWebSocket:
         canal = CanalClient(ws, self.connexions.creer())
         self._connexions_ouvertes += 1
         self._vide_depuis = None
+        admis = False
         try:
             if not await self._handshake(canal):
                 return
+            admis = True
+            self._joueurs_admis += 1
+            limiteur = (
+                None
+                if self.messages_max_par_s is None
+                else Limiteur(self.messages_max_par_s)
+            )
             async for brut in ws:
                 if self._est_remplace(canal):
                     # Remplacée par une reprise de session : plus aucune commande
                     # ne doit passer par cette connexion, même avant sa fermeture.
+                    break
+                if limiteur is not None and not limiteur.autoriser():
+                    logger.warning("Trop de messages : connexion fermée")
+                    await self._exclure(
+                        canal, "trop_de_messages", "Trop de messages envoyés."
+                    )
                     break
                 try:
                     msg = decoder_message(brut, direction="client")
@@ -513,6 +542,8 @@ class ServeurWebSocket:
             self._deconnecter(canal)
             canal.fermer()
             self._connexions_ouvertes -= 1
+            if admis:
+                self._joueurs_admis -= 1
             if self._connexions_ouvertes == 0:
                 self._vide_depuis = self._horloge()
 
@@ -531,9 +562,11 @@ class ServeurWebSocket:
             return False
         acceptee = brut_dict.get("version_protocole") == VERSION_PROTOCOLE
         if acceptee:
-            decoder_message(
+            hello = decoder_message(
                 brut, direction="client"
             )  # valide le hello (ErreurProtocole sinon)
+            if not await self._admettre(canal, hello["payload"].get("code_acces")):
+                return False
         await canal.envoyer(
             "welcome",
             {
@@ -547,6 +580,44 @@ class ServeurWebSocket:
             await canal.ws.close(code=1002, reason="Version de protocole incompatible")
             return False
         return True
+
+    async def _admettre(self, canal: CanalClient, code: str | None) -> bool:
+        """Contrôle d'accès puis place disponible ; ``False`` : connexion fermée."""
+        requete = canal.ws.request
+        adresse, relaye = origine(
+            str(canal.ws.remote_address[0]),
+            [] if requete is None else requete.headers.get_all("X-Forwarded-For"),
+        )
+        if not self.acces.autoriser(adresse, relaye=relaye, code=code):
+            logger.warning("Accès refusé à %s", adresse)
+            await self._exclure(
+                canal, "acces_refuse", "Accès refusé : code d'accès absent ou faux."
+            )
+            return False
+        if (
+            self.connexions_max is not None
+            and self._joueurs_admis >= self.connexions_max
+        ):
+            await self._exclure(canal, "serveur_complet", "Le serveur est complet.")
+            return False
+        return True
+
+    async def _exclure(self, canal: CanalClient, code: str, message: str) -> None:
+        await canal.envoyer("error", {"code": code, "message": message})
+
+        async def jeter() -> None:
+            # Ce que le client a encore envoyé est lu et jeté : sans cela, sa
+            # trame de fermeture attendrait derrière, jusqu'au délai de fermeture.
+            with suppress(ConnectionClosed):
+                async for _ in canal.ws:
+                    pass
+
+        lecture = asyncio.create_task(jeter())
+        # Le client ferme dès qu'il a lu le motif. Fermer aussitôt ferait arriver
+        # les deux ensemble, et Godot abandonne alors le message reçu.
+        await asyncio.wait({lecture}, timeout=DELAI_AVANT_FERMETURE_S)
+        await canal.ws.close(code=1008, reason=code)
+        await lecture
 
     @staticmethod
     def _est_remplace(canal: CanalClient) -> bool:
@@ -744,6 +815,15 @@ class ServeurWebSocket:
     async def _pret(
         self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
     ) -> None:
+        if self.parties_max is not None and self.parties_max <= sum(
+            not partie.terminee for partie in self._parties_reseau.values()
+        ):
+            await canal.refuser(
+                "pret",
+                "serveur_complet",
+                "Le serveur héberge déjà le maximum de parties.",
+            )
+            return
         try:
             salon = self.salons.definir_pret(joueur.joueur_id)
         except SalonErreur as exc:

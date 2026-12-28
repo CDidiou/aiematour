@@ -10,7 +10,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 | V2 — démonstrateur de duel LAN | Close | Écarts acceptés consignés dans `decisions.md`. |
 | V3 — client pur et serveur indépendant | Close | Essais manuels du porteur concluants : duel sur deux PC du même réseau local, solo sous Windows. Tag `V3`. |
 | V4 — client Godot | Close | Godot est le client (PC et Android). Limitations acceptées : pas d'entrée dans un salon par son code, pas de statistiques du solo. |
-| V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone. Étape 2 réalisée ; exécutable à valider sous Windows. Étape 3 réalisée, à essayer sur téléphone. Étape 4 non commencée (`roadmap.md`). |
+| V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone. Étape 2 réalisée ; exécutable à valider sous Windows. Étape 3 réalisée, à essayer sur téléphone. Étape 4 réalisée ; **critères de sortie non constatés** : aucun essai depuis un réseau extérieur (`roadmap.md`). |
 | V6 à V9 | Non commencées | Intentions seulement (`roadmap.md`). |
 
 ## Ce qui existe
@@ -18,11 +18,12 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 **Serveur** (Python, WebSocket, protocole VP1.0, autorité sur la partie, simulation à 20 Hz) :
 
 - découverte sur le réseau local : réponse aux recherches UDP (port 8765), désactivable ;
+- accès Internet derrière un proxy inverse : code d'accès pour l'extérieur, limites de débit, de joueurs et de parties ;
 - salons à code court de 5 caractères, plusieurs salons par serveur, duel et solo ; en fin de partie le salon repasse à `attente` ;
 - solo : le client crée un salon solo, l'IA joue le camp B ; difficultés dont `cheat`, refusée sauf autorisation du serveur ;
 - reprise de connexion par jeton (60 s par défaut), déduplication des actions, resynchronisation ;
 - port 0 accepté et port réel annoncé ; arrêt automatique sur inactivité ou durée maximale, désactivé par défaut ; une seule commande, `aiematour-serveur`, pour le solo et le duel ;
-- `welcome` annonce la version du contrat statique (`version_contrat`) ; `refus.code` est une énumération fermée de 18 valeurs, dont le serveur n'émet aucune autre (test).
+- `welcome` annonce la version du contrat statique (`version_contrat`) ; `refus.code` est une énumération fermée de 19 valeurs, dont le serveur n'émet aucune autre (test).
 
 **Client Godot** (GDScript, dépôt séparé ; tag `v1.0` au premier démonstrateur, tag `v1.1` à la clôture de G2), exporté pour Android et Windows :
 
@@ -43,7 +44,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 
 | Point | État |
 |---|---|
-| Suite automatisée | 822 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur ; `mkdocs build --strict` sans erreur |
+| Suite automatisée | 839 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur ; `mkdocs build --strict` sans erreur |
 | Poste du porteur (Windows) | 1 547 réussis, 0 échec, 11 ignorés, après G0 et G1 ; non réexécuté depuis |
 | Duel sur deux PC du même réseau local | Constaté par le porteur |
 | Solo sous Windows | Constaté par le porteur |
@@ -57,12 +58,14 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 | Client Godot, tests automatisés | Scripts dans `tests/` du dépôt Godot, lancés à la main |
 | V5 étape 1, parcours connexion, solo, duel, solo | Essayé sous Linux (Godot 4.8 sans affichage, `tests/integration/connexion_unique.gd`) ; pas sur PC Windows ni téléphone |
 | V5 étape 3, serveur trouvé par le client | Essayé sous Linux sur une seule machine (`tests/integration/decouverte.gd`, diffusion comprise) ; **pas sur téléphone ni sous Windows** |
+| V5 étape 4, `wss://` à travers Caddy : refus sans code, partie solo, coupure du proxy et reprise | Essayé sous Linux sur une seule machine, avec un certificat local (`tests/integration/internet.gd`) |
+| V5 étape 4, solo et duel depuis un réseau extérieur, certificat public | **Non fait** |
 | Essai du duel hors cas nominal (coupure Wi-Fi, etc.) | Non fait |
 
 ## Écarts et points ouverts
 
 - **Exécutable.** `launcher.py` ne lance plus que le serveur ; construit avec PyInstaller sous Linux, pas encore sous Windows. Les fichiers `.bat` et `scripts/`, absents de l'archive de revue, restent à vérifier.
-- **Limite de débit.** `max_messages_per_second` figure dans la configuration du serveur ; aucune application n'a été constatée dans le code. À vérifier avant d'ouvrir le serveur à d'autres clients.
+- **Exposition à Internet.** Le code d'accès est partagé et circule en clair sur le réseau local. Les connexions qui n'ont pas encore envoyé `hello` ne sont pas plafonnées ; le délai du handshake les borne dans le temps.
 - **Critère de sortie de G1** (un développeur extérieur écrit un client à partir des seuls documents) non éprouvé au sens strict : le prototype Godot a été écrit avec le code du serveur sous les yeux.
 - **Thèmes.** La section `[menu]` et l'image `menu` sont conservées dans le JSON mais le client ne les utilise pas.
 - **Catalogue embarqué sans version.** `catalogue.json` sert à la page « Cartes » et ne porte pas de version propre ; en partie, le catalogue vient de `debut_partie`.
