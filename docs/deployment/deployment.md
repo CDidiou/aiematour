@@ -16,6 +16,8 @@ La configuration du serveur est un fichier YAML. Le serveur accepte un fichier d
 
 `features.max_sessions` (4) limite les parties simultanées, `features.max_connections` (32) les joueurs connectés, `features.max_spectators` (8) les spectateurs de chaque duel, `features.max_messages_per_second` (20, rafales du double) les messages de chaque connexion. La section `security` porte `access_code` (8 à 128 caractères, absent par défaut) et `lan_without_code` (`true`).
 
+Le code d'accès n'est pas stocké dans le YAML. Il est lu depuis la variable d'environnement `AIEMATOUR_ACCESS_CODE`. Pour un lancement local, créer un fichier `.env` à la racine du dépôt. Le fichier `.env` est ignoré par Git. Une variable définie directement dans l'environnement du processus est prioritaire sur celle du fichier `.env`. Si la variable est absente, aucun code d'accès n'est configuré.
+
 La section `logging` règle le journal : `enabled`, `level` (`DEBUG` à `CRITICAL`), `format` (`simple`, `standard`, `detailed`), `output` (`console` ou `file`) et `file`. Par défaut : console (flux d'erreur), niveau `INFO`, format `standard`. Avec `output: file`, les messages vont dans le fichier seulement ; son chemin est relatif au dossier de lancement.
 
 ## Modes d'exécution
@@ -44,7 +46,7 @@ Le serveur ne chiffre rien lui-même. [Caddy](https://caddyserver.com/), sur la 
 1. **Vérifier la box** : son adresse IPv4 publique doit être propre à l'abonnement. Si l'adresse WAN qu'elle affiche diffère de celle vue par un site « quelle est mon IP », ou si l'IPv4 est partagée, la redirection de ports ne fonctionne pas : demander au fournisseur une IPv4 complète.
 2. **Nom de domaine** : par exemple un sous-domaine gratuit [DuckDNS](https://www.duckdns.org/), pointé sur l'adresse publique. Si celle-ci change, installer le script de mise à jour proposé par le service.
 3. **Box** : réserver une adresse locale fixe au PC, puis rediriger les ports TCP **80** et **443** vers lui. Ne jamais rediriger le port 8765.
-4. **Code d'accès** : renseigner `security.access_code` dans `config/serveur.yaml`, long et non devinable, puis relancer le serveur.
+4. **Code d'accès** : créer un fichier `.env` à la racine, y définir `AIEMATOUR_ACCESS_CODE` avec un code long et non devinable, puis relancer le serveur.
 5. **Caddy** : copier `deploy/Caddyfile`, y mettre le nom de domaine, lancer `caddy run` dans son dossier. Autoriser Caddy dans le pare-feu de la machine. La première fois, il obtient le certificat.
 6. **Client** : saisir `wss://mon-nom.duckdns.org` comme adresse (le port est alors ignoré) et le code.
 

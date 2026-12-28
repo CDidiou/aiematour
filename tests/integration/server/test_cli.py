@@ -1,5 +1,6 @@
 """Tests du point d’entrée CLI sans ouvrir de socket réseau."""
 
+import os
 import importlib
 import runpy
 import sys
@@ -108,6 +109,42 @@ def test_sans_surcharge_la_configuration_est_inchangee(tmp_path):
     fichier.write_text("network:\n  port: 9999\n")
 
     assert cli._config_effective(fichier, None, None).network.port == 9999
+
+
+def test_le_code_acces_est_lu_depuis_lenvironnement(tmp_path, monkeypatch):
+    fichier = tmp_path / "s.yaml"
+    fichier.write_text("security:\n  lan_without_code: true\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("AIEMATOUR_ACCESS_CODE", "code-secret-test")
+
+    config = cli._config_effective(fichier, None, None)
+
+    assert config.security.access_code == "code-secret-test"
+
+
+def test_le_code_acces_absent_reste_non_configure(tmp_path, monkeypatch):
+    fichier = tmp_path / "s.yaml"
+    fichier.write_text("security:\n  lan_without_code: true\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("AIEMATOUR_ACCESS_CODE", raising=False)
+
+    config = cli._config_effective(fichier, None, None)
+
+    assert config.security.access_code is None
+
+
+def test_le_code_acces_est_charge_depuis_le_fichier_env(tmp_path, monkeypatch):
+    fichier = tmp_path / "s.yaml"
+    fichier.write_text("security:\n  lan_without_code: true\n", encoding="utf-8")
+    (tmp_path / ".env").write_text(
+        "AIEMATOUR_ACCESS_CODE=code-secret-fichier\n", encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("AIEMATOUR_ACCESS_CODE", raising=False)
+
+    config = cli._config_effective(fichier, None, None)
+
+    assert config.security.access_code == "code-secret-fichier"
 
 
 def test_un_port_invalide_est_une_erreur_de_configuration(tmp_path):

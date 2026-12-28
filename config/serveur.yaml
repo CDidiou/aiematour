@@ -31,7 +31,6 @@ features:
   # min_client_protocol_version: 1
 
 security:
-  # Code demandé aux joueurs venant d'Internet (8 caractères au moins). Sans code,
-  # seul le réseau local peut jouer.
-  access_code: Domi-jepeuxjouer?
+  # Code demandé (access_code) aux joueurs venant d'Internet (8 caractères au moins). Sans code,
+  # seul le réseau local peut jouer: chargé via .env
   lan_without_code: true       # le réseau local joue sans code

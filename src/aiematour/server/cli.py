@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
 from collections.abc import Callable, Sequence
+from dotenv import load_dotenv
 from pathlib import Path
 
 from aiematour.common.decouverte import PORT_DECOUVERTE
@@ -71,6 +73,10 @@ def _config_effective(
     configuration) : les valeurs par défaut s'appliquent alors, avec un avertissement.
     Un fichier demandé explicitement et absent reste une erreur.
     """
+    # Les variables déjà définies dans l'environnement (service, conteneur,
+    # etc.) restent prioritaires sur celles du fichier .env.
+    load_dotenv(override=False)
+    code_acces = os.environ.get("AIEMATOUR_ACCESS_CODE")    
     if config_path == CONFIG_PAR_DEFAUT and not config_path.is_file():
         logger.warning("%s introuvable : valeurs par défaut.", config_path)
         config = ConfigServeur()
@@ -86,8 +92,12 @@ def _config_effective(
         limites["idle_shutdown_min"] = inactivite_min
     if duree_max_min is not None:
         limites["max_lifetime_min"] = duree_max_min
-    if not surcharges and not limites:
-        return config
+    securite = {
+        **config.security.model_dump(),
+        "access_code": code_acces,
+    }
+    if not surcharges and not limites and securite == config.security.model_dump():
+        return config        
     reseau = ConfigurationReseau.model_validate(
         {**config.network.model_dump(), **surcharges}
     )
@@ -99,6 +109,7 @@ def _config_effective(
             **config.model_dump(),
             "network": reseau.model_dump(),
             "features": fonctionnalites.model_dump(),
+            "security": securite,
         }
     )
 
