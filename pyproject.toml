@@ -1,14 +1,10 @@
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
-
-# Configuration spécifique à Poetry
-[tool.poetry]
-packages = [{ include = "aiematour", from = "src" }]
+requires = ["uv_build>=0.6,<0.15"]
+build-backend = "uv_build"
 
 [project]
 name = "aiematour"
-version = "5.0.0"
+version = "6.0.0"
 requires-python = ">=3.11, <3.16"
 dependencies = [
     "pyyaml (>=6.0.4,<7.0.0)",
@@ -32,7 +28,7 @@ dev = [
 ]
 
 packaging = [
-    "pyinstaller (>=6.22.3,<7.0.0)", # poetry run pyinstaller --onedir --name aiematour --paths src src/aiematour/server/__main__.py
+    "pyinstaller (>=6.22.3,<7.0.0)", # uv run --group packaging pyinstaller --onedir --name aiematour --paths src src/aiematour/server/__main__.py
 ]
 
 # Configuration pytest

@@ -192,6 +192,17 @@ def serialiser_snapshot(
     )
 
 
+def serialiser_snapshot_spectateur(session: SessionPartie, seq: int) -> JSONObject:
+    """Snapshot vu du camp A, complété par l'énergie du camp B."""
+    donnees = serialiser_snapshot(session, seq=seq, pour_camp=Camp.A)
+    etat = donnees["payload"]
+    assert isinstance(etat, dict)
+    partie = session.partie
+    etat["energie_adverse"] = _nombre_json(partie.energie[Camp.B])
+    etat["energie_max_adverse"] = _nombre_json(partie.regles.pour(Camp.B).energie_max)
+    return Snapshot.model_validate(donnees).model_dump(mode="json", exclude_none=True)
+
+
 def serialiser_partie(
     session: SessionPartie,
     seq: int,

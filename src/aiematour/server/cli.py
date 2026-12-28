@@ -131,6 +131,7 @@ async def servir_config(
         messages_max_par_s=config.features.max_messages_per_second,
         parties_max=config.features.max_sessions,
         connexions_max=config.features.max_connections,
+        spectateurs_max=config.features.max_spectators,
     )
     await serveur.demarrer(pret=pret)
     return serveur.raison_arret

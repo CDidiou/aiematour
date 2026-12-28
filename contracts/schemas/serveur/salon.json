@@ -106,6 +106,12 @@
           "title": "Salon Id",
           "type": "string"
         },
+        "spectateurs": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Spectateurs",
+          "type": "integer"
+        },
         "statut": {
           "enum": [
             "attente",

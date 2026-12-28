@@ -57,7 +57,7 @@ RAISON_DUREE_MAX = "duree_max"
 # une reprise de session : le client sait qu'il ne doit pas se reconnecter en boucle.
 CODE_CONNEXION_REMPLACEE = 4001
 
-# Capacité d'un salon en V1 : deux joueurs, aucun spectateur.
+# Capacité d'un salon : deux joueurs ; les spectateurs sont comptés à part.
 CAPACITE_SALON = 2
 
 
@@ -97,6 +97,10 @@ class CanalClient:
     # Un snapshot plus récent est attendu ; plusieurs demandes se fondent en une.
     snapshot_demande: bool = False
     tache_service: asyncio.Task[None] | None = field(default=None, repr=False)
+    # Spectateur : partie déjà présentée (``debut_partie`` parti) sur ce canal.
+    partie_regardee: str | None = None
+    spectacle_demande: bool = False
+    tache_spectacle: asyncio.Task[None] | None = field(default=None, repr=False)
     _file: deque[tuple[Callable[[], Awaitable[None]], asyncio.Future[None]]] = field(
         default_factory=deque, init=False, repr=False
     )
@@ -276,6 +280,7 @@ class ServeurWebSocket:
         messages_max_par_s: int | None = None,
         parties_max: int | None = None,
         connexions_max: int | None = None,
+        spectateurs_max: int = 8,
     ) -> None:
         self.host, self.port = host, port
         # ``None`` : pas de réponse aux recherches ; 0 : port libre (tests).
@@ -306,7 +311,7 @@ class ServeurWebSocket:
         # pour qu'elles ne soient pas ramassées avant la fin.
         self._taches_fond: set[asyncio.Task[None]] = set()
         self.connexions = GestionnaireConnexions()
-        self.salons = GestionnaireSalons()
+        self.salons = GestionnaireSalons(spectateurs_max=spectateurs_max)
         # Parties : la simulation tourne dans le thread de ``boucle`` ; ce thread
         # ne touche jamais une socket, il prévient la boucle asyncio (§ sur_tick).
         self.parties = parties or GestionnaireParties(
@@ -325,6 +330,7 @@ class ServeurWebSocket:
             "lister_salons": self._lister_salons,
             "creer_salon": self._creer_salon,
             "rejoindre_salon": self._rejoindre_salon,
+            "regarder_salon": self._regarder_salon,
             "pret": self._pret,
             "quitter_salon": self._quitter_salon,
         }
@@ -670,6 +676,9 @@ class ServeurWebSocket:
             await handler(canal, joueur, payload)
         elif typ in self._handlers_partie:
             partie = self._partie_du(joueur.joueur_id)
+            regardee = self._partie_regardee(joueur.joueur_id)
+            if typ == "resync_request" and partie is None and regardee is not None:
+                partie = regardee
             if partie is None:
                 await canal.refuser(
                     typ, "partie_non_demarree", "Vous n'êtes dans aucune partie."
@@ -747,9 +756,12 @@ class ServeurWebSocket:
             else:
                 # Joueur au salon : il retrouve le sien tel qu'il est maintenant,
                 # il n'a pas vu ce qui a changé pendant son absence.
-                salon = self.salons.salon_du_joueur(joueur.joueur_id)
+                salon = self.salons.salon_du_joueur(
+                    joueur.joueur_id
+                ) or self.salons.salon_regarde(joueur.joueur_id)
                 if salon is not None:
                     await canal.envoyer("salon", {"salon": self.salons.public(salon)})
+                    self._servir_spectateur(canal, joueur.joueur_id)
         return True
 
     # ------------------------------------------------------------------
@@ -759,15 +771,20 @@ class ServeurWebSocket:
     async def _lister_salons(
         self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
     ) -> None:
-        salons = [self.salons.public(s) for s in self.salons.lister()]
+        salons = [
+            self.salons.public(s)
+            for s in self.salons.lister(
+                avec_regardables=payload.get("avec_regardables", False)
+            )
+        ]
         await canal.envoyer("salons", {"salons": salons})
 
     async def _creer_salon(
         self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
     ) -> None:
         if payload.get("capacite_max", CAPACITE_SALON) != CAPACITE_SALON:
-            # Le modèle accepte 1 à 16 (évolution possible), la V1 n'héberge que des duels
-            # et des solos : deux joueurs au plus, aucun spectateur (decisions.md §11.1).
+            # Le modèle accepte 1 à 16 (évolution possible), le serveur n'héberge que
+            # des duels et des solos : deux joueurs au plus (decisions.md §11.1).
             await canal.refuser(
                 "creer_salon",
                 "capacite_non_supportee",
@@ -812,6 +829,22 @@ class ServeurWebSocket:
         self._diffuser_salon(salon, sauf=joueur.joueur_id)
         await canal.envoyer("salon", {"salon": self.salons.public(salon)})
 
+    async def _regarder_salon(
+        self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
+    ) -> None:
+        try:
+            salon = self.salons.regarder(joueur.joueur_id, payload["salon_id"])
+        except SalonErreur as exc:
+            await canal.refuser(
+                "regarder_salon", str(exc), "Impossible de regarder ce salon."
+            )
+            return
+        canal.partie_regardee = None
+        self._diffuser_salon(salon, sauf=joueur.joueur_id)
+        await canal.envoyer("salon", {"salon": self.salons.public(salon)})
+        # Partie déjà commencée : elle est présentée aussitôt.
+        self._servir_spectateur(canal, joueur.joueur_id)
+
     async def _pret(
         self, canal: CanalClient, joueur: Joueur, payload: dict[str, Any]
     ) -> None:
@@ -851,6 +884,7 @@ class ServeurWebSocket:
             )
             return
         salon = self.salons.quitter(joueur.joueur_id)
+        canal.partie_regardee = None
         if salon is None:
             await canal.refuser(
                 "quitter_salon", "pas_dans_un_salon", "Vous n'êtes dans aucun salon."
@@ -860,16 +894,17 @@ class ServeurWebSocket:
         await canal.envoyer("salon", {"salon": self.salons.public(salon)})
 
     def _diffuser_salon(self, salon: SalonInterne, *, sauf: str | None = None) -> None:
-        """Notifie l'état courant du salon à ses participants connectés.
+        """Notifie l'état courant du salon à ses joueurs et spectateurs connectés.
 
         ``sauf`` écarte l'auteur du changement, qui reçoit déjà sa réponse. L'état
         est figé à l'instant du changement ; l'envoi, lui, ne bloque personne :
         un client lent ne retarde ni l'auteur ni les autres participants.
         """
-        for participant in salon.participants:
-            if participant.joueur_id == sauf:
+        presents = [p.joueur_id for p in salon.participants] + salon.spectateurs
+        for joueur_id in presents:
+            if joueur_id == sauf:
                 continue
-            joueur = self.joueurs.get(participant.joueur_id)
+            joueur = self.joueurs.get(joueur_id)
             if joueur is not None and joueur.canal is not None:
                 joueur.canal.envoyer_en_fond(
                     "salon", {"salon": self.salons.public(salon)}
@@ -922,6 +957,102 @@ class ServeurWebSocket:
                 self._servir(joueur.canal, partie, joueur_id, debut=True)
             elif joueur is not None:
                 self._suspendre_partie(joueur)
+        for joueur_id, canal in self._spectateurs(partie.salon_id):
+            self._servir_spectateur(canal, joueur_id)
+
+    # --- Spectateurs ----------------------------------------------------
+
+    def _spectateurs(self, salon_id: str) -> list[tuple[str, CanalClient]]:
+        """Spectateurs connectés d'un salon."""
+        try:
+            salon = self.salons.obtenir(salon_id)
+        except SalonErreur:
+            return []
+        return [
+            (joueur_id, joueur.canal)
+            for joueur_id in salon.spectateurs
+            if (joueur := self.joueurs.get(joueur_id)) is not None
+            and joueur.canal is not None
+        ]
+
+    def _partie_regardee(self, joueur_id: str) -> PartieReseau | None:
+        """Partie en cours du salon que ce joueur regarde, s'il y en a une."""
+        salon = self.salons.salon_regarde(joueur_id)
+        if salon is None or salon.partie_id is None:
+            return None
+        partie = self._parties_reseau.get(salon.partie_id)
+        return None if partie is None or partie.terminee else partie
+
+    def _servir_spectateur(self, canal: CanalClient, joueur_id: str) -> None:
+        """Comme ``_servir`` : des demandes rapprochées se fondent en une seule."""
+        canal.spectacle_demande = True
+        if canal.tache_spectacle is None or canal.tache_spectacle.done():
+            canal.tache_spectacle = self._lancer_en_fond(
+                self._servir_canal_spectateur(canal, joueur_id)
+            )
+
+    async def _servir_canal_spectateur(
+        self, canal: CanalClient, joueur_id: str
+    ) -> None:
+        try:
+            while canal.spectacle_demande:
+                canal.spectacle_demande = False
+                # Relu à chaque tour : le spectateur a pu partir ou changer de salon.
+                partie = self._partie_regardee(joueur_id)
+                if partie is None:
+                    continue
+                if canal.partie_regardee != partie.partie_id:
+                    canal.partie_regardee = partie.partie_id
+                    await canal.envoyer(
+                        "debut_partie",
+                        self._payload_debut_spectateur(partie),
+                        partie_id=partie.partie_id,
+                    )
+                    if self._partie_regardee(joueur_id) is not partie:
+                        continue
+
+                def construire(
+                    seq: int, partie_id: str = partie.partie_id
+                ) -> dict[str, Any]:
+                    return self.parties.snapshot_spectateur(partie_id, seq=seq)
+
+                canal.dernier_tick_envoye = await canal.envoyer_snapshot(construire)
+        except ConnectionClosed:
+            pass
+        except PartieInconnue:
+            pass  # ``_verifier_parties`` clôt le suivi
+        except Exception:
+            logger.exception("Échec du service d'un spectateur")
+        finally:
+            if canal.tache_spectacle is asyncio.current_task():
+                canal.tache_spectacle = None
+
+    def _payload_debut_spectateur(self, partie: PartieReseau) -> dict[str, Any]:
+        session = self.parties.obtenir(partie.partie_id)
+        premier = session.participants[0].joueur_id
+        return {**self._payload_debut(partie, session, premier), "spectateur": True}
+
+    def _finir_spectacle(self, partie: PartieReseau, session: SessionPartie) -> None:
+        """État final puis résultat, pour ceux à qui la partie a été présentée."""
+        for _, canal in self._spectateurs(partie.salon_id):
+            if canal.partie_regardee != partie.partie_id:
+                continue
+            etat = self.parties.snapshot_spectateur(partie.partie_id, seq=1)
+            canal.envoyer_en_fond(
+                "snapshot",
+                etat["payload"],
+                partie_id=partie.partie_id,
+                tick=etat["tick"],
+            )
+            canal.envoyer_en_fond(
+                "partie_finished",
+                self._payload_fin(session),
+                partie_id=partie.partie_id,
+                tick=session.tick,
+            )
+            canal.partie_regardee = None
+            salon = self.salons.obtenir(partie.salon_id)
+            canal.envoyer_en_fond("salon", {"salon": self.salons.public(salon)})
 
     @staticmethod
     def _payload_debut(
@@ -1047,6 +1178,7 @@ class ServeurWebSocket:
         partie.terminee = True
         partie.fin_a_livrer = set(partie.joueurs)
         self.salons.conclure(partie.salon_id)
+        self._finir_spectacle(partie, session)
         for joueur_id in partie.joueurs:
             joueur = self.joueurs.get(joueur_id)
             canal = joueur.canal if joueur is not None else None
@@ -1134,6 +1266,12 @@ class ServeurWebSocket:
             self._constater_fin(partie, session)
             if partie.terminee:
                 continue
+            for joueur_id, ecran in self._spectateurs(partie.salon_id):
+                if (
+                    ecran.partie_regardee != partie.partie_id
+                    or ecran.dernier_tick_envoye != session.tick
+                ):
+                    self._servir_spectateur(ecran, joueur_id)
             for joueur_id in partie.joueurs:
                 joueur = self.joueurs.get(joueur_id)
                 canal = joueur.canal if joueur is not None else None

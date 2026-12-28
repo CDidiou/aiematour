@@ -54,6 +54,11 @@
           "minLength": 1,
           "title": "Salon Id",
           "type": "string"
+        },
+        "spectateur": {
+          "default": false,
+          "title": "Spectateur",
+          "type": "boolean"
         }
       },
       "required": [

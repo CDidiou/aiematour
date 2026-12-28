@@ -129,6 +129,7 @@ class SalonPublic(ModeleStrict):
     participants: list[ParticipantSalon]
     capacite_max: Annotated[StrictInt, Field(ge=1, le=16)]
     difficulte: TexteCourt | None = None
+    spectateurs: Annotated[StrictInt, Field(ge=0)] = 0
 
 
 class TourEtat(ModeleStrict):
@@ -171,6 +172,9 @@ class EtatPublic(ModeleStrict):
     tirs: list[TirEtat]
     difficulte: TexteCourt | None = None
     raison_fin: TexteCourt | None = None
+    # Spectateur seulement : ``energie`` est alors celle du camp ``mon_camp``.
+    energie_adverse: NombreFini | None = None
+    energie_max_adverse: NombreFini | None = None
 
 
 # --- Client -> serveur -----------------------------------------------------
@@ -197,9 +201,14 @@ class Connexion(EnveloppeClient[ConnexionPayload]):
     payload: ConnexionPayload
 
 
-class ListerSalons(EnveloppeClient[Vide]):
+class ListerSalonsPayload(ModeleStrict):
+    # Ajoute à la liste les duels complets, que l'on peut regarder.
+    avec_regardables: StrictBool = False
+
+
+class ListerSalons(EnveloppeClient[ListerSalonsPayload]):
     type: Literal["lister_salons"]
-    payload: Vide
+    payload: ListerSalonsPayload
 
 
 class CreerSalonPayload(ModeleStrict):
@@ -219,6 +228,11 @@ class RejoindreSalonPayload(ModeleStrict):
 
 class RejoindreSalon(EnveloppeClient[RejoindreSalonPayload]):
     type: Literal["rejoindre_salon"]
+    payload: RejoindreSalonPayload
+
+
+class RegarderSalon(EnveloppeClient[RejoindreSalonPayload]):
+    type: Literal["regarder_salon"]
     payload: RejoindreSalonPayload
 
 
@@ -320,6 +334,7 @@ CodeRefus = Literal[
     "salon_introuvable",
     "salon_complet",
     "salon_solo_prive",
+    "spectateurs_complet",
     "salon_non_disponible",
     "salon_non_pret",
     "partie_en_cours",
@@ -404,6 +419,7 @@ class DebutPartiePayload(ModeleStrict):
     portee_tour: NombrePositifOuNul
     graine: StrictInt
     difficulte: TexteCourt | None = None  # utile pour l’UI
+    spectateur: StrictBool = False  # la partie est regardée, pas jouée
 
 
 class DebutPartie(EnveloppeServeur[DebutPartiePayload]):
@@ -469,6 +485,7 @@ MESSAGES_CLIENT: dict[str, type[EnveloppeClient[Any]]] = {
     "lister_salons": ListerSalons,
     "creer_salon": CreerSalon,
     "rejoindre_salon": RejoindreSalon,
+    "regarder_salon": RegarderSalon,
     "quitter_salon": QuitterSalon,
     "pret": Pret,
     "action": Action,
@@ -566,6 +583,7 @@ __all__ = [
     "HelloPayload",
     "Identifiant",
     "ListerSalons",
+    "ListerSalonsPayload",
     "MessageInvalide",
     "ModeleStrict",
     "NomPersonnage",
@@ -583,6 +601,7 @@ __all__ = [
     "QuitterSalon",
     "Refus",
     "RefusPayload",
+    "RegarderSalon",
     "RejoindreSalon",
     "RejoindreSalonPayload",
     "ResyncRequest",

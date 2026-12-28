@@ -3,6 +3,7 @@ venv/
 .venv/
 __pycache__/
 *.pyc
+*.exe
 *.py.bak
 *.md.bak
 temp.md

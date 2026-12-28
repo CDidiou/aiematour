@@ -1,6 +1,6 @@
 # État du projet
 
-Ce document est l'unique référence de l'état constaté du projet, au 27 décembre 2026. Il décrit l'état présent, pas l'historique : une information périmée est remplacée, non ajoutée à la suite. Il distingue ce qui est décidé, ce qui est réalisé dans le code et ce qui est validé. Une fonctionnalité implémentée n'est pas considérée comme validée tant que les tests ou essais prévus n'ont pas été exécutés. Les objectifs et leurs critères sont dans `roadmap.md`, les arbitrages dans `decisions.md`.
+Ce document est l'unique référence de l'état constaté du projet, au 28 décembre 2026. Il décrit l'état présent, pas l'historique : une information périmée est remplacée, non ajoutée à la suite. Il distingue ce qui est décidé, ce qui est réalisé dans le code et ce qui est validé. Une fonctionnalité implémentée n'est pas considérée comme validée tant que les tests ou essais prévus n'ont pas été exécutés. Les objectifs et leurs critères sont dans `roadmap.md`, les arbitrages dans `decisions.md`.
 
 ## Synthèse
 
@@ -11,19 +11,21 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 | V3 — client pur et serveur indépendant | Close | Essais manuels du porteur concluants : duel sur deux PC du même réseau local, solo sous Windows. Tag `V3`. |
 | V4 — client Godot | Close | Godot est le client (PC et Android). Limitations acceptées : pas d'entrée dans un salon par son code, pas de statistiques du solo. |
 | V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone. Étape 2 réalisée ; exécutable à valider sous Windows. Étape 3 réalisée, à essayer sur téléphone. Étape 4 réalisée ; **critères de sortie non constatés** : aucun essai depuis un réseau extérieur (`roadmap.md`). |
-| V6 à V9 | Non commencées | Intentions seulement (`roadmap.md`). |
+| V6 — spectateurs | Engagée | Étapes 1 (serveur) et 2 (client Godot) réalisées ; à essayer sur PC et téléphone. |
+| V7 à V9 | Non commencées | Intentions seulement (`roadmap.md`). |
 
 ## Ce qui existe
 
 **Serveur** (Python, WebSocket, protocole VP1.0, autorité sur la partie, simulation à 20 Hz) :
 
 - découverte sur le réseau local : réponse aux recherches UDP (port 8765), désactivable ;
+- spectateurs des duels : liste, admission, diffusion des états avec les deux énergies, résultat et revanche ;
 - accès Internet derrière un proxy inverse : code d'accès pour l'extérieur, limites de débit, de joueurs et de parties ;
 - salons à code court de 5 caractères, plusieurs salons par serveur, duel et solo ; en fin de partie le salon repasse à `attente` ;
 - solo : le client crée un salon solo, l'IA joue le camp B ; difficultés dont `cheat`, refusée sauf autorisation du serveur ;
 - reprise de connexion par jeton (60 s par défaut), déduplication des actions, resynchronisation ;
 - port 0 accepté et port réel annoncé ; arrêt automatique sur inactivité ou durée maximale, désactivé par défaut ; une seule commande, `aiematour-serveur`, pour le solo et le duel ;
-- `welcome` annonce la version du contrat statique (`version_contrat`) ; `refus.code` est une énumération fermée de 19 valeurs, dont le serveur n'émet aucune autre (test).
+- `welcome` annonce la version du contrat statique (`version_contrat`) ; `refus.code` est une énumération fermée de 20 valeurs, dont le serveur n'émet aucune autre (test).
 
 **Client Godot** (GDScript, dépôt séparé ; tag `v1.0` au premier démonstrateur, tag `v1.1` à la clôture de G2), exporté pour Android et Windows :
 
@@ -44,7 +46,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 
 | Point | État |
 |---|---|
-| Suite automatisée | 839 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur ; `mkdocs build --strict` sans erreur |
+| Suite automatisée | 846 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur ; `mkdocs build --strict` sans erreur |
 | Poste du porteur (Windows) | 1 547 réussis, 0 échec, 11 ignorés, après G0 et G1 ; non réexécuté depuis |
 | Duel sur deux PC du même réseau local | Constaté par le porteur |
 | Solo sous Windows | Constaté par le porteur |
@@ -59,6 +61,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 27 déce
 | V5 étape 1, parcours connexion, solo, duel, solo | Essayé sous Linux (Godot 4.8 sans affichage, `tests/integration/connexion_unique.gd`) ; pas sur PC Windows ni téléphone |
 | V5 étape 3, serveur trouvé par le client | Essayé sous Linux sur une seule machine (`tests/integration/decouverte.gd`, diffusion comprise) ; **pas sur téléphone ni sous Windows** |
 | V5 étape 4, `wss://` à travers Caddy : refus sans code, partie solo, coupure du proxy et reprise | Essayé sous Linux sur une seule machine, avec un certificat local (`tests/integration/internet.gd`) |
+| V6, duel avec un spectateur : attente, partie, coupure, résultat, revanche, fermeture | Essayé sous Linux sur une seule machine (`tests/integration/spectateur.gd`) ; **pas sur téléphone** |
 | V5 étape 4, solo et duel depuis un réseau extérieur, certificat public | **Non fait** |
 | Essai du duel hors cas nominal (coupure Wi-Fi, etc.) | Non fait |
 

@@ -28,6 +28,7 @@ class ConfigurationFonctionnalites(ModeleConfiguration):
     max_sessions: int = Field(default=4, ge=1)
     max_messages_per_second: int = Field(default=20, ge=1)
     max_connections: int = Field(default=32, ge=1)
+    max_spectators: int = Field(default=8, ge=0)  # par salon ; 0 : aucun
     reconnect_delay_s: int = Field(default=60, ge=0)
     cheat_mode: bool = False
     # Arrêt automatique après N minutes sans aucune connexion (y compris si

@@ -10,6 +10,10 @@ Le menu principal propose **Jouer**, **Cartes**, **Réglages** et **Quitter**. L
 
 Pour jouer par Internet, l'adresse est de la forme `wss://nom-de-domaine` (le champ du port est alors désactivé) et le champ **Code** reçoit le code d'accès du serveur, mémorisé avec le reste. Sur le réseau local, il reste vide. Un refus (code faux, serveur complet) est affiché avec son motif.
 
+## Spectateurs
+
+Dans la liste des salons d'un duel, un salon à deux joueurs propose **Regarder**. Le spectateur attend au salon, puis voit le terrain (camp A en bas), les noms et les deux énergies, sans cartes ni réactions. À la fin, le vainqueur est nommé ; il reste pour la revanche ou revient aux salons (**Quitter** pendant la partie, sans confirmation). Après une coupure, le client se réabonne seul. Les joueurs voient « Spectateurs : n » au salon et pendant la partie.
+
 Une fois connecté, le joueur choisit :
 
 - **Solo** : la partie démarre, à la difficulté choisie sur cet écran ;

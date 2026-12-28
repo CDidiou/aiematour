@@ -62,9 +62,21 @@ En solo, `creer_salon` avec `mode: "solo"` et une difficulté suffit : le serveu
 
 ## Salons
 
-Les opérations prévues couvrent la création, la liste, l'entrée et la sortie d'un salon, ainsi que l'indication qu'un joueur est prêt. Un salon accueille au plus deux joueurs et aucun spectateur. Le serveur décide du démarrage et communique les informations initiales de la partie.
+Les opérations prévues couvrent la création, la liste, l'entrée et la sortie d'un salon, ainsi que l'indication qu'un joueur est prêt. Un salon accueille au plus deux joueurs ; les spectateurs d'un duel sont comptés à part. Le serveur décide du démarrage et communique les informations initiales de la partie.
 
 Dans un duel, la fin d'une partie ne ferme pas le salon : il repasse à l'état `attente`, les participants sont conservés et leur état « prêt » est remis à zéro, ce qui permet de rejouer. Après le `partie_finished` de chaque joueur, le serveur lui envoie un message `salon` à jour. À la reprise d'un joueur qui n'a plus de partie en cours, le serveur lui renvoie aussi son `salon`. Un salon solo est conservé de la même façon : il repasse à `attente` et son joueur se déclare prêt de nouveau (`pret`) pour rejouer ; il ne se ferme que lorsque son joueur le quitte (`quitter_salon`) ou se déconnecte définitivement. Chaque entrée de `participants` expose `joueur_id`, pour qu'un client reconnaisse sa propre ligne.
+
+### Spectateurs
+
+Seuls les duels se regardent, et tout joueur connecté qui n'est dans aucun salon peut le faire.
+
+1. `lister_salons` avec `avec_regardables: true` ajoute à la liste les duels à deux joueurs, partie commencée ou non. Sans ce champ, la liste est celle des salons à rejoindre.
+2. `regarder_salon` (`salon_id`) → `salon`. Refus possibles : `salon_introuvable`, `salon_solo_prive`, `deja_dans_un_salon`, `spectateurs_complet` (`features.max_spectators`, 8 par salon).
+3. Quand une partie est en cours, ou dès qu'elle commence, le spectateur reçoit `debut_partie` avec `spectateur: true`, puis des `snapshot`. Ceux-ci sont vus du camp A (`mon_camp`, `energie`) et ajoutent `energie_adverse` et `energie_max_adverse` pour le camp B.
+4. En fin de partie : dernier `snapshot`, `partie_finished`, puis `salon`. Le spectateur reste au salon et suit la revanche.
+5. `quitter_salon` met fin au spectacle, à tout moment. Il n'est pas compté comme un abandon.
+
+`salon.spectateurs` donne leur nombre ; les joueurs reçoivent `salon` quand il change, y compris en cours de partie. Un spectateur ne peut ni jouer, ni abandonner, ni envoyer de réaction (`partie_non_demarree`), ni se déclarer prêt ; il peut demander une resynchronisation. Si le salon se ferme, il reçoit `salon` au statut `ferme` et se retrouve libre. Sa reprise par jeton lui rend le spectacle (`debut_partie` puis `snapshot`).
 
 Un salon et sa partie associée restent deux objets distincts. Les identifiants `salon_id` et `partie_id` ne sont pas interchangeables.
 

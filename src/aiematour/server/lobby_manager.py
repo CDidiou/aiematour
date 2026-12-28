@@ -30,6 +30,8 @@ class SalonInterne:
     participants: list[Participant] = field(default_factory=list)
     statut: Literal["attente", "en_cours", "ferme"] = "attente"
     partie_id: str | None = None
+    # Joueurs qui regardent, sans compter dans les participants.
+    spectateurs: list[str] = field(default_factory=list)
 
 
 # Code de salon à dicter ou à taper : sans caractères ambigus (0/O, 1/I/L).
@@ -48,9 +50,11 @@ def nouveau_code_salon(existants: Collection[str]) -> str:
 
 
 class GestionnaireSalons:
-    """Applique les contraintes V1 : deux joueurs, aucun spectateur."""
+    """Deux joueurs par salon, et des spectateurs pour les seuls duels."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, spectateurs_max: int = 8) -> None:
+        self.spectateurs_max = spectateurs_max
+        self._salon_regarde: dict[str, str] = {}
         self._salons: dict[str, SalonInterne] = {}
         self._salon_joueur: dict[str, str] = {}
         self._lock = threading.RLock()
@@ -61,7 +65,7 @@ class GestionnaireSalons:
         if mode not in {"solo", "duel"}:
             raise SalonErreur("mode_invalide")
         with self._lock:
-            if joueur_id in self._salon_joueur:
+            if self._occupe(joueur_id):
                 raise SalonErreur("deja_dans_un_salon")
             salon = SalonInterne(
                 nouveau_code_salon(self._salons),
@@ -74,13 +78,41 @@ class GestionnaireSalons:
             self._salon_joueur[joueur_id] = salon.salon_id
             return salon
 
-    def lister(self) -> list[SalonInterne]:
+    def lister(self, *, avec_regardables: bool = False) -> list[SalonInterne]:
+        """Salons à rejoindre et, sur demande, duels complets à regarder."""
         with self._lock:
             return [
                 s
                 for s in self._salons.values()
-                if s.statut == "attente" and len(s.participants) < 2
+                if (s.statut == "attente" and len(s.participants) < 2)
+                or (
+                    avec_regardables
+                    and s.statut != "ferme"
+                    and s.mode == "duel"
+                    and len(s.participants) == 2
+                )
             ]
+
+    def _occupe(self, joueur_id: str) -> bool:
+        return joueur_id in self._salon_joueur or joueur_id in self._salon_regarde
+
+    def regarder(self, joueur_id: str, salon_id: str) -> SalonInterne:
+        with self._lock:
+            salon = self.obtenir(salon_id)
+            if self._occupe(joueur_id):
+                raise SalonErreur("deja_dans_un_salon")
+            if salon.mode == "solo":
+                raise SalonErreur("salon_solo_prive")
+            if len(salon.spectateurs) >= self.spectateurs_max:
+                raise SalonErreur("spectateurs_complet")
+            salon.spectateurs.append(joueur_id)
+            self._salon_regarde[joueur_id] = salon_id
+            return salon
+
+    def salon_regarde(self, joueur_id: str) -> SalonInterne | None:
+        with self._lock:
+            salon_id = self._salon_regarde.get(joueur_id)
+            return self._salons.get(salon_id) if salon_id else None
 
     def obtenir(self, salon_id: str) -> SalonInterne:
         with self._lock:
@@ -92,7 +124,7 @@ class GestionnaireSalons:
     def rejoindre(self, joueur_id: str, pseudo: str, salon_id: str) -> SalonInterne:
         with self._lock:
             salon = self.obtenir(salon_id)
-            if joueur_id in self._salon_joueur:
+            if self._occupe(joueur_id):
                 raise SalonErreur("deja_dans_un_salon")
             if salon.statut != "attente" or len(salon.participants) >= 2:
                 raise SalonErreur("salon_complet")
@@ -204,10 +236,21 @@ class GestionnaireSalons:
                 if self._salon_joueur.get(participant.joueur_id) == salon_id:
                     del self._salon_joueur[participant.joueur_id]
             salon.statut = "ferme"
+            self._liberer_spectateurs(salon)
             return salon
+
+    def _liberer_spectateurs(self, salon: SalonInterne) -> None:
+        """Salon fermé : la liste reste, pour les prévenir, mais ils sont libres."""
+        for joueur_id in salon.spectateurs:
+            self._salon_regarde.pop(joueur_id, None)
 
     def quitter(self, joueur_id: str) -> SalonInterne | None:
         with self._lock:
+            regarde = self._salon_regarde.pop(joueur_id, None)
+            if regarde is not None:
+                salon = self._salons[regarde]
+                salon.spectateurs.remove(joueur_id)
+                return salon
             salon_id = self._salon_joueur.pop(joueur_id, None)
             if salon_id is None:
                 return None
@@ -217,6 +260,7 @@ class GestionnaireSalons:
             ]
             if not salon.participants:
                 salon.statut = "ferme"
+                self._liberer_spectateurs(salon)
             elif salon.statut == "attente":
                 salon.proprietaire_id = salon.participants[0].joueur_id
                 salon.participants[0].pret = False
@@ -244,4 +288,5 @@ class GestionnaireSalons:
             ],
             "capacite_max": 2,
             "difficulte": salon.difficulte,
+            "spectateurs": len(salon.spectateurs),
         }

@@ -28,6 +28,21 @@
           ],
           "title": "Energie"
         },
+        "energie_adverse": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Energie Adverse"
+        },
         "energie_max": {
           "anyOf": [
             {
@@ -38,6 +53,21 @@
             }
           ],
           "title": "Energie Max"
+        },
+        "energie_max_adverse": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Energie Max Adverse"
         },
         "etat": {
           "enum": [

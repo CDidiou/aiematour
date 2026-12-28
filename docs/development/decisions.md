@@ -160,13 +160,23 @@ Décisions du 27 décembre 2026.
 - Les limites de débit, de joueurs et de parties sont appliquées à tous, réseau local compris.
 - `version_contrat` reste à 1 : seuls des éléments sont ajoutés au contrat.
 
+## V6 — Spectateurs
+
+Décisions du 28 décembre 2026.
+
+- **Duels seulement** ; les parties solo restent privées.
+- **Tout joueur connecté** peut regarder ; le code d'accès Internet reste exigé.
+- Le spectateur voit **tout, en direct**, énergies comprises. Le risque qu'un proche renseigne un joueur est accepté.
+- Il **ne fait que regarder** : ni réactions, ni actions. Les joueurs voient leur nombre.
+- 8 spectateurs par salon par défaut (`features.max_spectators`).
+- `version_contrat` reste à 1 : seuls des éléments sont ajoutés au contrat.
+
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :
 
 - serveurs publics ouverts à tous, matchmaking, traversée NAT ou relais ;
 - comptes obligatoires, profils persistants et classement ;
-- admission et diffusion de spectateurs ;
 - ponts de traversée de la rivière, comme dans Clash Royale : la rivière est aujourd'hui un décor franchissable partout. Des ponts changeraient les règles de déplacement, de tir et de pose, l'IA, et ajouteraient leur géométrie au contrat statique (`contracts/constantes.json`) ; les snapshots ne changeraient pas ;
 - serveur de joueurs et API REST (voir plus haut : V7) ;
 - portage iOS ;

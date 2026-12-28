@@ -1,10 +1,15 @@
 {
   "$defs": {
-    "Vide": {
+    "ListerSalonsPayload": {
       "additionalProperties": false,
-      "description": "Payload explicitement vide.",
-      "properties": {},
-      "title": "Vide",
+      "properties": {
+        "avec_regardables": {
+          "default": false,
+          "title": "Avec Regardables",
+          "type": "boolean"
+        }
+      },
+      "title": "ListerSalonsPayload",
       "type": "object"
     }
   },
@@ -26,7 +31,7 @@
       "title": "Partie Id"
     },
     "payload": {
-      "$ref": "#/$defs/Vide"
+      "$ref": "#/$defs/ListerSalonsPayload"
     },
     "seq": {
       "default": null,

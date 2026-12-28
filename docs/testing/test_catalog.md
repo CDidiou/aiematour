@@ -4,14 +4,14 @@ Ce catalogue sert à retrouver les tests et à comprendre leur niveau dominant ;
 
 ## État de l'inventaire
 
-Inventaire du 27 décembre 2026, avec l'accès Internet (V5, étape 4).
+Inventaire du 28 décembre 2026, avec les spectateurs (V6, étape 1).
 
 | Indicateur | Valeur |
 |---|---:|
-| Fichiers `test_*.py` | 46 |
-| Lignes dans les fichiers `test_*.py` | 9082 |
-| Fonctions et méthodes nommées `test_*` | 581 |
-| Cas collectés par pytest | 839 |
+| Fichiers `test_*.py` | 47 |
+| Lignes dans les fichiers `test_*.py` | 9279 |
+| Fonctions et méthodes nommées `test_*` | 585 |
+| Cas collectés par pytest | 846 |
 
 ## Règles de classement
 
@@ -105,6 +105,7 @@ Inventaire du 27 décembre 2026, avec l'accès Internet (V5, étape 4).
 | `integration/server/network/test_message_handling.py` | 326 | 21 | Traitement des commandes reçues et erreurs de protocole. |
 | `integration/server/network/test_protection_reseau.py` | 133 | 5 | Code d'accès, motif avant fermeture, débit, plafonds de connexions et de parties, sur de vraies sockets. |
 | `integration/server/network/test_server_resume.py` | 323 | 17 | Identité, jetons, remplacement de connexion et expiration. |
+| `integration/server/network/test_spectateurs.py` | 197 | 4 | Suivre un duel et sa revanche, arrivée en cours, droits, reprise, refus et fermeture du salon. |
 | `integration/server/network/test_websocket_server.py` | 75 | 2 | Handshake WebSocket et refus d'un premier message incorrect. |
 
 ## Fichiers auxiliaires et fixtures

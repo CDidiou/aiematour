@@ -26,7 +26,10 @@ from aiematour.server.engine.rules import (
     Regles,
     ResultatAction,
 )
-from aiematour.server.serializer import serialiser_snapshot
+from aiematour.server.serializer import (
+    serialiser_snapshot,
+    serialiser_snapshot_spectateur,
+)
 
 
 def _nouveau_id() -> str:
@@ -446,6 +449,12 @@ class GestionnaireParties:
             self._changer_presence(session, participant, True)
             session.toucher(self._horloge())
             return serialiser_snapshot(session, seq=seq, pour_camp=participant.camp)
+
+    def snapshot_spectateur(self, partie_id: str, *, seq: int) -> dict[str, Any]:
+        """État complet d'une partie pour qui la regarde : aucun jeton requis."""
+        session = self.obtenir(partie_id)
+        with session.verrou:
+            return serialiser_snapshot_spectateur(session, seq=seq)
 
     def _appliquer_expiration(self, session: SessionPartie, maintenant: float) -> None:
         """Termine par abandon la partie dont un joueur n'est pas revenu à temps.

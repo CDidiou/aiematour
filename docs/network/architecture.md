@@ -11,7 +11,7 @@ Les responsabilités réseau sont séparées :
 - les salons organisent les participants et les conditions de démarrage ;
 - les parties portent l'état de simulation, les camps et le résultat.
 
-La version actuelle prend en charge les salons à deux joueurs au maximum et n'admet pas de spectateurs. Le serveur gère la reconnexion au moyen d'un jeton de reprise. Les échanges applicatifs utilisent le protocole JSON VP1.0 décrit dans le document de protocole.
+La version actuelle prend en charge les salons à deux joueurs au maximum ; un duel peut avoir des spectateurs, qui reçoivent l'état sans pouvoir agir. Le serveur gère la reconnexion au moyen d'un jeton de reprise. Les échanges applicatifs utilisent le protocole JSON VP1.0 décrit dans le document de protocole.
 
 Le client se connecte et s'identifie une fois, puis le joueur choisit solo ou duel sur la même liaison ; les deux utilisent le même contrat de partie. Le solo crée automatiquement un salon `solo` sur le serveur indiqué ; le serveur démarre la partie dès que l'unique participant est prêt. L'IA, la simulation et les règles restent côté serveur.
 
@@ -65,7 +65,7 @@ La fin d'une partie ne ferme pas le salon ni le processus serveur. La disparitio
 
 ## Participants et capacités
 
-La version actuelle et la cible V2 limitent un salon à deux joueurs. Les spectateurs, les salons publics et la découverte avancée ne font pas partie du périmètre retenu. Le modèle doit néanmoins garder distincts le rôle d'un participant, son identité de joueur et sa connexion, afin qu'une admission de spectateurs puisse être étudiée ultérieurement sans modifier le moteur.
+Un salon est limité à deux joueurs. Les spectateurs d'un duel forment un rôle distinct : ils ne sont pas des participants de la partie, et le moteur les ignore. Les salons publics et la découverte avancée ne font pas partie du périmètre retenu.
 
 ## Sécurité et résultats
 

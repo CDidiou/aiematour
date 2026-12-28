@@ -14,7 +14,7 @@ La configuration du serveur est un fichier YAML. Le serveur accepte un fichier d
 
 `network.discovery` (activé par défaut) fait répondre le serveur aux recherches des clients du réseau local, sur le port **UDP 8765**, quel que soit son port WebSocket. Un serveur limité à `127.0.0.1` ne répond qu'à sa propre machine. Si le port UDP est déjà pris (second serveur sur la même machine), le serveur démarre sans découverte et le signale dans le journal.
 
-`features.max_sessions` (4) limite les parties simultanées, `features.max_connections` (32) les joueurs connectés, `features.max_messages_per_second` (20, rafales du double) les messages de chaque connexion. La section `security` porte `access_code` (8 à 128 caractères, absent par défaut) et `lan_without_code` (`true`).
+`features.max_sessions` (4) limite les parties simultanées, `features.max_connections` (32) les joueurs connectés, `features.max_spectators` (8) les spectateurs de chaque duel, `features.max_messages_per_second` (20, rafales du double) les messages de chaque connexion. La section `security` porte `access_code` (8 à 128 caractères, absent par défaut) et `lan_without_code` (`true`).
 
 La section `logging` règle le journal : `enabled`, `level` (`DEBUG` à `CRITICAL`), `format` (`simple`, `standard`, `detailed`), `output` (`console` ou `file`) et `file`. Par défaut : console (flux d'erreur), niveau `INFO`, format `standard`. Avec `output: file`, les messages vont dans le fichier seulement ; son chemin est relatif au dossier de lancement.
 

@@ -25,6 +25,7 @@ features:
   # max_lifetime_min: 1440  # durée de vie maximale, en minutes
   max_sessions: 4              # parties simultanées
   max_connections: 32          # joueurs connectés en même temps
+  max_spectators: 8            # spectateurs par duel ; 0 : aucun
   max_messages_per_second: 20  # par joueur, rafales du double ; au-delà : déconnecté
   # Réservé, non appliqué par le serveur actuel :
   # min_client_protocol_version: 1
