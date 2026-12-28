@@ -1,11 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
+from PyInstaller.utils.hooks import copy_metadata
 
 
 a = Analysis(
     ['launcher.py'],
     pathex=['src'],
     binaries=[],
-    datas=[],
+    datas=copy_metadata('aiematour'),  # pour la version annoncée
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

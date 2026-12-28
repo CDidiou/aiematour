@@ -105,12 +105,47 @@ Un proxy inverse termine le `wss://` et relaie en `ws://` vers le serveur. Préa
 
 **Critères de sortie :** une partie solo et une partie duel depuis un réseau extérieur, avec coupure et reprise ; une connexion non autorisée ou trop bavarde est refusée.
 
+## V7 — Comptes, invités et serveur de joueurs
+
+**Objectif :** jouer avec un compte et conserver ses statistiques de duel, sans rendre le compte obligatoire, tous les joueurs passant par le serveur de joueurs. Description : `authentification/tokens.md` ; arbitrages : `decisions.md`.
+
+Les étapes se suivent dans cet ordre.
+
+### Étape 1 — Remise à niveau
+
+**Critères de sortie :** suite de tests réussie, code d'accès lu depuis `.env` et refusé dans le YAML ; chaque dépôt annonce sa version à partir d'une seule source ; la CI d'intégration du client teste le serveur courant.
+
+### Étape 2 — Refactorisation de `websocket_server.py`
+
+Séparer l'admission, l'identification et la reprise, les salons et la diffusion des parties.
+
+**Critères de sortie :** comportement et protocole inchangés ; les tests existants passent.
+
+### Étape 3 — Contrat
+
+**Critères de sortie :** format du ticket (compte et invité) et API du serveur de joueurs publiés, avec des exemples ; évolution du protocole de jeu décrite.
+
+### Étape 4 — Tranche de bout en bout en invité
+
+**Critères de sortie :** le client Godot obtient du serveur de joueurs une adresse et un ticket invité, puis lance une partie solo ; un ticket absent, expiré, réutilisé ou destiné à une autre instance est refusé ; la découverte et la saisie d'adresse sont retirées du client, du serveur et des contrats.
+
+### Étape 5 — Règles des invités
+
+**Critères de sortie :** pseudo imposé ; invités acceptés ou refusés selon l'instance ; code, limites par adresse IP et délai avant `connexion` appliqués ; duel entre deux invités.
+
+### Étape 6 — Comptes et annuaire
+
+**Critères de sortie :** comptes créés par l'administrateur, premier écran, session conservée et révocable, instances à plusieurs adresses, instance privée.
+
+### Étape 7 — Résultats et statistiques
+
+**Critères de sortie :** résultats signés enregistrés une seule fois ; duels interrompus comptés à part ; annulation des résultats d'une instance et recalcul vérifiés.
+
 ## Versions ultérieures — non planifiées
 
 | Version | Intention | Condition préalable à la planification |
 |---|---|---|
 | V6 | Spectateurs | Définir rôles, autorisations et données diffusées |
-| V7 | Comptes, statistiques persistantes et serveur de joueurs (identité, API REST, ressources distantes éventuelles) | Définir l'identité persistante et le service associé sans rendre le compte obligatoire ; définir les contrôles de références (identifiants de personnages connus, version du catalogue embarqué, droits liés au compte), sans que le serveur de parties gère comptes ou thèmes |
 | V8 | IA moins aléatoire | Définir le comportement attendu et ses critères d'évaluation |
 | V9 | Plusieurs cartes | Définir le contenu, la sélection et la compatibilité des cartes |
 

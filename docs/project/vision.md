@@ -7,11 +7,11 @@ Le projet est personnel, non commercial et sert aussi de support d'apprentissage
 ## Expérience recherchée
 
 - Jouer une partie solo complète contre l'intelligence artificielle.
-- Jouer à deux sur un réseau local, sans compte ni service externe.
+- Jouer à deux, sur un réseau local ou par Internet, avec ou sans compte.
 - Comprendre les interruptions réseau et pouvoir reprendre une partie dans le délai prévu.
 - Retrouver une expérience de jeu cohérente en solo et en duel, même si leur exécution technique diffère.
 
-Le mode solo doit rester disponible sans Internet. Le duel LAN ne doit pas introduire de dépendance à un service central.
+À partir de la V7, toute connexion passe par le serveur de joueurs, solo et duel local compris : la simplicité d'un chemin unique est préférée au jeu sans service central.
 
 ## Principes directeurs
 
@@ -19,7 +19,7 @@ Le mode solo doit rester disponible sans Internet. Le duel LAN ne doit pas intro
 2. Les responsabilités du client, de la partie, du salon et de la connexion sont distinctes.
 3. Le client dépend de contrats de partie et de données d'affichage, pas des mécanismes internes du serveur.
 4. Les échanges entre composants reposent sur des contrats explicites et compatibles.
-5. Le solo et le jeu en invité restent possibles sans compte ni service distant.
+5. Le solo et le duel restent possibles en invité, sans compte.
 6. Les évolutions préparent les besoins plausibles sans ajouter d'abstractions prématurées.
 7. Une évolution technique ne modifie pas implicitement les règles du jeu.
 

@@ -77,4 +77,11 @@ def charger_config_serveur(path: Path) -> ConfigServeur:
         donnees = yaml.safe_load(fichier)
     if not isinstance(donnees, dict):
         raise TypeError("La racine du fichier YAML doit être un objet.")
+    securite = donnees.get("security")
+    if isinstance(securite, dict) and "access_code" in securite:
+        raise ValueError(
+            "security.access_code n'est plus lu dans le YAML : retirez-le et "
+            "définissez AIEMATOUR_ACCESS_CODE dans un fichier .env du dossier de "
+            "lancement, ou dans l'environnement."
+        )
     return ConfigServeur.model_validate(donnees)

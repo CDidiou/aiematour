@@ -44,6 +44,7 @@ from aiematour.server.lobby_manager import (
 )
 from aiematour.server.protection import ControleAcces, Limiteur, origine
 from aiematour.server.serializer import parametres_partie_vers_dict
+from aiematour.version import VERSION_SERVEUR
 
 logger = logging.getLogger(__name__)
 
@@ -576,7 +577,7 @@ class ServeurWebSocket:
         await canal.envoyer(
             "welcome",
             {
-                "version_serveur": "1.0.0",
+                "version_serveur": VERSION_SERVEUR,
                 "version_acceptee": acceptee,
                 "triche_autorisee": self.triche_autorisee,
                 "version_contrat": VERSION_CONTRAT,

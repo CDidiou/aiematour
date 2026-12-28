@@ -140,11 +140,25 @@ def test_le_code_acces_est_charge_depuis_le_fichier_env(tmp_path, monkeypatch):
         "AIEMATOUR_ACCESS_CODE=code-secret-fichier\n", encoding="utf-8"
     )
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("AIEMATOUR_ACCESS_CODE", raising=False)
+    # setenv puis delenv : monkeypatch retirera aussi la variable que .env ajoute.
+    monkeypatch.setenv("AIEMATOUR_ACCESS_CODE", "")
+    monkeypatch.delenv("AIEMATOUR_ACCESS_CODE")
 
     config = cli._config_effective(fichier, None, None)
 
     assert config.security.access_code == "code-secret-fichier"
+
+
+def test_un_code_d_acces_dans_le_yaml_est_refuse(tmp_path):
+    fichier = tmp_path / "s.yaml"
+    fichier.write_text(
+        "security:\n  access_code: code-secret-yaml\n", encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="AIEMATOUR_ACCESS_CODE") as erreur:
+        cli._config_effective(fichier, None, None)
+
+    assert "code-secret-yaml" not in str(erreur.value)
 
 
 def test_un_port_invalide_est_une_erreur_de_configuration(tmp_path):

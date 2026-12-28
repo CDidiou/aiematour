@@ -12,7 +12,8 @@ Ce document est l'unique référence de l'état constaté du projet, au 28 déce
 | V4 — client Godot | Close | Godot est le client (PC et Android). Limitations acceptées : pas d'entrée dans un salon par son code, pas de statistiques du solo. |
 | V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone. Étape 2 réalisée ; exécutable à valider sous Windows. Étape 3 réalisée, à essayer sur téléphone. Étape 4 réalisée ; **critères de sortie non constatés** : aucun essai depuis un réseau extérieur (`roadmap.md`). |
 | V6 — spectateurs | Engagée | Étapes 1 (serveur) et 2 (client Godot) réalisées ; à essayer sur PC et téléphone. |
-| V7 à V9 | Non commencées | Intentions seulement (`roadmap.md`). |
+| V7 — comptes et invités | Engagée | Étape 1 (remise à niveau) réalisée : code d'accès lu dans le `.env` du dossier de lancement et refusé dans le YAML, version annoncée tirée d'une source unique, CI du client dirigée vers le serveur courant ; **CI à constater sur GitHub**. |
+| V8 et V9 | Non commencées | Intentions seulement (`roadmap.md`). |
 
 ## Ce qui existe
 
@@ -46,7 +47,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 28 déce
 
 | Point | État |
 |---|---|
-| Suite automatisée | 846 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur ; `mkdocs build --strict` sans erreur |
+| Suite automatisée | 851 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur |
 | Poste du porteur (Windows) | 1 547 réussis, 0 échec, 11 ignorés, après G0 et G1 ; non réexécuté depuis |
 | Duel sur deux PC du même réseau local | Constaté par le porteur |
 | Solo sous Windows | Constaté par le porteur |

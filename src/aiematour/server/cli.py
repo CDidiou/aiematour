@@ -75,8 +75,10 @@ def _config_effective(
     """
     # Les variables déjà définies dans l'environnement (service, conteneur,
     # etc.) restent prioritaires sur celles du fichier .env.
-    load_dotenv(override=False)
-    code_acces = os.environ.get("AIEMATOUR_ACCESS_CODE")    
+    # Le fichier est celui du dossier de lancement : sans chemin, python-dotenv
+    # le chercherait à partir du dossier de ce module.
+    load_dotenv(Path.cwd() / ".env", override=False)
+    code_acces = os.environ.get("AIEMATOUR_ACCESS_CODE")
     if config_path == CONFIG_PAR_DEFAUT and not config_path.is_file():
         logger.warning("%s introuvable : valeurs par défaut.", config_path)
         config = ConfigServeur()

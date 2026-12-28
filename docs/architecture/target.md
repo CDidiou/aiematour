@@ -2,22 +2,22 @@
 
 ## Principes
 
-L'architecture cible prolonge l'existant sans réécrire le moteur et sans rendre le mode solo dépendant du réseau. Les règles métier doivent rester implémentées une seule fois, dans un moteur indépendant de l'interface, du transport et des services de compte.
+L'architecture cible prolonge l'existant sans réécrire le moteur. Les règles métier doivent rester implémentées une seule fois, dans un moteur indépendant de l'interface, du transport et des services de compte.
 
 La cible distingue quatre responsabilités :
 
 1. **Client de jeu** : interaction, contrôles, rendu et présentation de l'état.
 2. **Moteur de simulation** : règles, état d'une partie et résolution des actions.
 3. **Serveur de parties** : connexions, salons, sessions, autorité de simulation et diffusion des états.
-4. **Serveur de comptes** : identité, authentification, profils et statistiques persistantes.
+4. **Serveur de joueurs** : identité, authentification, annuaire des serveurs de parties, tickets, profils et statistiques persistantes.
 
-Le serveur de comptes est un service indépendant, ajouté après validation du duel LAN. Il ne participe pas à la simulation. Le mode solo doit rester utilisable sans réseau, serveur ni compte.
+Le serveur de joueurs est un service indépendant, qui ne participe pas à la simulation. À partir de la V7, tout joueur, invité compris, y obtient un ticket avant de rejoindre un serveur de parties (voir `authentification/tokens.md`).
 
 ## Modes de jeu et autorité
 
 Le moteur est utilisé dans les deux modes principaux :
 
-- **Solo** : le joueur lance un serveur sur sa machine (`aiematour-serveur`) ; le serveur exécute la partie contre l'IA. Aucun compte n'est requis.
+- **Solo** : le serveur de parties exécute la partie contre l'IA. Aucun compte n'est requis.
 - **Duel réseau** : le serveur de parties héberge la session et constitue l'autorité sur les commandes acceptées, la simulation et le résultat.
 
 Dans les deux modes le client se limite à la présentation et à la transmission des commandes : il ne contient ni moteur ni lancement de serveur.
@@ -47,9 +47,9 @@ Le serveur de parties est l'autorité des duels. Il sépare deux cycles de vie :
 
 Chaque participant dispose de ses propres éléments d'identification et de reprise. Une connexion réseau, une présence dans un salon et une participation à une partie sont des notions distinctes. Une perte temporaire de connexion ne doit pas être assimilée automatiquement à un abandon.
 
-### Serveur de comptes
+### Serveur de joueurs
 
-Le serveur de comptes gère les identités, les profils et les statistiques persistantes. Il ne simule aucune partie et ne devient pas la source de vérité des sessions de jeu.
+Le serveur de joueurs gère les identités, les profils et les statistiques persistantes. Il ne simule aucune partie et ne devient pas la source de vérité des sessions de jeu.
 
 Un résultat officiel ne peut être transmis que par le serveur ayant exécuté la simulation, au moyen d'un échange serveur à serveur. Un client ne peut pas déclarer lui-même une victoire officielle. Les parties non classées, notamment celles jouées avec des règles de triche, sont exclues des statistiques classées.
 
@@ -69,11 +69,11 @@ La fréquence de simulation et la fréquence d'envoi des états sont indépendan
 - Le salon est distinct de la partie.
 - Chaque joueur possède son propre jeton de session et de reprise.
 - Le protocole JSON V1.0 existant est la base à compléter.
-- Le serveur de comptes est reporté après validation du duel LAN.
+- Le serveur de joueurs est introduit en V7.
 - Les parties en mode triche sont non classées.
 - YAML reste le format de configuration.
 - Le client de jeu est le client Godot (V4) ; le client Python est retiré (V5).
 
 ## Éléments différés ou à préciser
 
-Le serveur de comptes, les profils authentifiés et les statistiques persistantes appartiennent à une évolution ultérieure. Les modalités précises de classement, de conservation des résultats solo et certains détails du cycle de vie réseau doivent être spécifiés avant leur mise en service ; ils ne changent pas les frontières de responsabilité décrites ici.
+Le serveur de joueurs, les profils et les statistiques persistantes relèvent de la V7. Les modalités précises de classement, de conservation des résultats solo et certains détails du cycle de vie réseau doivent être spécifiés avant leur mise en service ; ils ne changent pas les frontières de responsabilité décrites ici.

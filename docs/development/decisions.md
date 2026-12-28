@@ -171,14 +171,32 @@ Décisions du 28 décembre 2026.
 - 8 spectateurs par salon par défaut (`features.max_spectators`).
 - `version_contrat` reste à 1 : seuls des éléments sont ajoutés au contrat.
 
+## V7 — Comptes, invités et serveur de joueurs
+
+Décisions du 28 décembre 2026. La description est dans `authentification/tokens.md`.
+
+- **Tout passe par le serveur de joueurs**, compte comme invité : il fournit les adresses et le ticket. La contrainte de jouer sans service central est levée, pour la simplicité. Le solo et le duel local en dépendent aussi.
+- **Plus de découverte ni de saisie d'adresse dans le client.** Cela remplace la découverte de la V5.
+- **Aucune connexion à un serveur de jeu sans ticket**, invités compris. Une instance a une ou plusieurs adresses.
+- **Chaque instance dit si elle accepte les invités.**
+- **Comptes : le ticket signé suffit**, sans code d'accès. Une instance privée se règle par la liste des comptes autorisés dans l'annuaire.
+- **Invités : code exigé depuis Internet**, et sur le réseau local selon `lan_without_code`. Cela remplace, pour la V7, la règle du code de la V5.
+- **Code d'accès hors du YAML**, dans un `.env` du dossier de lancement ou dans l'environnement.
+- **4 connexions invitées simultanées par adresse IP** par défaut, réglable, et délai borné entre `hello` et `connexion`.
+- **Pseudo invité imposé par le serveur de jeu** ; pseudo d'un compte contenu dans le ticket.
+- **Un compte peut jouer contre un invité**, sans statistiques ; le salon l'indique.
+- **Statistiques : duels entre deux comptes différents seulement.** Un duel interrompu par une coupure n'est ni une victoire ni une défaite ; il est compté à part.
+- **Journal des résultats par instance**, pour annuler et recalculer après un abus.
+- **Annuaire sur le serveur de joueurs.** Les instances y sont inscrites par l'administrateur ; accord et signalements viendront avec le premier fournisseur tiers.
+- **Serveur de joueurs dans un dépôt séparé**, AieMaTour-Players. Son hébergement de production ne conditionne pas l'architecture.
+
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :
 
 - serveurs publics ouverts à tous, matchmaking, traversée NAT ou relais ;
-- comptes obligatoires, profils persistants et classement ;
+- comptes obligatoires et classement ;
 - ponts de traversée de la rivière, comme dans Clash Royale : la rivière est aujourd'hui un décor franchissable partout. Des ponts changeraient les règles de déplacement, de tir et de pose, l'IA, et ajouteraient leur géométrie au contrat statique (`contracts/constantes.json`) ; les snapshots ne changeraient pas ;
-- serveur de joueurs et API REST (voir plus haut : V7) ;
 - portage iOS ;
 - séparation supplémentaire du dépôt serveur ;
 
