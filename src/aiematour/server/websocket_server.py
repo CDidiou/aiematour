@@ -78,6 +78,8 @@ class ServeurWebSocket:
         parties_max: int | None = None,
         connexions_max: int | None = None,
         spectateurs_max: int = 8,
+        invites_acceptes: bool = True,
+        connexions_invitees_max: int = 4,
     ) -> None:
         self.host, self.port = host, port
         self.delai_connexion_s = delai_connexion_s
@@ -119,6 +121,8 @@ class ServeurWebSocket:
             acces=acces or ControleAcces(),
             connexions_max=connexions_max,
             triche_autorisee=triche,
+            invites_acceptes=invites_acceptes,
+            connexions_invitees_max=connexions_invitees_max,
         )
         registre = RegistreJoueurs()
         diffuseur = DiffuseurSalons(self.salons, registre)

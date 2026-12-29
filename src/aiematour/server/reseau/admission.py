@@ -1,10 +1,10 @@
-"""Admission d'une connexion : handshake, contrôle d'accès, places."""
+"""Admission d'une connexion : handshake, règles des invités, places."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import suppress
 
 from websockets.exceptions import ConnectionClosed
@@ -28,10 +28,14 @@ class Admission:
         acces: ControleAcces,
         connexions_max: int | None,
         triche_autorisee: Callable[[], bool],
+        invites_acceptes: bool = True,
+        connexions_invitees_max: int = 4,
     ) -> None:
         self.acces = acces
         self.connexions_max = connexions_max
         self._triche_autorisee = triche_autorisee
+        self.invites_acceptes = invites_acceptes
+        self.connexions_invitees_max = connexions_invitees_max
         # Connexions admises encore ouvertes (tenu par la boucle du serveur).
         self.joueurs_admis = 0
 
@@ -77,17 +81,37 @@ class Admission:
             return False
         return True
 
-    def autoriser_invite(self, canal: CanalClient, code: str | None) -> bool:
-        """Contrôle d'accès d'un invité : réseau local ou code."""
+    def noter_adresse(self, canal: CanalClient) -> bool:
+        """Note l'adresse réelle du client ; ``True`` s'il passe par un relais."""
         requete = canal.ws.request
-        adresse, relaye = origine(
+        canal.adresse, relaye = origine(
             str(canal.ws.remote_address[0]),
             [] if requete is None else requete.headers.get_all("X-Forwarded-For"),
         )
-        if self.acces.autoriser(adresse, relaye=relaye, code=code):
-            return True
-        logger.warning("Accès refusé à %s", adresse)
-        return False
+        return relaye
+
+    def refus_invite(
+        self,
+        canal: CanalClient,
+        code: str | None,
+        adresses_invitees: Iterable[str],
+    ) -> str | None:
+        """Code du refus d'un nouvel invité, ``None`` s'il peut entrer.
+
+        ``adresses_invitees`` : une adresse par invité connecté en ce moment.
+        """
+        relaye = self.noter_adresse(canal)
+        if not self.invites_acceptes:
+            return "invites_refuses"
+        if not self.acces.autoriser(canal.adresse, relaye=relaye, code=code):
+            logger.warning("Accès refusé à %s", canal.adresse)
+            return "acces_refuse"
+        # Après le code : qui ne l'a pas n'apprend rien sur les places occupées.
+        presents = sum(1 for a in adresses_invitees if a == canal.adresse)
+        if presents >= self.connexions_invitees_max:
+            logger.warning("Trop de connexions invitées depuis %s", canal.adresse)
+            return "trop_de_connexions_invitees"
+        return None
 
     async def exclure(self, canal: CanalClient, code: str, message: str) -> None:
         await canal.envoyer("error", {"code": code, "message": message})

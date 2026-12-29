@@ -61,6 +61,12 @@ Le serveur ne chiffre rien lui-même. [Caddy](https://caddyserver.com/), sur la 
 
 Essayer depuis un réseau extérieur (données mobiles) : depuis le Wi-Fi de la maison, beaucoup de box ne savent pas revenir sur leur propre adresse publique. Le serveur et Caddy doivent tous deux tourner ; arrêter Caddy suffit à fermer l'accès extérieur.
 
+### Règles des invités
+
+Dans la section `security` : `accept_guests` (`true`) accepte ou refuse les invités ; `guest_connections_per_ip` (4) limite les invités connectés en même temps depuis une même adresse. Un serveur qui refuse les invités doit aussi être déclaré avec `invites_acceptes: false` dans `joueurs.yaml`, pour ne pas leur être proposé. Les comptes n'existant pas encore, `accept_guests: false` ferme aujourd'hui le serveur à tous.
+
+Plusieurs joueurs d'une même maison venant d'Internet partagent une adresse : relever la limite au besoin.
+
 ### Qui doit donner le code
 
 | Origine de la connexion | Code demandé |

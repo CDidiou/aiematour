@@ -14,9 +14,17 @@ from aiematour.common.camp import Camp
 
 
 @pytest.fixture
-def port():
+def config(tmp_path):
+    """Réglages par défaut : les tests ne dépendent pas de config/serveur.yaml."""
+    chemin = tmp_path / "serveur.yaml"
+    chemin.write_text("{}\n", encoding="utf-8")
+    return chemin
+
+
+@pytest.fixture
+def port(config):
     """Serveur en sous-processus, lancé comme le fera l'utilisateur."""
-    with ServeurProcessus() as serveur:
+    with ServeurProcessus(config=config) as serveur:
         yield serveur.adresse.port
 
 
@@ -78,8 +86,8 @@ async def test_un_code_inconnu_est_refuse(port):
     assert refus["payload"]["type_demande"] == "rejoindre_salon"
 
 
-async def test_l_arret_du_serveur_ferme_les_liaisons():
-    with ServeurProcessus() as serveur:
+async def test_l_arret_du_serveur_ferme_les_liaisons(config):
+    with ServeurProcessus(config=config) as serveur:
         alice = await JoueurTest.connecter(serveur.adresse.port, "Alice")
         await alice.creer_salon("solo")
         await alice.envoyer("pret")

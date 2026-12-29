@@ -30,6 +30,8 @@ MOTIFS_DE_REFUS = {
     "ticket_expire": "Ticket expiré.",
     "ticket_deja_utilise": "Ce ticket a déjà servi.",
     "acces_refuse": "Accès refusé : code d'accès absent ou faux.",
+    "invites_refuses": "Ce serveur n'accepte pas les invités.",
+    "trop_de_connexions_invitees": "Trop d'invités connectés depuis votre adresse.",
 }
 
 
@@ -64,6 +66,8 @@ class Identification:
                 "connexion", "deja_identifie", "Cette connexion est déjà identifiée."
             )
             return True
+        # Aussi pour une reprise : un invité revenu compte dans la limite.
+        self.admission.noter_adresse(canal)
         token = payload.get("jeton_reprise")
         remplacee: ServerConnection | None = None
         if token:
@@ -97,10 +101,12 @@ class Identification:
                 ticket = self.tickets.verifier(payload["ticket"])
             except TicketRefuse as refus:
                 return await self._rejeter(canal, refus.code)
-            if not ticket.compte and not self.admission.autoriser_invite(
-                canal, payload.get("code_acces")
-            ):
-                return await self._rejeter(canal, "acces_refuse")
+            if not ticket.compte:
+                refus_invite = self.admission.refus_invite(
+                    canal, payload.get("code_acces"), self._adresses_invitees()
+                )
+                if refus_invite is not None:
+                    return await self._rejeter(canal, refus_invite)
             self.tickets.consommer(ticket)
             jid = uuid.uuid4().hex
             joueur = Joueur(
@@ -149,6 +155,14 @@ class Identification:
     async def _rejeter(self, canal: CanalClient, code: str) -> bool:
         await self.admission.exclure(canal, code, MOTIFS_DE_REFUS[code])
         return False
+
+    def _adresses_invitees(self) -> list[str]:
+        """Une adresse par invité connecté ; une déconnexion libère la place."""
+        return [
+            joueur.canal.adresse
+            for joueur in self.registre.joueurs.values()
+            if not joueur.compte and joueur.canal is not None
+        ]
 
     def _pseudo_invite(self) -> str:
         """``Invité-`` et 4 chiffres, unique parmi les joueurs connus."""

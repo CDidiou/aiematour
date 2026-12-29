@@ -47,6 +47,8 @@ Avant d'ouvrir la connexion, le client demande au serveur de joueurs les adresse
 
 Un invité venu de l'extérieur doit aussi donner un code : `connexion` le porte dans `code_acces` (facultatif, 128 caractères au plus). Un ticket de compte n'en demande pas.
 
+Une instance peut refuser les invités (`security.accept_guests`) et limite leurs connexions simultanées par adresse (`security.guest_connections_per_ip`, 4 par défaut) ; une déconnexion libère la place et une reprise n'est jamais bloquée. Les comptes ne sont concernés par aucune de ces règles. Dans un duel, quand un participant n'est pas un compte, le client indique que le duel ne compte pas dans les statistiques.
+
 Un ticket ne sert qu'une fois, à une seule instance, pendant 120 secondes ; un ticket émis avant le démarrage du serveur de jeu est refusé. Il n'est consommé que si la connexion est acceptée : après un code faux, le même ticket resert. Le pseudo vient du ticket pour un compte ; un invité reçoit `Invité-` suivi de 4 chiffres. `connecte.profil.compte` et `salon.participants[].compte` distinguent les deux.
 
 L'identité du joueur survit à la connexion. Un jeton opaque permet de reprendre cette identité après une coupure temporaire. Le jeton est renouvelé lors d'une reprise réussie et n'est jamais inclus dans un snapshot. La simulation est suspendue à la déconnexion ; une reconnexion dans la fenêtre prévue reprend la même partie.
@@ -141,7 +143,7 @@ Un message mal formé reçoit un `error` (`code: "message_invalide"`) puis la co
 
 Codes de fermeture WebSocket : 1002 (message invalide ou version incompatible), 1008 (jeton de reprise invalide, ticket refusé, ou exclusion), 4001 (connexion remplacée par une reprise de la session). Après l'un de ces trois codes, le client ne tente pas de reprise.
 
-Avant d'exclure un client, le serveur envoie un `error` : `ticket_invalide`, `ticket_autre_instance`, `ticket_expire`, `ticket_deja_utilise`, `acces_refuse` (code absent ou faux), `delai_connexion_depasse` (pas de `connexion` à temps), `serveur_complet` (trop de joueurs) ou `trop_de_messages` (débit dépassé, 20 messages par seconde par défaut, rafales du double). Le client ferme à la lecture de ce message ; à défaut le serveur ferme avec le code 1008 après une seconde.
+Avant d'exclure un client, le serveur envoie un `error` : `ticket_invalide`, `ticket_autre_instance`, `ticket_expire`, `ticket_deja_utilise`, `invites_refuses`, `acces_refuse` (code absent ou faux), `trop_de_connexions_invitees`, `delai_connexion_depasse` (pas de `connexion` à temps), `serveur_complet` (trop de joueurs) ou `trop_de_messages` (débit dépassé, 20 messages par seconde par défaut, rafales du double). Le client ferme à la lecture de ce message ; à défaut le serveur ferme avec le code 1008 après une seconde.
 
 La validation s'effectue à plusieurs niveaux : décodage et taille, structure du message, contexte de connexion et autorisations, puis règles métier. Les nombres doivent être finis ; les champs inconnus sont refusés. La limite de taille d'un message 2.0 est de 4 096 octets.
 

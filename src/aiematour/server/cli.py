@@ -160,6 +160,8 @@ async def servir_config(
         parties_max=config.features.max_sessions,
         connexions_max=config.features.max_connections,
         spectateurs_max=config.features.max_spectators,
+        invites_acceptes=config.security.accept_guests,
+        connexions_invitees_max=config.security.guest_connections_per_ip,
     )
     await serveur.demarrer(pret=pret)
     return serveur.raison_arret

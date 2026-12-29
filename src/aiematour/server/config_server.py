@@ -51,6 +51,9 @@ class ConfigurationSecurite(ModeleConfiguration):
     # Sans code, seul le réseau local peut jouer.
     access_code: str | None = Field(default=None, min_length=8, max_length=128)
     lan_without_code: bool = True
+    # Règles des invités ; les comptes ne sont concernés par aucune des deux.
+    accept_guests: bool = True
+    guest_connections_per_ip: int = Field(default=4, ge=1)
     # Clés publiques du serveur de joueurs (<kid>.pem) ; relatif au dossier de lancement.
     player_keys_dir: str = Field(default="config/cles", min_length=1)
 

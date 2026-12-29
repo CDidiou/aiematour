@@ -48,6 +48,8 @@ class CanalClient:
     connexion: Connexion
     # Joueur identifié sur ce canal ; ``None`` tant que ``connexion`` n'a pas abouti.
     joueur: Joueur | None = None
+    # Adresse réelle du client (celle derrière le proxy local), notée à la connexion.
+    adresse: str = ""
     # --- Diffusion de partie (voir ``DiffusionParties.servir``) -------------
     # ``True`` dès que la partie a été présentée à ce canal (début ou reprise) :
     # avant cela, la diffusion périodique ne lui envoie rien.
