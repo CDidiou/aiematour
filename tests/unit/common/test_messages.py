@@ -17,7 +17,7 @@ from aiematour.common.messages import (
 
 def enveloppe(type_message: str, payload: dict, **contexte) -> dict:
     return {
-        "version_protocole": "1.0",
+        "version_protocole": "2.0",
         "type": type_message,
         "payload": payload,
         **contexte,
@@ -36,7 +36,8 @@ def test_ping_accepte_entier_ou_flottant_fini():
 
 
 @pytest.mark.parametrize(
-    "payload", [{}, {"pseudo": "Joueur", "extra": 1}, {"pseudo": " "}]
+    "payload",
+    [{}, {"pseudo": "Joueur"}, {"ticket": "x", "jeton_reprise": "y"}, {"ticket": ""}],
 )
 def test_connexion_refuse_payload_incomplet_ou_inconnu(payload):
     with pytest.raises(MessageInvalide):
@@ -44,7 +45,7 @@ def test_connexion_refuse_payload_incomplet_ou_inconnu(payload):
 
 
 def test_connexion_accepte_jeton_de_reprise_optionnel():
-    message = enveloppe("connexion", {"pseudo": "Joueur", "jeton_reprise": "opaque"})
+    message = enveloppe("connexion", {"jeton_reprise": "opaque"})
     assert isinstance(valider_message(message, direction="client"), Connexion)
 
 
@@ -104,10 +105,10 @@ def test_champs_inconnus_interdits_a_tous_les_niveaux():
 
 def test_version_protocole_et_sequence_client_strictes():
     message = enveloppe("ping", {"horodatage_client": 1.0})
-    message["version_protocole"] = "2.0"
+    message["version_protocole"] = "1.0"
     with pytest.raises(MessageInvalide):
         valider_message(message, direction="client")
-    message["version_protocole"] = "1.0"
+    message["version_protocole"] = "2.0"
     message["seq"] = None
     with pytest.raises(MessageInvalide):
         valider_message(message, direction="client")

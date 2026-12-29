@@ -1,6 +1,6 @@
-# Protocole de jeu 2.0 : évolution prévue
+# Protocole de jeu 2.0 : écarts avec la 1.0
 
-Écarts avec la version 1.0 (`network/protocol.md`), à réaliser aux étapes 4 et 5. Rien n'est encore en place. Le ticket et ses codes d'erreur sont décrits dans `contracts/joueurs/`.
+Le protocole 2.0 est décrit en entier dans `network/protocol.md`. Réalisé à l'étape 4 ; restent pour l'étape 5 le refus des invités par une instance (`invites_refuses`), la limite de connexions invitées (`trop_de_connexions_invitees`) et l'affichage « le duel ne compte pas ». Le ticket et ses codes d'erreur sont décrits dans `contracts/joueurs/`.
 
 ## Messages
 
@@ -35,4 +35,4 @@ Elle reçoit son identifiant (`identity.instance_id`, celui de l'annuaire) et le
 
 ## Découverte
 
-La découverte sur le réseau local et la saisie d'adresse sont retirées à l'étape 4.
+La découverte sur le réseau local et la saisie d'adresse sont retirées.

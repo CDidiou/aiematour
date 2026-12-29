@@ -91,7 +91,7 @@ async def test_deux_reprises_simultanees_avec_le_meme_jeton_une_seule_reussit(ba
     await banc.couper(ws1, jid)
     (wa, _), (wb, _) = await banc.saluer(), await banc.saluer()
 
-    requete = msg("connexion", {"pseudo": "Alice", "jeton_reprise": t1})
+    requete = msg("connexion", {"jeton_reprise": t1})
     await asyncio.gather(wa.send(requete), wb.send(requete))
     reponses = await asyncio.gather(recevoir(wa), recevoir(wb))
 

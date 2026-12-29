@@ -11,7 +11,7 @@ Les responsabilités réseau sont séparées :
 - les salons organisent les participants et les conditions de démarrage ;
 - les parties portent l'état de simulation, les camps et le résultat.
 
-La version actuelle prend en charge les salons à deux joueurs au maximum ; un duel peut avoir des spectateurs, qui reçoivent l'état sans pouvoir agir. Le serveur gère la reconnexion au moyen d'un jeton de reprise. Les échanges applicatifs utilisent le protocole JSON VP1.0 décrit dans le document de protocole.
+La version actuelle prend en charge les salons à deux joueurs au maximum ; un duel peut avoir des spectateurs, qui reçoivent l'état sans pouvoir agir. Le serveur gère la reconnexion au moyen d'un jeton de reprise. Les échanges applicatifs utilisent le protocole JSON 2.0 décrit dans le document de protocole.
 
 Le client se connecte et s'identifie une fois, puis le joueur choisit solo ou duel sur la même liaison ; les deux utilisent le même contrat de partie. Le solo crée automatiquement un salon `solo` sur le serveur indiqué ; le serveur démarre la partie dès que l'unique participant est prêt. L'IA, la simulation et les règles restent côté serveur.
 
@@ -21,7 +21,7 @@ Un seul processus, **`aiematour-serveur`**, démarré indépendamment du client,
 
 Le serveur est l'autorité sur les commandes acceptées, la simulation et les résultats. Un client ne peut pas déclarer un résultat officiel. Le moteur et les règles sont identiques dans les deux modes.
 
-Le serveur répond aux recherches diffusées sur le réseau local (UDP, voir le protocole), mais aucun usage n'en dépend : l'adresse peut toujours être saisie. Il ne requiert ni accès Internet ni infrastructure externe.
+Un client ne se connecte qu'avec un ticket du **serveur de joueurs** (dépôt AieMaTour-Players), qui lui donne aussi les adresses du serveur de jeu. Le serveur de jeu vérifie le ticket avec la clé publique du serveur de joueurs, sans le contacter. Les deux peuvent tourner sur le réseau local, sans accès Internet.
 
 Pour jouer par Internet, un proxy inverse sur la même machine termine le `wss://` et relaie en `ws://`. Le serveur contrôle alors l'accès par un code et applique les limites de débit, de joueurs et de parties (`deployment/deployment.md`).
 

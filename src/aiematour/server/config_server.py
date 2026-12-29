@@ -15,12 +15,12 @@ class ConfigurationReseau(ModeleConfiguration):
     address: str = "0.0.0.0"
     # 0 : le système choisit un port libre (le serveur annonce alors le port réel).
     port: int = Field(default=8765, ge=0, le=65535)
-    # Répondre aux recherches de serveur des clients du réseau local (UDP).
-    discovery: bool = True
 
 
 class ConfigurationIdentite(ModeleConfiguration):
     name: str = Field(default="AieMaTour", min_length=1, max_length=64)
+    # Identifiant de l'instance dans l'annuaire du serveur de joueurs.
+    instance_id: str = Field(default="maison", pattern=r"^[a-z0-9-]{3,32}$")
 
 
 class ConfigurationFonctionnalites(ModeleConfiguration):
@@ -51,6 +51,8 @@ class ConfigurationSecurite(ModeleConfiguration):
     # Sans code, seul le réseau local peut jouer.
     access_code: str | None = Field(default=None, min_length=8, max_length=128)
     lan_without_code: bool = True
+    # Clés publiques du serveur de joueurs (<kid>.pem) ; relatif au dossier de lancement.
+    player_keys_dir: str = Field(default="config/cles", min_length=1)
 
 
 class ConfigServeur(ModeleConfiguration):

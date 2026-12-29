@@ -6,6 +6,20 @@ import pytest
 
 from aiematour.common.timing import FREQUENCE_SIMULATION
 from aiematour.server.engine.rules import Regles
+from tests.support import tickets
+
+
+@pytest.fixture(autouse=True)
+def cle_de_test(monkeypatch, tmp_path_factory):
+    """Tout serveur de test accepte les tickets de ``tests.support.tickets``."""
+    monkeypatch.setattr(
+        "aiematour.server.websocket_server.verificateur_par_defaut",
+        tickets.verificateur,
+    )
+    # Pour les serveurs lancés en sous-processus.
+    dossier = tmp_path_factory.mktemp("cles")
+    tickets.ecrire_cle_publique(dossier)
+    monkeypatch.setenv("AIEMATOUR_PLAYER_KEYS_DIR", str(dossier))
 
 
 @pytest.fixture

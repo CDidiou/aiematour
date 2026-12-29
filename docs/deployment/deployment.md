@@ -1,6 +1,6 @@
 # Construction et déploiement
 
-Ce dépôt produit le serveur, un paquet Python. Le client Godot est construit et exporté depuis son propre dépôt.
+Ce dépôt produit le serveur de jeu, un paquet Python. Le serveur de joueurs est dans le dépôt AieMaTour-Players. Le client Godot est construit et exporté depuis son propre dépôt.
 
 ## Environnements d'exécution
 
@@ -12,7 +12,15 @@ Un seul point d'entrée est installé : `aiematour-serveur`, le serveur WebSocke
 
 La configuration du serveur est un fichier YAML. Le serveur accepte un fichier de configuration et des surcharges de ligne de commande pour l'adresse d'écoute et le port. Le port par défaut est **8765** ; l'adresse d'écoute typique pour le LAN est `0.0.0.0` (joignable depuis le réseau local) ou `127.0.0.1` (machine uniquement). Les paramètres effectifs doivent être adaptés à l'environnement d'hébergement et à son pare-feu.
 
-`network.discovery` (activé par défaut) fait répondre le serveur aux recherches des clients du réseau local, sur le port **UDP 8765**, quel que soit son port WebSocket. Un serveur limité à `127.0.0.1` ne répond qu'à sa propre machine. Si le port UDP est déjà pris (second serveur sur la même machine), le serveur démarre sans découverte et le signale dans le journal.
+### Clés du serveur de joueurs
+
+Le serveur de jeu refuse toute connexion tant qu'il n'a pas la clé publique du serveur de joueurs : copier le fichier `<kid>.pem` créé par `aiematour-joueurs generer-cle` dans `config/cles/` (réglage `security.player_keys_dir`, ou variable `AIEMATOUR_PLAYER_KEYS_DIR`), puis redémarrer. Ce dossier est ignoré par Git.
+
+`identity.instance_id` (`maison` par défaut) doit être l'`instance_id` sous lequel l'annuaire présente ce serveur. Les horloges des deux machines doivent être à l'heure (30 secondes de tolérance).
+
+Les anciens réglages `network.discovery` doivent être retirés du fichier de configuration : le serveur ne démarre plus avec.
+
+### Autres réglages
 
 `features.max_sessions` (4) limite les parties simultanées, `features.max_connections` (32) les joueurs connectés, `features.max_spectators` (8) les spectateurs de chaque duel, `features.max_messages_per_second` (20, rafales du double) les messages de chaque connexion. La section `security` porte `lan_without_code` (`true`) ; le code d'accès ne s'y écrit pas.
 
@@ -29,7 +37,7 @@ Le client ne lance jamais de serveur. Un seul processus sert les deux modes et p
 | Solo sur le PC du serveur | `127.0.0.1` et le port du serveur (8765) |
 | Solo ou duel depuis un autre appareil (téléphone, second PC) | Adresse IP locale de la machine du serveur et son port |
 
-Il ne rend obligatoire ni la découverte du serveur, ni l'accès Internet, ni une infrastructure externe (relais, matchmaking, cloud). L'accès Internet est facultatif (voir ci-dessous).
+Les adresses du tableau sont celles que le serveur de joueurs annonce (`serveurs[].adresses` dans sa configuration) : le joueur ne les saisit pas. Ni l'accès Internet ni une infrastructure externe (relais, matchmaking, cloud) ne sont obligatoires : le serveur de joueurs peut tourner sur le réseau local. L'accès Internet est facultatif (voir ci-dessous).
 
 Un serveur autonome peut être installé sur une autre machine du réseau local. L'hébergement sur Raspberry Pi ou VPS nécessite une configuration d'exploitation adaptée (supervision, démarrage automatique) et n'est pas une procédure fournie ici.
 
@@ -37,7 +45,7 @@ Un serveur autonome peut être installé sur une autre machine du réseau local.
 
 - **Port par défaut** : 8765 (surchargeable ; `0` : le système choisit un port libre, annoncé au démarrage).
 - **Adresse d'écoute** : `0.0.0.0` pour accepter des clients du réseau local ; `127.0.0.1` pour limiter à la machine.
-- **Accessibilité** : les clients doivent pouvoir ouvrir une connexion TCP (puis WebSocket) vers l'IP de la machine du serveur et son port. Cela suppose en pratique d'être sur le même LAN et que le pare-feu de cette machine autorise le port. La découverte évite de saisir l'adresse ; elle exige en plus que le pare-feu autorise le port UDP 8765 en entrée et que le réseau relaie la diffusion (un Wi-Fi invité ou à isolation des clients la bloque). Sous Windows, autoriser le programme sur les réseaux privés. Aucun mécanisme de traversée NAT n'est fourni.
+- **Accessibilité** : les clients doivent pouvoir ouvrir une connexion TCP (puis WebSocket) vers l'IP de la machine du serveur et son port. Cela suppose en pratique d'être sur le même LAN et que le pare-feu de cette machine autorise le port. Le serveur de joueurs doit être joignable de même (port 8780 par défaut). Sous Windows, autoriser le programme sur les réseaux privés. Aucun mécanisme de traversée NAT n'est fourni.
 
 ## Jouer par Internet (proxy inverse)
 
@@ -48,7 +56,8 @@ Le serveur ne chiffre rien lui-même. [Caddy](https://caddyserver.com/), sur la 
 3. **Box** : réserver une adresse locale fixe au PC, puis rediriger les ports TCP **80** et **443** vers lui. Ne jamais rediriger le port 8765.
 4. **Code d'accès** : créer un fichier `.env` dans le dossier de lancement, y définir `AIEMATOUR_ACCESS_CODE` avec un code long et non devinable, puis relancer le serveur.
 5. **Caddy** : copier `deploy/Caddyfile`, y mettre le nom de domaine, lancer `caddy run` dans son dossier. Autoriser Caddy dans le pare-feu de la machine. La première fois, il obtient le certificat.
-6. **Client** : saisir `wss://mon-nom.duckdns.org` comme adresse (le port est alors ignoré) et le code.
+6. **Serveur de joueurs** : ajouter `wss://mon-nom.duckdns.org` aux adresses de ce serveur, et le rendre lui-même joignable en HTTPS (voir son README).
+7. **Client** : saisir l'adresse du serveur de joueurs et le code.
 
 Essayer depuis un réseau extérieur (données mobiles) : depuis le Wi-Fi de la maison, beaucoup de box ne savent pas revenir sur leur propre adresse publique. Le serveur et Caddy doivent tous deux tourner ; arrêter Caddy suffit à fermer l'accès extérieur.
 
@@ -60,7 +69,9 @@ Essayer depuis un réseau extérieur (données mobiles) : depuis le Wi-Fi de la 
 | Adresse publique, ou en-tête `X-Forwarded-For` venu d'ailleurs | Toujours |
 | Réseau local ou machine du serveur, en direct | Non, sauf `lan_without_code: false` et code configuré |
 
-Sans code configuré, aucune connexion extérieure n'est acceptée. Après 5 codes faux en une minute, l'adresse est refusée jusqu'à expiration de la minute. Sur le réseau local en `ws://`, un code saisi circule en clair. Le code protège l'accès au serveur, pas l'identité des joueurs : ceux qui le connaissent sont tous égaux.
+Le code est demandé aux invités seulement, à la connexion ; un ticket de compte suffit par lui-même.
+
+Sans code configuré, aucune connexion extérieure n'est acceptée. Après 5 codes faux en une minute, l'adresse est refusée jusqu'à expiration de la minute. Sur le réseau local en `ws://`, un code saisi circule en clair. Le code protège l'accès des invités ; l'identité d'un joueur vient de son ticket.
 
 ## Erreurs de démarrage et arrêt du processus
 

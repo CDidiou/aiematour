@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from tests.support.tickets import payload_connexion
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
@@ -19,7 +20,7 @@ async def test_handshake_et_identification():
             await ws.send(
                 encoder_message(
                     {
-                        "version_protocole": "1.0",
+                        "version_protocole": "2.0",
                         "type": "hello",
                         "payload": {"version_client": "test"},
                     },
@@ -34,9 +35,9 @@ async def test_handshake_et_identification():
             await ws.send(
                 encoder_message(
                     {
-                        "version_protocole": "1.0",
+                        "version_protocole": "2.0",
                         "type": "connexion",
-                        "payload": {"pseudo": "Alice"},
+                        "payload": payload_connexion("Alice"),
                     },
                     direction="client",
                 )
@@ -60,7 +61,7 @@ async def test_premier_message_non_hello_refuse():
             await ws.send(
                 encoder_message(
                     {
-                        "version_protocole": "1.0",
+                        "version_protocole": "2.0",
                         "type": "ping",
                         "payload": {"horodatage_client": 1.0},
                     },

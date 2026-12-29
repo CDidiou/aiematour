@@ -19,3 +19,5 @@ mkdocs.yml
 # PyInstaller build artifacts
 build/
 dist/
+# clés publiques propres à cette installation
+config/cles/

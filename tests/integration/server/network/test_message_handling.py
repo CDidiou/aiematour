@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from tests.support.network.ws_bench import msg, recevoir, serveur_banc  # noqa: F401  (fixture « banc »)
+from tests.support.tickets import payload_connexion
 
 PING = {"horodatage_client": 12.5}
 EXEMPLES_CLIENT = Path(__file__).resolve().parents[4] / "contracts/examples/client"
@@ -72,7 +73,7 @@ async def test_ping_repond_pong_une_fois_identifie(banc):
 async def test_seconde_identification_sur_la_meme_connexion_refusee(banc):
     alice = await banc.joueur("Alice")
 
-    code = await refus_de(alice.ws, "connexion", {"pseudo": "Autre"})
+    code = await refus_de(alice.ws, "connexion", payload_connexion("Autre"))
 
     assert code == "deja_identifie"
     # La connexion reste utilisable et le joueur inchangé.
@@ -140,7 +141,13 @@ async def test_creer_salon_repond_l_etat_du_salon(banc):
         "attente",
     )
     assert salon["participants"] == [
-        {"pseudo": "Alice", "pret": False, "camp": "A", "joueur_id": alice.joueur_id}
+        {
+            "pseudo": "Alice",
+            "pret": False,
+            "camp": "A",
+            "joueur_id": alice.joueur_id,
+            "compte": True,
+        }
     ]
     assert salon["capacite_max"] == 2
 
@@ -203,8 +210,20 @@ async def test_rejoindre_repond_l_etat_a_deux_joueurs(banc):
 
     assert reponse["type"] == "salon"
     assert reponse["payload"]["salon"]["participants"] == [
-        {"pseudo": "Alice", "pret": False, "camp": "A", "joueur_id": alice.joueur_id},
-        {"pseudo": "Bob", "pret": False, "camp": "B", "joueur_id": bob.joueur_id},
+        {
+            "pseudo": "Alice",
+            "pret": False,
+            "camp": "A",
+            "joueur_id": alice.joueur_id,
+            "compte": True,
+        },
+        {
+            "pseudo": "Bob",
+            "pret": False,
+            "camp": "B",
+            "joueur_id": bob.joueur_id,
+            "compte": True,
+        },
     ]
 
 

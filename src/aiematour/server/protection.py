@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import time
 from collections.abc import Callable, Sequence
-
-from aiematour.server.decouverte import source_locale
 
 # Essais de code erronés tolérés par adresse, sur la durée de la fenêtre.
 ESSAIS_MAX = 5
@@ -95,7 +94,9 @@ class ControleAcces:
 
 
 def _est_locale(adresse: str) -> bool:
+    """Vrai pour une adresse privée ou locale."""
     try:
-        return source_locale(adresse)
+        ip = ipaddress.ip_address(adresse)
     except ValueError:  # en-tête illisible
         return False
+    return ip.is_private or ip.is_loopback or ip.is_link_local

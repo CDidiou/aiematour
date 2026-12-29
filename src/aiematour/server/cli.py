@@ -11,7 +11,6 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from aiematour.common.decouverte import PORT_DECOUVERTE
 from aiematour.server.config_server import (
     ConfigServeur,
     ConfigurationFonctionnalites,
@@ -21,6 +20,7 @@ from aiematour.server.config_server import (
 )
 from aiematour.server.logging_setup import configurer_journal
 from aiematour.server.protection import ControleAcces
+from aiematour.server.reseau.tickets import VerificateurTickets, charger_cles
 from aiematour.server.websocket_server import ServeurWebSocket
 
 logger = logging.getLogger(__name__)
@@ -99,6 +99,9 @@ def _config_effective(
         **config.security.model_dump(),
         "access_code": code_acces,
     }
+    dossier_cles = os.environ.get("AIEMATOUR_PLAYER_KEYS_DIR")
+    if dossier_cles:
+        securite["player_keys_dir"] = dossier_cles
     if not surcharges and not limites and securite == config.security.model_dump():
         return config
     reseau = ConfigurationReseau.model_validate(
@@ -115,6 +118,17 @@ def _config_effective(
             "security": securite,
         }
     )
+
+
+def _verificateur(config: ConfigServeur) -> VerificateurTickets:
+    dossier = Path(config.security.player_keys_dir)
+    cles = charger_cles(dossier)
+    if not cles:
+        logger.warning(
+            "Aucune clé publique dans %s : aucun joueur ne pourra se connecter.",
+            dossier.resolve(),
+        )
+    return VerificateurTickets(config.identity.instance_id, cles)
 
 
 def _minutes_en_secondes(minutes: int | None) -> float | None:
@@ -137,7 +151,7 @@ async def servir_config(
         nom_serveur=config.identity.name,
         inactivite_max_s=_minutes_en_secondes(config.features.idle_shutdown_min),
         duree_vie_max_s=_minutes_en_secondes(config.features.max_lifetime_min),
-        port_decouverte=PORT_DECOUVERTE if config.network.discovery else None,
+        tickets=_verificateur(config),
         acces=ControleAcces(
             config.security.access_code,
             local_sans_code=config.security.lan_without_code,

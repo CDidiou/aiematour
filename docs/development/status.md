@@ -12,14 +12,14 @@ Ce document est l'unique référence de l'état constaté du projet, au 28 déce
 | V4 — client Godot | Close | Godot est le client (PC et Android). Limitations acceptées : pas d'entrée dans un salon par son code, pas de statistiques du solo. |
 | V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone. Étape 2 réalisée ; exécutable à valider sous Windows. Étape 3 réalisée, à essayer sur téléphone. Étape 4 réalisée ; **critères de sortie non constatés** : aucun essai depuis un réseau extérieur (`roadmap.md`). |
 | V6 — spectateurs | Engagée | Étapes 1 (serveur) et 2 (client Godot) réalisées ; à essayer sur PC et téléphone. |
-| V7 — comptes et invités | Engagée | Étape 1 (remise à niveau) réalisée : code d'accès lu dans le `.env` du dossier de lancement et refusé dans le YAML, version annoncée tirée d'une source unique, CI du client dirigée vers le serveur courant . Étape 2 (refactorisation) réalisée : le serveur réseau est découpé en composants, protocole et comportement inchangés. Étape 3 (contrat des comptes) rédigée : `contracts/joueurs/` et `authentification/protocole-2.md`. |
+| V7 — comptes et invités | Engagée | Étape 1 (remise à niveau) réalisée : code d'accès lu dans le `.env` du dossier de lancement et refusé dans le YAML, version annoncée tirée d'une source unique, CI du client dirigée vers le serveur courant . Étape 2 (refactorisation) réalisée : le serveur réseau est découpé en composants, protocole et comportement inchangés. Étape 3 (contrat des comptes) rédigée : `contracts/joueurs/` et `authentification/protocole-2.md`. Étape 4 (tranche invité) réalisée : protocole 2.0, vérification des tickets, serveur de joueurs en mode invité, client Godot adapté, découverte et saisie d'adresse retirées. |
 | V8 et V9 | Non commencées | Intentions seulement (`roadmap.md`). |
 
 ## Ce qui existe
 
 **Serveur** (Python, WebSocket, protocole VP1.0, autorité sur la partie, simulation à 20 Hz) :
 
-- découverte sur le réseau local : réponse aux recherches UDP (port 8765), désactivable ;
+- connexion par ticket du serveur de joueurs (signature Ed25519, usage unique, 120 s), pseudo imposé aux invités ;
 - spectateurs des duels : liste, admission, diffusion des états avec les deux énergies, résultat et revanche ;
 - accès Internet derrière un proxy inverse : code d'accès pour l'extérieur, limites de débit, de joueurs et de parties ;
 - salons à code court de 5 caractères, plusieurs salons par serveur, duel et solo ; en fin de partie le salon repasse à `attente` ;
@@ -60,9 +60,9 @@ Ce document est l'unique référence de l'état constaté du projet, au 28 déce
 | Client Godot, catalogue, noms, cartes, portées | Essayés sous Linux ; pas encore par le porteur |
 | Client Godot, tests automatisés | Scripts dans `tests/` du dépôt Godot, lancés à la main |
 | V5 étape 1, parcours connexion, solo, duel, solo | Essayé sous Linux (Godot 4.8 sans affichage, `tests/integration/connexion_unique.gd`) ; pas sur PC Windows ni téléphone |
-| V5 étape 3, serveur trouvé par le client | Essayé sous Linux sur une seule machine (`tests/integration/decouverte.gd`, diffusion comprise) ; **pas sur téléphone ni sous Windows** |
 | V5 étape 4, `wss://` à travers Caddy : refus sans code, partie solo, coupure du proxy et reprise | Essayé sous Linux sur une seule machine, avec un certificat local (`tests/integration/internet.gd`) |
 | V6, duel avec un spectateur : attente, partie, coupure, résultat, revanche, fermeture | Essayé sous Linux sur une seule machine (`tests/integration/spectateur.gd`) ; **pas sur téléphone** |
+| V7 étape 4, ticket puis solo, duel et spectateur, code d'accès à travers un relais simulé | Essayé sous Linux sur une seule machine (Godot 4.8 sans affichage) ; **pas sur téléphone, ni sous Windows, ni à travers Caddy** |
 | V5 étape 4, solo et duel depuis un réseau extérieur, certificat public | **Non fait** |
 | Essai du duel hors cas nominal (coupure Wi-Fi, etc.) | Non fait |
 

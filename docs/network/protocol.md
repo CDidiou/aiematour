@@ -2,7 +2,7 @@
 
 ## Contrat général
 
-Le protocole réseau AieMaTour est VP1.0. Il utilise WebSocket comme transport (port par défaut 8765, `ws://` en clair) et des messages JSON UTF-8 versionnés, un message par trame texte. Le serveur est l'autorité de l'état des salons, des parties et des résultats. Le client envoie des commandes et présente les états reçus ; il ne valide pas officiellement une action.
+Le protocole réseau AieMaTour est en version 2.0. Il utilise WebSocket comme transport (port par défaut 8765, `ws://` en clair) et des messages JSON UTF-8 versionnés, un message par trame texte. Le serveur est l'autorité de l'état des salons, des parties et des résultats. Le client envoie des commandes et présente les états reçus ; il ne valide pas officiellement une action.
 
 Chaque message comporte une version de protocole, un type et un payload. Des champs contextuels identifient la partie, le tick de simulation et l'ordre des messages serveur lorsque le type le prévoit. Les champs inconnus et les valeurs invalides sont refusés.
 
@@ -12,7 +12,7 @@ Enveloppe commune, dans les deux sens :
 
 | Champ | Sens | Contenu |
 | --- | --- | --- |
-| `version_protocole` | tous | `"1.0"`, obligatoire |
+| `version_protocole` | tous | `"2.0"`, obligatoire |
 | `type` | tous | nom du message |
 | `payload` | tous | objet, `{}` si le message n'a pas de données |
 | `partie_id` | selon le type | obligatoire pour `action`, `reaction`, `resync_request`, `abandonner` et les messages de partie du serveur |
@@ -28,7 +28,7 @@ Les données se répartissent en trois catégories, qui n'ont ni la même durée
 | Catégorie | Exemples | Où la trouver |
 | --- | --- | --- |
 | Règles et géométrie statiques | terrain 432 × 576, rivière, zones de pose, positions des tours, cadence, limites | `contracts/constantes.json`, embarqué dans le client ; ne transite jamais par le protocole |
-| Données dynamiques | énergie, tours, soldats, tirs, état de la partie, catalogue de la partie | messages VP1.0 (`debut_partie`, `snapshot`) |
+| Données dynamiques | énergie, tours, soldats, tirs, état de la partie, catalogue de la partie | messages 2.0 (`debut_partie`, `snapshot`) |
 | Ressources graphiques | images des personnages, des tours et des réactions, polices, effets | embarquées dans le client ; jamais transmises |
 
 Le snapshot décrit l'état du jeu, pas la manière de le dessiner : il ne contient ni géométrie du terrain, ni image, ni chemin de fichier. Le client relie le protocole à ses images par un **identifiant logique** : le nom de personnage (`Golem`) et l'emoji de réaction (`😂`) du protocole correspondent à un identifiant d'image (`golem`, `emoji_rire`) donné par `contracts/ressources.json`. La rivière, aujourd'hui un décor sans effet sur les règles, est décrite dans `constantes.json`.
@@ -43,16 +43,20 @@ Chaque message serveur porte un numéro de séquence `seq`, ordonné pour une co
 
 ## Connexion et reprise
 
-Le handshake suit un ordre fixe : le client annonce sa version avec `hello`, le serveur répond `welcome`, puis le client s'identifie avec `connexion` et reçoit `connecte`. Le serveur refuse une version incompatible. Un serveur joint de l'extérieur exige un code : `hello` le porte dans `code_acces` (facultatif, 128 caractères au plus).
+Avant d'ouvrir la connexion, le client demande au serveur de joueurs les adresses du serveur de jeu et un **ticket** (`contracts/joueurs/`). Le handshake suit ensuite un ordre fixe : le client annonce sa version avec `hello`, le serveur répond `welcome`, puis le client présente son ticket avec `connexion` et reçoit `connecte`. Le serveur refuse une version incompatible. `connexion` doit suivre `welcome` en 10 secondes au plus.
+
+Un invité venu de l'extérieur doit aussi donner un code : `connexion` le porte dans `code_acces` (facultatif, 128 caractères au plus). Un ticket de compte n'en demande pas.
+
+Un ticket ne sert qu'une fois, à une seule instance, pendant 120 secondes ; un ticket émis avant le démarrage du serveur de jeu est refusé. Il n'est consommé que si la connexion est acceptée : après un code faux, le même ticket resert. Le pseudo vient du ticket pour un compte ; un invité reçoit `Invité-` suivi de 4 chiffres. `connecte.profil.compte` et `salon.participants[].compte` distinguent les deux.
 
 L'identité du joueur survit à la connexion. Un jeton opaque permet de reprendre cette identité après une coupure temporaire. Le jeton est renouvelé lors d'une reprise réussie et n'est jamais inclus dans un snapshot. La simulation est suspendue à la déconnexion ; une reconnexion dans la fenêtre prévue reprend la même partie.
 
-La fenêtre de reprise vaut 60 secondes par défaut (`reconnect_delay_s` du serveur). Pour reprendre, le client envoie `connexion` avec le `jeton_reprise` reçu dans son dernier `connecte` ; le serveur répond `connecte` avec un nouveau jeton, que le client doit conserver à la place de l'ancien. Un jeton inconnu ou expiré ferme la connexion avec le code 1008.
+La fenêtre de reprise vaut 60 secondes par défaut (`reconnect_delay_s` du serveur). Pour reprendre, le client envoie `connexion` avec, pour seul contenu, le `jeton_reprise` reçu dans son dernier `connecte` ; le serveur répond `connecte` avec un nouveau jeton, que le client doit conserver à la place de l'ancien. Un jeton inconnu ou expiré ferme la connexion avec le code 1008.
 
 Séquence complète d'une session de duel (les messages de chaque étape figurent dans `contracts/examples/`) :
 
 1. `hello` → `welcome` (`version_acceptee`, `triche_autorisee`, `version_contrat`). Le client compare `version_contrat` à celle de ses constantes embarquées (`contracts/constantes.json`) ; en cas d'écart, ses constantes sont périmées et il doit le signaler à l'utilisateur plutôt que d'afficher un terrain faux. Le champ est absent chez un serveur ancien.
-2. `connexion` → `connecte` (profil, jeton de reprise).
+2. `connexion` (ticket) → `connecte` (profil, jeton de reprise).
 3. `creer_salon` ou `rejoindre_salon` → `salon` ; `lister_salons` → `salons`.
 4. `pret` de chaque joueur → `salon` mis à jour, puis `debut_partie` (camp, catalogue, portée des tours, graine) suivi des `snapshot`.
 5. `action` → `action_result` ; `snapshot` à chaque tick ; `game_event` ponctuels.
@@ -82,7 +86,7 @@ Un salon et sa partie associée restent deux objets distincts. Les identifiants 
 
 ## Actions et résultats
 
-La VP1.0 prend en charge l'action `poser_personnage`. Le serveur valide le message, l'identité, l'appartenance à la partie et les autorisations, puis déduplique la commande. La validation métier et l'application ont lieu au tick prévu ; l'acceptation de mise en file ne garantit pas l'acceptation de l'action.
+La 2.0 prend en charge l'action `poser_personnage`. Le serveur valide le message, l'identité, l'appartenance à la partie et les autorisations, puis déduplique la commande. La validation métier et l'application ont lieu au tick prévu ; l'acceptation de mise en file ne garantit pas l'acceptation de l'action.
 
 Le serveur renvoie `action_result` avec l'identifiant de l'action, son statut (`accepted` ou `rejected`) et, selon le cas, le tick d'application (`applied_tick`) ou le motif du refus (`reason`). Motifs de refus : `energie_insuffisante`, `position_invalide` (hors de la zone du camp), `personnage_inconnu`, `partie_terminee`, `partie_suspendue` (adversaire déconnecté). Le client peut effectuer des contrôles préalables, mais le serveur ne fait confiance ni à ses calculs ni à ses déclarations.
 
@@ -129,27 +133,16 @@ Toutes les positions du protocole sont dans le repère absolu du terrain, identi
 
 Le terrain et ses constantes ne sont pas transmis par le protocole : un client les lit dans `contracts/constantes.json`, avec les positions des tours de chaque camp. Le client du camp B retourne l'affichage de 180° pour voir son camp en bas ; c'est une présentation locale. Les messages restent toujours dans le repère absolu, y compris la position `x`, `y` d'une action `poser_personnage`, que le client convertit avant l'envoi par la rotation de 180° : `(x, y)` devient `(432 − x, 576 − y)`.
 
-## Découverte sur le réseau local
-
-La découverte est facultative et précède la connexion ; elle ne fait pas partie du dialogue WebSocket. La saisie manuelle de l'adresse reste toujours possible.
-
-- Le client diffuse un datagramme UDP `recherche` sur le port **8765**, indépendant du port WebSocket du serveur.
-- Chaque serveur répond au seul demandeur par un datagramme `annonce` : son nom (`identity.name`), son port WebSocket, sa version de protocole et un identifiant tiré à chaque démarrage, qui permet de ne lister qu'une fois un serveur joint par deux adresses.
-- L'adresse du serveur n'est pas dans le message : c'est la source du datagramme reçu.
-- Les datagrammes sont en JSON UTF-8, 512 octets au plus. Le serveur ignore tout autre contenu et ne répond qu'aux adresses privées ou locales.
-
-Les schémas et les exemples sont dans `contracts/schemas/decouverte/` et `contracts/examples/decouverte/`.
-
 ## Erreurs et sécurité
 
 Le protocole distingue les erreurs de structure, les refus métier et les erreurs internes du serveur. Un refus métier ne ferme pas automatiquement la connexion. Les messages destinés au client ne révèlent ni traces internes ni secrets.
 
 Un message mal formé reçoit un `error` (`code: "message_invalide"`) puis la connexion est fermée avec le code 1002 ; il en va de même d'une version de protocole incompatible. Un message envoyé avant `hello` reçoit `error` avec le code `hello_requis`. Un `refus` répond à une demande valide que le serveur ne peut pas satisfaire ; son champ `type_demande` rappelle le message concerné et son `code` appartient à une liste fermée, publiée dans le schéma `contracts/schemas/serveur/refus.json` (un code hors liste rend le message invalide) : identité (`non_identifie`, `deja_identifie`, `jeton_invalide`, `operation_non_supportee`), salons (`mode_invalide`, `capacite_non_supportee`, `triche_interdite`, `deja_dans_un_salon`, `pas_dans_un_salon`, `salon_introuvable`, `salon_complet`, `salon_solo_prive`, `salon_non_disponible`, `salon_non_pret`, `partie_en_cours`, `serveur_complet` quand le nombre maximal de parties est atteint), parties (`partie_non_demarree`, `partie_inconnue`, `action_id_reutilise`). Ajouter un code est un changement du contrat. Le `message` est destiné à l'affichage et n'est pas stable. Les motifs d'un `action_result` refusé (`reason`) sont un autre ensemble, décrit plus haut.
 
-Codes de fermeture WebSocket : 1002 (message invalide ou version incompatible), 1008 (jeton de reprise invalide, ou exclusion), 4001 (connexion remplacée par une reprise de la session). Après l'un de ces trois codes, le client ne tente pas de reprise.
+Codes de fermeture WebSocket : 1002 (message invalide ou version incompatible), 1008 (jeton de reprise invalide, ticket refusé, ou exclusion), 4001 (connexion remplacée par une reprise de la session). Après l'un de ces trois codes, le client ne tente pas de reprise.
 
-Avant d'exclure un client, le serveur envoie un `error` : `acces_refuse` (code absent ou faux), `serveur_complet` (trop de joueurs) ou `trop_de_messages` (débit dépassé, 20 messages par seconde par défaut, rafales du double). Le client ferme à la lecture de ce message ; à défaut le serveur ferme avec le code 1008 après une seconde.
+Avant d'exclure un client, le serveur envoie un `error` : `ticket_invalide`, `ticket_autre_instance`, `ticket_expire`, `ticket_deja_utilise`, `acces_refuse` (code absent ou faux), `delai_connexion_depasse` (pas de `connexion` à temps), `serveur_complet` (trop de joueurs) ou `trop_de_messages` (débit dépassé, 20 messages par seconde par défaut, rafales du double). Le client ferme à la lecture de ce message ; à défaut le serveur ferme avec le code 1008 après une seconde.
 
-La validation s'effectue à plusieurs niveaux : décodage et taille, structure du message, contexte de connexion et autorisations, puis règles métier. Les nombres doivent être finis ; les champs inconnus sont refusés. La limite de taille d'un message VP1.0 est de 4 096 octets.
+La validation s'effectue à plusieurs niveaux : décodage et taille, structure du message, contexte de connexion et autorisations, puis règles métier. Les nombres doivent être finis ; les champs inconnus sont refusés. La limite de taille d'un message 2.0 est de 4 096 octets.
 
 Le serveur vérifie les autorisations et reste seul responsable du résultat officiel. Les détails d'implémentation du codec, des modèles et du transport ne font pas partie de ce contrat.

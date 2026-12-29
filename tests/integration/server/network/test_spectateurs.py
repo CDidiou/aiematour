@@ -3,6 +3,7 @@
 import asyncio
 import json
 
+from tests.support.tickets import payload_connexion
 from websockets.asyncio.client import connect
 
 from aiematour.common.messages import valider_message
@@ -16,7 +17,7 @@ class Client:
         self.jeton = ""
 
     async def envoyer(self, type_, partie_id=None, **payload):
-        message = {"version_protocole": "1.0", "type": type_, "payload": payload}
+        message = {"version_protocole": "2.0", "type": type_, "payload": payload}
         if partie_id is not None:
             message["partie_id"] = partie_id
         await self.ws.send(json.dumps(message))
@@ -47,8 +48,7 @@ async def _client(serveur, pseudo, jeton=None):
     client = Client(await connect(f"ws://127.0.0.1:{serveur.port_effectif}"))
     await client.envoyer("hello", version_client="test")
     await client.attendre("welcome")
-    reprise = {} if jeton is None else {"jeton_reprise": jeton}
-    await client.envoyer("connexion", pseudo=pseudo, **reprise)
+    await client.envoyer("connexion", **payload_connexion(pseudo, jeton))
     client.jeton = (await client.attendre("connecte"))["payload"]["jeton_reprise"]
     return client
 

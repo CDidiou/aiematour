@@ -113,6 +113,7 @@ class OperationsSalons:
                 joueur.pseudo,
                 payload["mode"],
                 payload.get("difficulte"),
+                compte=joueur.compte,
             )
         except SalonErreur as exc:
             await canal.refuser("creer_salon", str(exc), "Création du salon refusée.")
@@ -124,7 +125,10 @@ class OperationsSalons:
     ) -> None:
         try:
             salon = self.salons.rejoindre(
-                joueur.joueur_id, joueur.pseudo, payload["salon_id"]
+                joueur.joueur_id,
+                joueur.pseudo,
+                payload["salon_id"],
+                compte=joueur.compte,
             )
         except SalonErreur as exc:
             await canal.refuser(

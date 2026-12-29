@@ -44,6 +44,7 @@ paths:
                   session: {type: string, description: Chaîne opaque}
                   expire_le: {type: string, format: date-time}
                   profil: {$ref: "#/components/schemas/Profil"}
+        "400": {$ref: "#/components/responses/Erreur"}
         "401": {$ref: "#/components/responses/Erreur"}
         "429": {$ref: "#/components/responses/Erreur"}
   /v1/sessions/courante:
@@ -119,6 +120,7 @@ paths:
                   ticket: {type: string, description: Opaque pour le client}
                   expire_le: {type: string, format: date-time}
                   adresses: {$ref: "#/components/schemas/Adresses"}
+        "400": {$ref: "#/components/responses/Erreur"}
         "401": {$ref: "#/components/responses/Erreur"}
         "403": {$ref: "#/components/responses/Erreur"}
         "404": {$ref: "#/components/responses/Erreur"}

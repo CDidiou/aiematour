@@ -1,5 +1,5 @@
 {
-  "version_protocole": "1.0",
+  "version_protocole": "2.0",
   "type": "salon",
   "payload": {
     "salon": {
@@ -11,13 +11,15 @@
           "pseudo": "Alice",
           "pret": true,
           "camp": "A",
-          "joueur_id": "j-alice"
+          "joueur_id": "j-alice",
+          "compte": false
         },
         {
           "pseudo": "Bob",
           "pret": true,
           "camp": "B",
-          "joueur_id": "j-bob"
+          "joueur_id": "j-bob",
+          "compte": false
         }
       ],
       "capacite_max": 2

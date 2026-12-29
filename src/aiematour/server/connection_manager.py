@@ -23,6 +23,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from aiematour.common.messages import VERSION_PROTOCOLE
+
 
 class EtatConnexion(StrEnum):
     """États du cycle de vie d'une connexion."""
@@ -170,7 +172,7 @@ def preparer_enveloppe_serveur(
     connexion: Connexion,
     partie_id: str | None = None,
     tick: int | None = None,
-    version_protocole: str = "1.0",
+    version_protocole: str = VERSION_PROTOCOLE,
 ) -> dict[str, Any]:
     """Construit une enveloppe serveur V1.0 en attribuant le ``seq`` de la connexion.
 

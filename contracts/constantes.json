@@ -43,22 +43,16 @@
       ]
     }
   },
-  "decouverte": {
-    "port": 8765,
-    "service": "aiematour",
-    "taille_max_datagramme_octets": 512,
-    "transport": "UDP"
-  },
   "protocole": {
     "codes_fermeture": {
       "1002": "message invalide ou version de protocole incompatible",
-      "1008": "jeton de reprise invalide",
+      "1008": "connexion refusée : ticket, code, jeton de reprise ou délai",
       "4001": "connexion remplacée par une reprise de la session"
     },
     "delai_reprise_s": 60,
     "port_par_defaut": 8765,
     "taille_max_message_octets": 4096,
-    "version": "1.0"
+    "version": "2.0"
   },
   "reactions": {
     "delai_minimal_s": 1.0,
@@ -89,5 +83,5 @@
       "y_min": 280
     }
   },
-  "version_contrat": 1
+  "version_contrat": 2
 }

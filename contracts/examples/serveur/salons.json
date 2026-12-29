@@ -1,5 +1,5 @@
 {
-  "version_protocole": "1.0",
+  "version_protocole": "2.0",
   "type": "salons",
   "payload": {
     "salons": [
@@ -12,7 +12,8 @@
             "pseudo": "Alice",
             "pret": false,
             "camp": null,
-            "joueur_id": "j-alice"
+            "joueur_id": "j-alice",
+            "compte": false
           }
         ],
         "capacite_max": 2

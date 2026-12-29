@@ -194,7 +194,7 @@ async def test_un_snapshot_qui_ne_peut_etre_construit_ne_consomme_pas_de_seq():
     }
     tick = await canal.envoyer_snapshot(
         lambda seq: {
-            "version_protocole": "1.0",
+            "version_protocole": "2.0",
             "type": "snapshot",
             "partie_id": "p",
             "tick": 7,

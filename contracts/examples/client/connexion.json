@@ -1,7 +1,8 @@
 {
-  "version_protocole": "1.0",
+  "version_protocole": "2.0",
   "type": "connexion",
   "payload": {
-    "pseudo": "Alice"
+    "ticket": "eyJhbGciOiJFZERTQSIsImtpZCI6ImV4ZW1wbGUtMSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhaWVtYXRvdXItam91ZXVycyIsImF1ZCI6Im1haXNvbiIsInN1YiI6ImMwZGU0YTExYjJmMzRkNWU5YTdjMWUzZjViOGQyYTQwIiwidHlwZSI6Imludml0ZSIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDAwMTIwLCJqdGkiOiIxYTJiM2M0ZDVlNmY0NzA4OWEwYjFjMmQzZTRmNWE2YiJ9.hpamlWB8zGTMW6jMjvxN8sJE7-q4QSNvMFo7TqhkGdXq5B6mMVFfq34OAlCj1JCfrtNjzAef8c58cKCyy7jhCQ",
+    "code_acces": "code-d-exemple"
   }
 }

@@ -10,7 +10,7 @@ from aiematour.common.protocol import (
 )
 
 PING = {
-    "version_protocole": "1.0",
+    "version_protocole": "2.0",
     "type": "ping",
     "payload": {"horodatage_client": 1.5},
 }
@@ -64,7 +64,7 @@ def test_type_interdit_dans_ce_sens():
 
 
 def test_taille_en_octets_utf8():
-    gros = {"version_protocole": "1.0", "type": "x", "payload": {}}
+    gros = {"version_protocole": "2.0", "type": "x", "payload": {}}
     with pytest.raises(ErreurProtocole, match="limite"):
         decoder_message("é" * (TAILLE_MAX_MESSAGE // 2 + 1), direction="client")
     assert gros
@@ -72,7 +72,7 @@ def test_taille_en_octets_utf8():
 
 def test_aller_retour_serveur_preserve_enveloppe_et_seq():
     message = {
-        "version_protocole": "1.0",
+        "version_protocole": "2.0",
         "type": "pong",
         "seq": 7,
         "payload": {"horodatage_client": 12.5},
@@ -83,7 +83,7 @@ def test_aller_retour_serveur_preserve_enveloppe_et_seq():
 
 def test_encoder_refuse_message_trop_volumineux():
     message = {
-        "version_protocole": "1.0",
+        "version_protocole": "2.0",
         "type": "game_event",
         "partie_id": "p-1",
         "tick": 0,

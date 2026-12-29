@@ -16,6 +16,7 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
 from tests.support.network.ws_bench import msg
+from tests.support.tickets import payload_connexion
 
 Message = dict[str, Any]
 DELAI_S = 10.0
@@ -39,10 +40,7 @@ class JoueurTest:
         joueur = cls(await connect(f"ws://127.0.0.1:{port}"), pseudo, port)
         await joueur.envoyer("hello", {"version_client": "test"})
         await joueur.attendre("welcome")
-        payload: dict[str, str] = {"pseudo": pseudo}
-        if jeton is not None:
-            payload["jeton_reprise"] = jeton
-        await joueur.envoyer("connexion", payload)
+        await joueur.envoyer("connexion", payload_connexion(pseudo, jeton))
         reponse = await joueur.recevoir()
         assert reponse["type"] == "connecte", reponse
         joueur.joueur_id = reponse["payload"]["profil"]["joueur_id"]

@@ -1,5 +1,5 @@
 {
-  "version_protocole": "1.0",
+  "version_protocole": "2.0",
   "type": "resync_request",
   "payload": {
     "dernier_tick_recu": 120,

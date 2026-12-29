@@ -14,7 +14,6 @@ from typing import Any
 import pytest
 
 from aiematour.common import contrats
-from aiematour.common.decouverte import AnnonceServeur, DemandeDecouverte
 from aiematour.common.messages import (
     CODES_REFUS,
     MESSAGES_CLIENT,
@@ -111,14 +110,7 @@ def test_un_schema_par_message() -> None:
     attendus = {f"schemas/client/{t}.json" for t in MESSAGES_CLIENT} | {
         f"schemas/serveur/{t}.json" for t in MESSAGES_SERVEUR
     }
-    attendus |= {f"schemas/decouverte/{t}.json" for t in ("annonce", "recherche")}
     assert chemins == attendus
-
-
-def test_les_exemples_de_decouverte_sont_valides() -> None:
-    dossier = RACINE / "examples" / "decouverte"
-    DemandeDecouverte.model_validate_json((dossier / "recherche.json").read_bytes())
-    AnnonceServeur.model_validate_json((dossier / "annonce.json").read_bytes())
 
 
 def test_constantes_coherentes_avec_la_configuration_du_serveur() -> None:
@@ -235,7 +227,7 @@ def test_chaque_code_de_refus_publie_est_emis_par_le_serveur() -> None:
 
 def _refus(code: str) -> dict[str, Any]:
     return {
-        "version_protocole": "1.0",
+        "version_protocole": "2.0",
         "type": "refus",
         "seq": 1,
         "payload": {"code": code, "message": "x"},
@@ -261,7 +253,7 @@ def test_le_schema_de_refus_liste_les_codes() -> None:
 
 def _welcome(**payload: Any) -> dict[str, Any]:
     return {
-        "version_protocole": "1.0",
+        "version_protocole": "2.0",
         "type": "welcome",
         "seq": 1,
         "payload": {"version_serveur": "1", "version_acceptee": True, **payload},

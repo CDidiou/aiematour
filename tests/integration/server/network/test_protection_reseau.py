@@ -3,6 +3,7 @@
 import asyncio
 import json
 
+from tests.support.tickets import payload_connexion, ticket
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
@@ -14,7 +15,7 @@ INTERNET = {"X-Forwarded-For": "8.8.8.8"}
 
 
 def _message(type_, **payload):
-    return json.dumps({"version_protocole": "1.0", "type": type_, "payload": payload})
+    return json.dumps({"version_protocole": "2.0", "type": type_, "payload": payload})
 
 
 async def _demarrer(**options):
@@ -43,20 +44,29 @@ async def _ouvrir(serveur, *, en_tetes=None, **hello):
     return ws, await _recevoir(ws)
 
 
+async def _saluer_et_entrer(serveur, **connexion):
+    """Invité venu d'Internet : ``hello`` puis ``connexion`` avec son ticket."""
+    ws, welcome = await _ouvrir(serveur, en_tetes=INTERNET)
+    assert welcome["type"] == "welcome"  # aucun code demandé à ce stade
+    await ws.send(_message("connexion", ticket=ticket(None), **connexion))
+    return ws, await _recevoir(ws)
+
+
 async def test_par_le_proxy_seul_le_bon_code_ouvre_la_partie():
     serveur, tache = await _demarrer(acces=ControleAcces(CODE))
     try:
-        for hello in ({}, {"code_acces": "faux"}):
-            ws, reponse = await _ouvrir(serveur, en_tetes=INTERNET, **hello)
+        for connexion in ({}, {"code_acces": "faux"}):
+            ws, reponse = await _saluer_et_entrer(serveur, **connexion)
             assert reponse["payload"]["code"] == "acces_refuse"
             await asyncio.wait_for(ws.wait_closed(), 3)
             assert ws.close_code == 1008
 
-        ws, reponse = await _ouvrir(serveur, en_tetes=INTERNET, code_acces=CODE)
-        assert reponse["type"] == "welcome"
+        ws, reponse = await _saluer_et_entrer(serveur, code_acces=CODE)
+        assert reponse["type"] == "connecte"
         await ws.close()
-        ws, reponse = await _ouvrir(serveur)  # la machine elle-même : sans code
-        assert reponse["type"] == "welcome"
+        ws, _ = await _ouvrir(serveur)  # la machine elle-même : sans code
+        await ws.send(_message("connexion", ticket=ticket(None)))
+        assert (await _recevoir(ws))["type"] == "connecte"
         await ws.close()
     finally:
         await _arreter(serveur, tache)
@@ -66,7 +76,7 @@ async def test_le_motif_arrive_avant_la_fermeture():
     """Godot perd un message reçu en même temps que la fermeture."""
     serveur, tache = await _demarrer(acces=ControleAcces(CODE))
     try:
-        ws, reponse = await _ouvrir(serveur, en_tetes=INTERNET)
+        ws, reponse = await _saluer_et_entrer(serveur)
         assert reponse["type"] == "error"
         await asyncio.sleep(0.2)
         assert ws.close_code is None  # le client a le temps de fermer lui-même
@@ -115,7 +125,7 @@ async def test_au_dela_du_maximum_de_parties_le_demarrage_est_refuse():
 
     async def solo(pseudo):
         ws, _ = await _ouvrir(serveur)
-        await ws.send(_message("connexion", pseudo=pseudo))
+        await ws.send(_message("connexion", **payload_connexion(pseudo)))
         await _recevoir(ws)
         await ws.send(_message("creer_salon", mode="solo", difficulte="easy"))
         await _recevoir(ws)

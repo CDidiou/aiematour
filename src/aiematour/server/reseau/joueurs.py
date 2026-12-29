@@ -26,6 +26,7 @@ class Joueur:
     joueur_id: str
     pseudo: str
     jeton: str
+    compte: bool = False
     expire_a: float | None = None
     canal: CanalClient | None = None
 

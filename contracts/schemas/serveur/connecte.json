@@ -23,6 +23,10 @@
     "ProfilJoueur": {
       "additionalProperties": false,
       "properties": {
+        "compte": {
+          "title": "Compte",
+          "type": "boolean"
+        },
         "joueur_id": {
           "maxLength": 64,
           "minLength": 1,
@@ -38,7 +42,8 @@
       },
       "required": [
         "pseudo",
-        "joueur_id"
+        "joueur_id",
+        "compte"
       ],
       "title": "ProfilJoueur",
       "type": "object"
@@ -88,7 +93,7 @@
       "type": "string"
     },
     "version_protocole": {
-      "const": "1.0",
+      "const": "2.0",
       "title": "Version Protocole",
       "type": "string"
     }

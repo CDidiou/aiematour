@@ -50,10 +50,8 @@ class Admission:
             return False
         acceptee = brut_dict.get("version_protocole") == VERSION_PROTOCOLE
         if acceptee:
-            hello = decoder_message(
-                brut, direction="client"
-            )  # valide le hello (ErreurProtocole sinon)
-            if not await self._admettre(canal, hello["payload"].get("code_acces")):
+            decoder_message(brut, direction="client")  # ErreurProtocole sinon
+            if not await self._admettre(canal):
                 return False
         await canal.envoyer(
             "welcome",
@@ -69,19 +67,8 @@ class Admission:
             return False
         return True
 
-    async def _admettre(self, canal: CanalClient, code: str | None) -> bool:
-        """Contrôle d'accès puis place disponible ; ``False`` : connexion fermée."""
-        requete = canal.ws.request
-        adresse, relaye = origine(
-            str(canal.ws.remote_address[0]),
-            [] if requete is None else requete.headers.get_all("X-Forwarded-For"),
-        )
-        if not self.acces.autoriser(adresse, relaye=relaye, code=code):
-            logger.warning("Accès refusé à %s", adresse)
-            await self.exclure(
-                canal, "acces_refuse", "Accès refusé : code d'accès absent ou faux."
-            )
-            return False
+    async def _admettre(self, canal: CanalClient) -> bool:
+        """Place disponible ; ``False`` : connexion fermée."""
         if (
             self.connexions_max is not None
             and self.joueurs_admis >= self.connexions_max
@@ -89,6 +76,18 @@ class Admission:
             await self.exclure(canal, "serveur_complet", "Le serveur est complet.")
             return False
         return True
+
+    def autoriser_invite(self, canal: CanalClient, code: str | None) -> bool:
+        """Contrôle d'accès d'un invité : réseau local ou code."""
+        requete = canal.ws.request
+        adresse, relaye = origine(
+            str(canal.ws.remote_address[0]),
+            [] if requete is None else requete.headers.get_all("X-Forwarded-For"),
+        )
+        if self.acces.autoriser(adresse, relaye=relaye, code=code):
+            return True
+        logger.warning("Accès refusé à %s", adresse)
+        return False
 
     async def exclure(self, canal: CanalClient, code: str, message: str) -> None:
         await canal.envoyer("error", {"code": code, "message": message})

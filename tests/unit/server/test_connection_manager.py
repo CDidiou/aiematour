@@ -59,7 +59,7 @@ def test_preparer_enveloppe_attribue_seq():
     )
     assert msg1["seq"] == 1
     assert msg1["type"] == "welcome"
-    assert msg1["version_protocole"] == "1.0"
+    assert msg1["version_protocole"] == "2.0"
     assert "partie_id" not in msg1
     assert "tick" not in msg1
 

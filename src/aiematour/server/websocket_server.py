@@ -6,6 +6,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from typing import Any
 
 from websockets.asyncio.server import ServerConnection, serve
@@ -13,7 +14,6 @@ from websockets.exceptions import ConnectionClosed
 
 from aiematour.common.protocol import ErreurProtocole, decoder_message
 from aiematour.server.connection_manager import GestionnaireConnexions
-from aiematour.server.decouverte import ServiceDecouverte
 from aiematour.server.game_loop import BoucleServeur
 from aiematour.server.game_manager import GestionnaireParties
 from aiematour.server.lobby_manager import GestionnaireSalons
@@ -28,6 +28,7 @@ from aiematour.server.reseau.joueurs import Joueur, RegistreJoueurs
 from aiematour.server.reseau.parties import DiffusionParties, PartieReseau
 from aiematour.server.reseau.salons import DiffuseurSalons, OperationsSalons
 from aiematour.server.reseau.taches import TachesDeFond
+from aiematour.server.reseau.tickets import VerificateurTickets
 from aiematour.version import VERSION_SERVEUR
 
 __all__ = [
@@ -44,6 +45,14 @@ logger = logging.getLogger(__name__)
 
 RAISON_INACTIVITE = "inactivite"
 RAISON_DUREE_MAX = "duree_max"
+
+# Temps laissé après ``welcome`` pour présenter un ticket ou un jeton de reprise.
+DELAI_CONNEXION_S = 10.0
+
+
+def verificateur_par_defaut() -> VerificateurTickets:
+    """Sans clé publique, aucun ticket n'est accepté."""
+    return VerificateurTickets("maison", {})
 
 
 class ServeurWebSocket:
@@ -62,7 +71,8 @@ class ServeurWebSocket:
         parties: GestionnaireParties | None = None,
         inactivite_max_s: float | None = None,
         duree_vie_max_s: float | None = None,
-        port_decouverte: int | None = None,
+        tickets: VerificateurTickets | None = None,
+        delai_connexion_s: float = DELAI_CONNEXION_S,
         acces: ControleAcces | None = None,
         messages_max_par_s: int | None = None,
         parties_max: int | None = None,
@@ -70,9 +80,7 @@ class ServeurWebSocket:
         spectateurs_max: int = 8,
     ) -> None:
         self.host, self.port = host, port
-        # ``None`` : pas de réponse aux recherches ; 0 : port libre (tests).
-        self.port_decouverte = port_decouverte
-        self._decouverte: ServiceDecouverte | None = None
+        self.delai_connexion_s = delai_connexion_s
         self.messages_max_par_s = messages_max_par_s
         self.triche_autorisee = triche_autorisee
         self.delai_reconnexion_s = delai_reconnexion_s
@@ -106,6 +114,12 @@ class ServeurWebSocket:
             return self.triche_autorisee
 
         self._taches = TachesDeFond()
+        self._admission = Admission(
+            # Par défaut : réseau local libre, extérieur refusé.
+            acces=acces or ControleAcces(),
+            connexions_max=connexions_max,
+            triche_autorisee=triche,
+        )
         registre = RegistreJoueurs()
         diffuseur = DiffuseurSalons(self.salons, registre)
         self._diffusion = DiffusionParties(
@@ -132,12 +146,8 @@ class ServeurWebSocket:
             fermer_en_fond=lambda ws, code, raison: self._fermer_en_fond(
                 ws, code, raison
             ),
-        )
-        # Par défaut : réseau local libre, extérieur refusé. ``None`` : pas de limite.
-        self._admission = Admission(
-            acces=acces or ControleAcces(),
-            connexions_max=connexions_max,
-            triche_autorisee=triche,
+            tickets=tickets or verificateur_par_defaut(),
+            admission=self._admission,
         )
         # Vues en lecture sur l'état des composants (mêmes objets).
         self.joueurs = registre.joueurs
@@ -156,11 +166,6 @@ class ServeurWebSocket:
         if self._server is None:
             return self.port
         return int(self._server.sockets[0].getsockname()[1])
-
-    @property
-    def port_decouverte_effectif(self) -> int | None:
-        """Port UDP ouvert pour la découverte, ``None`` si elle est inactive."""
-        return None if self._decouverte is None else self._decouverte.port
 
     async def demarrer(self, *, pret: Callable[[str, int], None] | None = None) -> None:
         """Écoute jusqu'à l'arrêt (``demander_arret``, arrêt automatique ou annulation).
@@ -190,28 +195,15 @@ class ServeurWebSocket:
         self._loop = asyncio.get_running_loop()
         self._tache_expiration = asyncio.create_task(self._boucle_expiration())
         self.boucle.demarrer()
-        if self.port_decouverte is not None:
-            self._decouverte = await ServiceDecouverte.ouvrir(
-                hote_serveur=self.host,
-                port_serveur=self.port_effectif,
-                nom=self.nom_serveur,
-                port=self.port_decouverte,
-            )
         if pret is not None:
             pret(self.host, self.port_effectif)
         try:
             await self._evenement_arret.wait()
         finally:
-            self._fermer_decouverte()
             await self._arreter_taches()
             await asyncio.to_thread(self.boucle.arreter)
             self._server.close()
             await self._server.wait_closed()
-
-    def _fermer_decouverte(self) -> None:
-        if self._decouverte is not None:
-            self._decouverte.fermer()
-            self._decouverte = None
 
     def raison_d_arret(self) -> str | None:
         """Raison pour laquelle le serveur doit s'arrêter maintenant, sinon ``None``.
@@ -246,7 +238,6 @@ class ServeurWebSocket:
     async def fermer(self) -> None:
         if self._evenement_arret is not None:
             self._evenement_arret.set()  # ``demarrer`` en cours rend la main
-        self._fermer_decouverte()
         await self._arreter_taches()
         await asyncio.to_thread(self.boucle.arreter)
         if self._server is not None:
@@ -287,11 +278,13 @@ class ServeurWebSocket:
         self._connexions_ouvertes += 1
         self._vide_depuis = None
         admis = False
+        garde: asyncio.Task[None] | None = None
         try:
             if not await self._admission.handshake(canal):
                 return
             admis = True
             self._admission.joueurs_admis += 1
+            garde = asyncio.create_task(self._exiger_connexion(canal))
             limiteur = (
                 None
                 if self.messages_max_par_s is None
@@ -325,6 +318,8 @@ class ServeurWebSocket:
         except ConnectionClosed:
             pass
         finally:
+            if garde is not None:
+                garde.cancel()
             self._deconnecter(canal)
             canal.fermer()
             self._connexions_ouvertes -= 1
@@ -332,6 +327,23 @@ class ServeurWebSocket:
                 self._admission.joueurs_admis -= 1
             if self._connexions_ouvertes == 0:
                 self._vide_depuis = self._horloge()
+
+    async def _exiger_connexion(self, canal: CanalClient) -> None:
+        """Libère la place d'un client qui ne se présente pas."""
+        await asyncio.sleep(self.delai_connexion_s)
+        if canal.joueur is not None:
+            return
+        with suppress(ConnectionClosed):
+            await canal.envoyer(
+                "error",
+                {
+                    "code": "delai_connexion_depasse",
+                    "message": "Aucune connexion reçue à temps.",
+                },
+            )
+            # Le temps de recevoir le motif ; annulé si le client ferme avant.
+            await asyncio.sleep(1.0)
+            await canal.ws.close(code=1008, reason="delai_connexion_depasse")
 
     @staticmethod
     def _est_remplace(canal: CanalClient) -> bool:

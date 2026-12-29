@@ -5,10 +5,10 @@
 network:
   address: 0.0.0.0   # 0.0.0.0 : joignable depuis le réseau local ; 127.0.0.1 : cette machine seulement
   port: 8765         # 0 : le système choisit un port libre (annoncé au démarrage)
-  discovery: true    # répondre aux recherches des clients du réseau local (UDP 8765)
 
 identity:
-  name: AieMaTour    # nom annoncé par le serveur
+  name: AieMaTour    # nom du serveur
+  instance_id: maison  # identifiant dans l'annuaire du serveur de joueurs
 
 logging:
   enabled: true
@@ -35,3 +35,4 @@ security:
   # variable AIEMATOUR_ACCESS_CODE, dans un fichier .env du dossier de lancement ou dans
   # l'environnement. Sans code, seul le réseau local peut jouer.
   lan_without_code: true       # le réseau local joue sans code
+  player_keys_dir: config/cles # clés publiques du serveur de joueurs (<kid>.pem)

@@ -33,7 +33,7 @@ def _action_message(**surcharges_payload):
     }
     payload.update(surcharges_payload)
     return {
-        "version_protocole": "1.0",
+        "version_protocole": "2.0",
         "type": "action",
         "partie_id": "p" * 32,
         "payload": payload,
@@ -87,7 +87,7 @@ def test_message_complet_valide():
 def test_exemple_enveloppe_v1():
     texte = json.dumps(
         {
-            "version_protocole": "1.0",
+            "version_protocole": "2.0",
             "type": "action",
             "partie_id": "identifiant-de-partie",
             "payload": {
@@ -378,7 +378,7 @@ def test_erreur_sans_champ_n_expose_pas_de_cle_champ():
 def test_deserialise_hello_v1():
     message = message_depuis_dict(
         {
-            "version_protocole": "1.0",
+            "version_protocole": "2.0",
             "type": "hello",
             "payload": {"version_client": "0.1.0"},
         }
@@ -391,7 +391,7 @@ def test_deserialise_hello_v1():
 def test_deserialise_ping_v1():
     message = message_depuis_dict(
         {
-            "version_protocole": "1.0",
+            "version_protocole": "2.0",
             "type": "ping",
             "payload": {"horodatage_client": 12.5},
         }
@@ -405,7 +405,7 @@ def test_deserialise_un_message_json_du_protocole():
     message = message_depuis_json(
         json.dumps(
             {
-                "version_protocole": "1.0",
+                "version_protocole": "2.0",
                 "type": "ping",
                 "payload": {"horodatage_client": 12.5},
             }
@@ -419,7 +419,7 @@ def test_refuse_un_message_serveur_a_l_entree_client():
     assert (
         _code(
             {
-                "version_protocole": "1.0",
+                "version_protocole": "2.0",
                 "type": "snapshot",
                 "partie_id": "p1",
                 "tick": 1,
@@ -437,7 +437,7 @@ def test_action_non_action_refusee_par_action_depuis_dict():
     with pytest.raises(MessageInvalide) as info:
         action_depuis_dict(
             {
-                "version_protocole": "1.0",
+                "version_protocole": "2.0",
                 "type": "hello",
                 "payload": {"version_client": "0.1.0"},
             }

@@ -1,6 +1,6 @@
 # Contrat du serveur de joueurs (1.0)
 
-Ce dossier est le seul lien entre AieMaTour-Players, le serveur de jeu et le client. Il est **écrit à la main** (contrairement au reste de `contracts/`) et vit ici tant que le dépôt AieMaTour-Players n'existe pas ; il y sera alors déplacé.
+Ce dossier est le seul lien entre AieMaTour-Players, le serveur de jeu et le client. Il est **écrit à la main** (contrairement au reste de `contracts/`). La référence est dans le dépôt AieMaTour-Players (`contrat/`) ; ceci en est une copie, pour les tests du serveur de jeu.
 
 | Fichier | Contenu |
 | --- | --- |

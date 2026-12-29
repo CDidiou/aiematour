@@ -1,8 +1,0 @@
-{
-  "service": "aiematour",
-  "type": "annonce",
-  "id": "3f9a1c0b7d2e4a61",
-  "nom": "AieMaTour",
-  "port": 8765,
-  "version_protocole": "1.0"
-}

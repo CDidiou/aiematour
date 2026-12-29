@@ -19,6 +19,7 @@ class Participant:
     pseudo: str
     pret: bool = False
     camp: Literal["A", "B"] = "A"
+    compte: bool = False
 
 
 @dataclass
@@ -60,7 +61,13 @@ class GestionnaireSalons:
         self._lock = threading.RLock()
 
     def creer(
-        self, joueur_id: str, pseudo: str, mode: str, difficulte: str | None = None
+        self,
+        joueur_id: str,
+        pseudo: str,
+        mode: str,
+        difficulte: str | None = None,
+        *,
+        compte: bool = False,
     ) -> SalonInterne:
         if mode not in {"solo", "duel"}:
             raise SalonErreur("mode_invalide")
@@ -72,7 +79,7 @@ class GestionnaireSalons:
                 mode,
                 difficulte,
                 joueur_id,
-                [Participant(joueur_id, pseudo, camp="A")],
+                [Participant(joueur_id, pseudo, camp="A", compte=compte)],
             )
             self._salons[salon.salon_id] = salon
             self._salon_joueur[joueur_id] = salon.salon_id
@@ -121,7 +128,9 @@ class GestionnaireSalons:
                 raise SalonErreur("salon_introuvable")
             return salon
 
-    def rejoindre(self, joueur_id: str, pseudo: str, salon_id: str) -> SalonInterne:
+    def rejoindre(
+        self, joueur_id: str, pseudo: str, salon_id: str, *, compte: bool = False
+    ) -> SalonInterne:
         with self._lock:
             salon = self.obtenir(salon_id)
             if self._occupe(joueur_id):
@@ -134,7 +143,9 @@ class GestionnaireSalons:
             camp: Literal["A", "B"] = (
                 "B" if any(p.camp == "A" for p in salon.participants) else "A"
             )
-            salon.participants.append(Participant(joueur_id, pseudo, camp=camp))
+            salon.participants.append(
+                Participant(joueur_id, pseudo, camp=camp, compte=compte)
+            )
             self._salon_joueur[joueur_id] = salon_id
             return salon
 
@@ -283,6 +294,7 @@ class GestionnaireSalons:
                     "pret": p.pret,
                     "camp": p.camp,
                     "joueur_id": p.joueur_id,
+                    "compte": p.compte,
                 }
                 for p in salon.participants
             ],

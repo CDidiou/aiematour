@@ -20,6 +20,7 @@ from websockets.asyncio.client import ClientConnection, connect
 
 from aiematour.server.websocket_server import ServeurWebSocket
 from tests.support.network.ws_bench import Client, msg, recevoir
+from tests.support.tickets import payload_connexion
 
 
 @dataclass
@@ -37,10 +38,7 @@ class ServeurReel:
         self.clients.append(ws)
         await ws.send(msg("hello", {"version_client": "test"}))
         await recevoir(ws)
-        payload = {"pseudo": pseudo}
-        if jeton is not None:
-            payload["jeton_reprise"] = jeton
-        await ws.send(msg("connexion", payload))
+        await ws.send(msg("connexion", payload_connexion(pseudo, jeton)))
         return ws, await recevoir(ws)
 
     async def joueur(self, pseudo: str) -> Client:

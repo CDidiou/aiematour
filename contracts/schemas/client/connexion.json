@@ -2,7 +2,21 @@
   "$defs": {
     "ConnexionPayload": {
       "additionalProperties": false,
+      "description": "Arrivée avec un ``ticket``, ou reprise avec un ``jeton_reprise``.",
       "properties": {
+        "code_acces": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code Acces"
+        },
         "jeton_reprise": {
           "anyOf": [
             {
@@ -17,16 +31,21 @@
           "default": null,
           "title": "Jeton Reprise"
         },
-        "pseudo": {
-          "maxLength": 32,
-          "minLength": 1,
-          "title": "Pseudo",
-          "type": "string"
+        "ticket": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ticket"
         }
       },
-      "required": [
-        "pseudo"
-      ],
       "title": "ConnexionPayload",
       "type": "object"
     }
@@ -75,7 +94,7 @@
       "type": "string"
     },
     "version_protocole": {
-      "const": "1.0",
+      "const": "2.0",
       "title": "Version Protocole",
       "type": "string"
     }

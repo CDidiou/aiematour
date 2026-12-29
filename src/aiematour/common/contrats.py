@@ -4,9 +4,7 @@ Ce module génère, à partir du code (source de vérité), les fichiers que lit
 développeur de client qui ne connaît pas Python :
 
 - ``schemas/client/<type>.json`` et ``schemas/serveur/<type>.json`` : un schéma
-  JSON par message du protocole VP1.0 ;
-- ``schemas/decouverte/<type>.json`` : les deux datagrammes de la recherche
-  de serveur sur le réseau local ;
+  JSON par message du protocole 2.0 ;
 - ``constantes.json`` : le terrain, le temps de simulation, les camps, les
   limites réseau et les réactions, que le protocole ne transmet pas ;
 - ``catalogue.json`` : les personnages (informatif : le catalogue de jeu
@@ -32,13 +30,6 @@ from typing import Any
 
 from aiematour.common.camp import Camp
 from aiematour.common.characters import PERSONNAGES
-from aiematour.common.decouverte import (
-    PORT_DECOUVERTE,
-    SERVICE,
-    TAILLE_MAX_DATAGRAMME,
-    AnnonceServeur,
-    DemandeDecouverte,
-)
 from aiematour.common.identifiants import (
     IDENTIFIANT_TOUR,
     IDENTIFIANTS_REACTIONS,
@@ -73,7 +64,7 @@ DELAI_REACTION_S = 1.0
 # Codes de fermeture WebSocket émis par le serveur.
 CODES_FERMETURE = {
     "1002": "message invalide ou version de protocole incompatible",
-    "1008": "jeton de reprise invalide",
+    "1008": "connexion refusée : ticket, code, jeton de reprise ou délai",
     "4001": "connexion remplacée par une reprise de la session",
 }
 
@@ -90,14 +81,6 @@ def schemas() -> dict[str, dict[str, Any]]:
             schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
             schema["title"] = f"{direction}:{type_message}"
             resultat[f"schemas/{direction}/{type_message}.json"] = schema
-    for nom, datagramme in (
-        ("annonce", AnnonceServeur),
-        ("recherche", DemandeDecouverte),
-    ):
-        schema = datagramme.model_json_schema()
-        schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-        schema["title"] = f"decouverte:{nom}"
-        resultat[f"schemas/decouverte/{nom}.json"] = schema
     return resultat
 
 
@@ -111,12 +94,6 @@ def constantes() -> dict[str, Any]:
             "port_par_defaut": PORT_PAR_DEFAUT,
             "delai_reprise_s": DELAI_REPRISE_S,
             "codes_fermeture": CODES_FERMETURE,
-        },
-        "decouverte": {
-            "transport": "UDP",
-            "port": PORT_DECOUVERTE,
-            "service": SERVICE,
-            "taille_max_datagramme_octets": TAILLE_MAX_DATAGRAMME,
         },
         "simulation": {
             "frequence_hz": FREQUENCE_SIMULATION,

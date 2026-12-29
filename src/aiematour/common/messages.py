@@ -7,7 +7,7 @@ La validation porte sur la structure ; les règles métier restent au serveur.
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Generic, Literal, TypeVar, get_args
+from typing import Annotated, Any, Generic, Literal, Self, TypeVar, get_args
 
 from pydantic import (
     BaseModel,
@@ -32,13 +32,13 @@ class MessageInvalide(ValueError):
         self.type_message = type_message
 
 
-VERSION_PROTOCOLE = "1.0"
+VERSION_PROTOCOLE = "2.0"
 
 # Numéro du contrat statique publié dans ``contracts/`` (constantes du terrain,
 # table des ressources). Le serveur l'annonce dans ``welcome`` : un client le
 # compare à la copie qu'il embarque. À incrémenter quand le sens ou la valeur
 # d'une constante ou d'un identifiant publié change.
-VERSION_CONTRAT = 1
+VERSION_CONTRAT = 2
 
 Identifiant = Annotated[
     str, StringConstraints(min_length=1, max_length=64, strip_whitespace=True)
@@ -74,7 +74,7 @@ class ModeleStrict(BaseModel):
 class Enveloppe(ModeleStrict, Generic[PayloadT]):
     """Enveloppe commune. Les champs contextuels sont présents si applicables."""
 
-    version_protocole: Literal["1.0"]
+    version_protocole: Literal["2.0"]
     type: str
     payload: PayloadT
     partie_id: Identifiant | None = None
@@ -111,6 +111,7 @@ class Vide(ModeleStrict):
 class ProfilJoueur(ModeleStrict):
     pseudo: Pseudo
     joueur_id: Identifiant
+    compte: StrictBool  # faux pour un invité
 
 
 class ParticipantSalon(ModeleStrict):
@@ -120,6 +121,7 @@ class ParticipantSalon(ModeleStrict):
     # Identifiant public du joueur (celui de ``connecte.profil``) : il permet à un
     # client de se reconnaître dans le salon, deux joueurs pouvant avoir le même pseudo.
     joueur_id: Identifiant | None = None
+    compte: StrictBool = False
 
 
 class SalonPublic(ModeleStrict):
@@ -182,8 +184,6 @@ class EtatPublic(ModeleStrict):
 
 class HelloPayload(ModeleStrict):
     version_client: Annotated[str, StringConstraints(min_length=1, max_length=32)]
-    # Demandé par un serveur protégé ; absent sinon.
-    code_acces: Annotated[str, StringConstraints(max_length=128)] | None = None
 
 
 class Hello(EnveloppeClient[HelloPayload]):
@@ -192,8 +192,20 @@ class Hello(EnveloppeClient[HelloPayload]):
 
 
 class ConnexionPayload(ModeleStrict):
-    pseudo: Pseudo
+    """Arrivée avec un ``ticket``, ou reprise avec un ``jeton_reprise``."""
+
+    ticket: Annotated[str, StringConstraints(min_length=1, max_length=2048)] | None = (
+        None
+    )
     jeton_reprise: Identifiant | None = None
+    # Invité seulement, quand l'instance en demande un.
+    code_acces: Annotated[str, StringConstraints(max_length=128)] | None = None
+
+    @model_validator(mode="after")
+    def un_seul_moyen(self) -> Self:
+        if (self.ticket is None) == (self.jeton_reprise is None):
+            raise ValueError("connexion demande un ticket ou un jeton_reprise")
+        return self
 
 
 class Connexion(EnveloppeClient[ConnexionPayload]):

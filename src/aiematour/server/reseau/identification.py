@@ -11,16 +11,26 @@ from typing import Any
 from websockets.asyncio.server import ServerConnection
 
 from aiematour.server.lobby_manager import GestionnaireSalons
+from aiematour.server.reseau.admission import Admission
 from aiematour.server.reseau.canal import CanalClient
 from aiematour.server.reseau.joueurs import Joueur, RegistreJoueurs
 from aiematour.server.reseau.parties import DiffusionParties
 from aiematour.server.reseau.salons import DiffuseurSalons
+from aiematour.server.reseau.tickets import TicketRefuse, VerificateurTickets
 
 logger = logging.getLogger(__name__)
 
 # Code de fermeture (plage privée 4000-4999) envoyé à une connexion remplacée par
 # une reprise de session : le client sait qu'il ne doit pas se reconnecter en boucle.
 CODE_CONNEXION_REMPLACEE = 4001
+
+MOTIFS_DE_REFUS = {
+    "ticket_invalide": "Ticket invalide.",
+    "ticket_autre_instance": "Ce ticket est destiné à un autre serveur.",
+    "ticket_expire": "Ticket expiré.",
+    "ticket_deja_utilise": "Ce ticket a déjà servi.",
+    "acces_refuse": "Accès refusé : code d'accès absent ou faux.",
+}
 
 
 class Identification:
@@ -34,6 +44,8 @@ class Identification:
         horloge: Callable[[], float],
         delai_reconnexion_s: int,
         fermer_en_fond: Callable[[ServerConnection, int, str], None],
+        tickets: VerificateurTickets,
+        admission: Admission,
     ) -> None:
         self.registre = registre
         self.salons = salons
@@ -42,6 +54,8 @@ class Identification:
         self._horloge = horloge
         self.delai_reconnexion_s = delai_reconnexion_s
         self._fermer_en_fond = fermer_en_fond
+        self.tickets = tickets
+        self.admission = admission
 
     async def connexion(self, canal: CanalClient, payload: dict[str, Any]) -> bool:
         """Identification d'un nouveau joueur, ou reprise de session avec jeton."""
@@ -77,8 +91,24 @@ class Identification:
             joueur.expire_a = None
             remplacee = joueur.websocket
         else:
+            # Aucun ``await`` entre la vérification et la consommation : deux
+            # connexions avec le même ticket ne peuvent pas passer toutes deux.
+            try:
+                ticket = self.tickets.verifier(payload["ticket"])
+            except TicketRefuse as refus:
+                return await self._rejeter(canal, refus.code)
+            if not ticket.compte and not self.admission.autoriser_invite(
+                canal, payload.get("code_acces")
+            ):
+                return await self._rejeter(canal, "acces_refuse")
+            self.tickets.consommer(ticket)
             jid = uuid.uuid4().hex
-            joueur = Joueur(jid, payload["pseudo"], secrets.token_urlsafe(32))
+            joueur = Joueur(
+                jid,
+                ticket.pseudo or self._pseudo_invite(),
+                secrets.token_urlsafe(32),
+                compte=ticket.compte,
+            )
             self.registre.joueurs[jid] = joueur
         joueur.canal = canal
         canal.joueur = joueur
@@ -91,7 +121,11 @@ class Identification:
         await canal.envoyer(
             "connecte",
             {
-                "profil": {"pseudo": joueur.pseudo, "joueur_id": joueur.joueur_id},
+                "profil": {
+                    "pseudo": joueur.pseudo,
+                    "joueur_id": joueur.joueur_id,
+                    "compte": joueur.compte,
+                },
                 "jeton_reprise": joueur.jeton,
             },
         )
@@ -111,6 +145,17 @@ class Identification:
                     await canal.envoyer("salon", {"salon": self.salons.public(salon)})
                     self.diffusion.servir_spectateur(canal, joueur.joueur_id)
         return True
+
+    async def _rejeter(self, canal: CanalClient, code: str) -> bool:
+        await self.admission.exclure(canal, code, MOTIFS_DE_REFUS[code])
+        return False
+
+    def _pseudo_invite(self) -> str:
+        """``Invité-`` et 4 chiffres, unique parmi les joueurs connus."""
+        pris = {joueur.pseudo for joueur in self.registre.joueurs.values()}
+        while (pseudo := f"Invité-{secrets.randbelow(10000):04d}") in pris:
+            pass
+        return pseudo
 
     def liaison_perdue(self, joueur: Joueur) -> None:
         """La connexion actuelle du joueur est fermée : le délai de reprise court."""

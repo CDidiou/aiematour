@@ -1,10 +1,11 @@
 {
-  "version_protocole": "1.0",
+  "version_protocole": "2.0",
   "type": "connecte",
   "payload": {
     "profil": {
       "pseudo": "Alice",
-      "joueur_id": "j-alice"
+      "joueur_id": "j-alice",
+      "compte": false
     },
     "jeton_reprise": "tok-9f3a"
   },

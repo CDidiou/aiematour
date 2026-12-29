@@ -37,7 +37,7 @@ def brut(type_message, payload, **enveloppe):
     """Message client *sans* validation locale : pour envoyer ce que le protocole refuse."""
     return json.dumps(
         {
-            "version_protocole": "1.0",
+            "version_protocole": "2.0",
             "type": type_message,
             "payload": payload,
             **enveloppe,

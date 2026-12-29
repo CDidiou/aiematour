@@ -17,6 +17,7 @@ from websockets.asyncio.server import serve
 
 from aiematour.common.protocol import encoder_message
 from aiematour.server.websocket_server import ServeurWebSocket
+from tests.support.tickets import payload_connexion
 
 DELAI_RECONNEXION = 60
 
@@ -33,7 +34,7 @@ def msg(type_, payload=None, **enveloppe):
     """Message client encodé ; ``enveloppe`` ajoute des champs (ex. ``partie_id``)."""
     return encoder_message(
         {
-            "version_protocole": "1.0",
+            "version_protocole": "2.0",
             "type": type_,
             "payload": payload or {},
             **enveloppe,
@@ -155,10 +156,7 @@ class Banc:
     async def ouvrir(self, pseudo, jeton=None):
         """Handshake complet ; renvoie (socket, welcome, réponse à connexion)."""
         ws, welcome = await self.saluer()
-        payload = {"pseudo": pseudo}
-        if jeton is not None:
-            payload["jeton_reprise"] = jeton
-        await ws.send(msg("connexion", payload))
+        await ws.send(msg("connexion", payload_connexion(pseudo, jeton)))
         return ws, welcome, await recevoir(ws)
 
     async def joueur(self, pseudo: str) -> Client:
