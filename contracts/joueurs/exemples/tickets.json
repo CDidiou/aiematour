@@ -1,0 +1,49 @@
+{
+  "instance": "maison",
+  "kid": "exemple-1",
+  "tolerance_s": 30,
+  "cas": [
+    {
+      "nom": "compte_valide",
+      "horloge": 1800000010,
+      "erreur": null,
+      "ticket": "eyJhbGciOiJFZERTQSIsImtpZCI6ImV4ZW1wbGUtMSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhaWVtYXRvdXItam91ZXVycyIsImF1ZCI6Im1haXNvbiIsInN1YiI6IjNmMmE5YzFlNWI3ZDRlMDhhMWM2ZjBiMmQ5ZTRhNzEzIiwidHlwZSI6ImNvbXB0ZSIsInBzZXVkbyI6IkFsaWNlIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDAxMjAsImp0aSI6IjliMWQ0ZjdhMmM4ZTQwYjZhNWQzZTFmMDljN2IyYTY0In0.VT7plmZMMf8SqVLdWKkWHQlqfXvca2ODE0ZTYdgvIK7yisC3J-pKp-RahJ8kI40f3N7TmMq1eTVh-LtXBdnzDQ"
+    },
+    {
+      "nom": "invite_valide",
+      "horloge": 1800000010,
+      "erreur": null,
+      "ticket": "eyJhbGciOiJFZERTQSIsImtpZCI6ImV4ZW1wbGUtMSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhaWVtYXRvdXItam91ZXVycyIsImF1ZCI6Im1haXNvbiIsInN1YiI6ImMwZGU0YTExYjJmMzRkNWU5YTdjMWUzZjViOGQyYTQwIiwidHlwZSI6Imludml0ZSIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDAwMTIwLCJqdGkiOiIxYTJiM2M0ZDVlNmY0NzA4OWEwYjFjMmQzZTRmNWE2YiJ9.hpamlWB8zGTMW6jMjvxN8sJE7-q4QSNvMFo7TqhkGdXq5B6mMVFfq34OAlCj1JCfrtNjzAef8c58cKCyy7jhCQ"
+    },
+    {
+      "nom": "expire",
+      "horloge": 1800000200,
+      "erreur": "ticket_expire",
+      "ticket": "eyJhbGciOiJFZERTQSIsImtpZCI6ImV4ZW1wbGUtMSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhaWVtYXRvdXItam91ZXVycyIsImF1ZCI6Im1haXNvbiIsInN1YiI6IjNmMmE5YzFlNWI3ZDRlMDhhMWM2ZjBiMmQ5ZTRhNzEzIiwidHlwZSI6ImNvbXB0ZSIsInBzZXVkbyI6IkFsaWNlIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDAxMjAsImp0aSI6IjliMWQ0ZjdhMmM4ZTQwYjZhNWQzZTFmMDljN2IyYTY0In0.VT7plmZMMf8SqVLdWKkWHQlqfXvca2ODE0ZTYdgvIK7yisC3J-pKp-RahJ8kI40f3N7TmMq1eTVh-LtXBdnzDQ"
+    },
+    {
+      "nom": "autre_instance",
+      "horloge": 1800000010,
+      "erreur": "ticket_autre_instance",
+      "ticket": "eyJhbGciOiJFZERTQSIsImtpZCI6ImV4ZW1wbGUtMSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhaWVtYXRvdXItam91ZXVycyIsImF1ZCI6ImFpbGxldXJzIiwic3ViIjoiM2YyYTljMWU1YjdkNGUwOGExYzZmMGIyZDllNGE3MTMiLCJ0eXBlIjoiY29tcHRlIiwicHNldWRvIjoiQWxpY2UiLCJpYXQiOjE4MDAwMDAwMDAsImV4cCI6MTgwMDAwMDEyMCwianRpIjoiOWIxZDRmN2EyYzhlNDBiNmE1ZDNlMWYwOWM3YjJhNjQifQ.HxUUhNIPTb8rvWhF7YczQhE8JePvz7pBRV3lpnkfWLJkdayq1gm6rtbEAhLV12BxZpI7F5iKOixuqAnJcqLnBg"
+    },
+    {
+      "nom": "signature_fausse",
+      "horloge": 1800000010,
+      "erreur": "ticket_invalide",
+      "ticket": "eyJhbGciOiJFZERTQSIsImtpZCI6ImV4ZW1wbGUtMSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhaWVtYXRvdXItam91ZXVycyIsImF1ZCI6Im1haXNvbiIsInN1YiI6IjNmMmE5YzFlNWI3ZDRlMDhhMWM2ZjBiMmQ5ZTRhNzEzIiwidHlwZSI6ImNvbXB0ZSIsInBzZXVkbyI6IkFsaWNlIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDAxMjAsImp0aSI6IjliMWQ0ZjdhMmM4ZTQwYjZhNWQzZTFmMDljN2IyYTY0In0.AZ_E6VwrPOx2FUOMqze7m_7A27TFOQlPAJnRRuI2MHzce4E_D_tydv_xRPVf7kn104xadYXUvq6n-xYzcxmKDA"
+    },
+    {
+      "nom": "cle_inconnue",
+      "horloge": 1800000010,
+      "erreur": "ticket_invalide",
+      "ticket": "eyJhbGciOiJFZERTQSIsImtpZCI6ImV4ZW1wbGUtaW5jb25udSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhaWVtYXRvdXItam91ZXVycyIsImF1ZCI6Im1haXNvbiIsInN1YiI6IjNmMmE5YzFlNWI3ZDRlMDhhMWM2ZjBiMmQ5ZTRhNzEzIiwidHlwZSI6ImNvbXB0ZSIsInBzZXVkbyI6IkFsaWNlIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDAxMjAsImp0aSI6IjliMWQ0ZjdhMmM4ZTQwYjZhNWQzZTFmMDljN2IyYTY0In0.G8sAcTklZQHhVcAOkioRbrrpXofBlJp-M21qbxD__K-nqgzyughGvCSCweqTSxV00yKxPXMo7so19coNjJw8Cg"
+    },
+    {
+      "nom": "compte_sans_pseudo",
+      "horloge": 1800000010,
+      "erreur": "ticket_invalide",
+      "ticket": "eyJhbGciOiJFZERTQSIsImtpZCI6ImV4ZW1wbGUtMSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhaWVtYXRvdXItam91ZXVycyIsImF1ZCI6Im1haXNvbiIsInN1YiI6IjNmMmE5YzFlNWI3ZDRlMDhhMWM2ZjBiMmQ5ZTRhNzEzIiwidHlwZSI6ImNvbXB0ZSIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDAwMTIwLCJqdGkiOiI5YjFkNGY3YTJjOGU0MGI2YTVkM2UxZjA5YzdiMmE2NCJ9.q7PcNjN006u86FcFxAVsnRrQ6e37Mf91d-FDPspnuvtmSf_QkOf3PFDh7zTlyFEzsJIV7MdkA_vQ8fDUeIRICg"
+    }
+  ]
+}

@@ -188,6 +188,8 @@ Décisions du 28 décembre 2026. La description est dans `authentification/token
 - **Statistiques : duels entre deux comptes différents seulement.** Un duel interrompu par une coupure n'est ni une victoire ni une défaite ; il est compté à part.
 - **Journal des résultats par instance**, pour annuler et recalculer après un abus.
 - **Annuaire sur le serveur de joueurs.** Les instances y sont inscrites par l'administrateur ; accord et signalements viendront avec le premier fournisseur tiers.
+- **Ticket : JWT signé Ed25519, valable 2 minutes.**
+- **Protocole de jeu 2.0** : le code d'accès passe de `hello` à `connexion`, et `joueur_id` reste propre à la session de jeu.
 - **Serveur de joueurs dans un dépôt séparé**, AieMaTour-Players. Son hébergement de production ne conditionne pas l'architecture.
 
 ## Évolutions non décidées

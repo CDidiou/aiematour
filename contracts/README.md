@@ -13,6 +13,8 @@ Ce dossier permet d'écrire un client (Godot, web, autre) sans lire le code Pyth
 | `examples/client/`, `examples/serveur/` | un message valide de référence par type (certains types ont plusieurs variantes) |
 | `examples/invalides/` | messages client que le serveur doit rejeter |
 
+Le contrat du serveur de joueurs (tickets et API, V7) est à part, dans `joueurs/`.
+
 ## À savoir avant de coder
 
 - Un message par trame WebSocket texte, JSON UTF-8, 4 096 octets au plus. Port par défaut 8765, en `ws://`.

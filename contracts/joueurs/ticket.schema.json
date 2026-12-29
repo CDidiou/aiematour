@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contenu d'un ticket d'accès",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iss",
+    "aud",
+    "sub",
+    "type",
+    "iat",
+    "exp",
+    "jti"
+  ],
+  "properties": {
+    "iss": {
+      "const": "aiematour-joueurs"
+    },
+    "aud": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{3,32}$",
+      "description": "Identifiant de l'instance destinataire"
+    },
+    "sub": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "Identifiant du compte, ou identifiant tiré au hasard pour un invité"
+    },
+    "type": {
+      "enum": [
+        "compte",
+        "invite"
+      ]
+    },
+    "pseudo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "iat": {
+      "type": "integer",
+      "description": "Émission, en secondes Unix"
+    },
+    "exp": {
+      "type": "integer",
+      "description": "iat + 120"
+    },
+    "jti": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "Identifiant unique du ticket"
+    }
+  },
+  "if": {
+    "properties": {
+      "type": {
+        "const": "compte"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "pseudo"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "pseudo"
+      ]
+    }
+  }
+}

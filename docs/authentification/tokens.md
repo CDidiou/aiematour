@@ -165,11 +165,16 @@ L'accord à accepter pour entrer dans l'annuaire et le signalement par les joueu
 - Sur le réseau local, les clients peuvent joindre une instance en `ws://`. Un ticket y circule en clair : ce risque est accepté.
 - Les clés privées des tickets restent sur le serveur de joueurs. Les secrets d'une instance restent dans sa configuration.
 
-## 10. Points ouverts
+## 10. Valeurs et points ouverts
 
-- **Pseudos** : interdire aux comptes le préfixe réservé aux invités.
-- **Valeurs** : durée d'un ticket, délai entre `hello` et `connexion` (proposition : 10 s), durée de la session de compte, nombre de tickets invités par adresse.
-- **Protocole** : ticket dans `connexion`, pseudo devenu inutile ; numéro de la nouvelle version.
-- **Hébergement de production** du serveur de joueurs.
+| Valeur | Choix |
+|---|---|
+| Durée d'un ticket | 2 minutes |
+| Tolérance d'horloge | 30 s (proposition) |
+| Délai entre `welcome` et `connexion` | 10 s (proposition) |
+| Durée d'une session de compte | 90 jours (proposition) |
+| Tickets invités par adresse | 20 par tranche de 10 minutes (proposition) |
+
+Le format du ticket et l'API sont dans `contracts/joueurs/` ; l'évolution du protocole de jeu dans `authentification/protocole-2.md`. Reste ouvert : l'hébergement de production du serveur de joueurs.
 
 Les étapes de réalisation sont dans `development/roadmap.md`.
