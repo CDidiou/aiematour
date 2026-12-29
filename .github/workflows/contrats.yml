@@ -1,0 +1,33 @@
+# Les copies de contrats doivent rester identiques à leur référence.
+name: Contrats
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # la référence peut changer sans commit ici
+  workflow_dispatch:
+
+jobs:
+  copies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/checkout@v5
+        with:
+          repository: CDidiou/AieMaTour-Players
+          ref: main
+          path: players
+
+      - name: Compare the players contract with its reference
+        run: |
+          for f in ticket.schema.json exemples; do
+            diff -r --strip-trailing-cr "players/contrat/$f" "contracts/joueurs/$f" || status=1
+          done
+          if [ -n "$status" ]; then
+            echo "::error::contracts/joueurs diffère de AieMaTour-Players/contrat : recopier la référence."
+            exit 1
+          fi

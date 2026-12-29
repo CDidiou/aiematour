@@ -7,8 +7,8 @@ network:
   port: 8765         # 0 : le système choisit un port libre (annoncé au démarrage)
 
 identity:
-  name: AieMaTour    # nom du serveur
-  instance_id: maison  # identifiant dans l'annuaire du serveur de joueurs
+  name: AieMaTour Maison   # nom du serveur
+  instance_id: yoga  # identifiant dans l'annuaire du serveur de joueurs
 
 logging:
   enabled: true
