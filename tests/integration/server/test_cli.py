@@ -1,6 +1,5 @@
 """Tests du point d’entrée CLI sans ouvrir de socket réseau."""
 
-import os
 import importlib
 import runpy
 import sys
@@ -151,9 +150,7 @@ def test_le_code_acces_est_charge_depuis_le_fichier_env(tmp_path, monkeypatch):
 
 def test_un_code_d_acces_dans_le_yaml_est_refuse(tmp_path):
     fichier = tmp_path / "s.yaml"
-    fichier.write_text(
-        "security:\n  access_code: code-secret-yaml\n", encoding="utf-8"
-    )
+    fichier.write_text("security:\n  access_code: code-secret-yaml\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="AIEMATOUR_ACCESS_CODE") as erreur:
         cli._config_effective(fichier, None, None)

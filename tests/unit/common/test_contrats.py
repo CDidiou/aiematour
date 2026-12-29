@@ -209,7 +209,7 @@ SERVEUR = Path(__file__).resolve().parents[3] / "src" / "aiematour" / "server"
 def _codes_emis_par_le_serveur() -> set[str]:
     """Codes littéraux passés à ``refuser(demande, code, ...)`` ou levés par un salon."""
     codes: set[str] = set()
-    for fichier in SERVEUR.glob("*.py"):
+    for fichier in SERVEUR.rglob("*.py"):
         for noeud in ast.walk(ast.parse(fichier.read_text(encoding="utf-8"))):
             if not isinstance(noeud, ast.Call):
                 continue

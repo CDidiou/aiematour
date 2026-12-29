@@ -9,7 +9,7 @@ resolution-markers = [
 
 [[package]]
 name = "aiematour"
-version = "6.1.0"
+version = "7.0.0b0"
 source = { editable = "." }
 dependencies = [
     { name = "pydantic" },

@@ -7,8 +7,9 @@ import asyncio
 import logging
 import os
 from collections.abc import Callable, Sequence
-from dotenv import load_dotenv
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 from aiematour.common.decouverte import PORT_DECOUVERTE
 from aiematour.server.config_server import (
@@ -99,7 +100,7 @@ def _config_effective(
         "access_code": code_acces,
     }
     if not surcharges and not limites and securite == config.security.model_dump():
-        return config        
+        return config
     reseau = ConfigurationReseau.model_validate(
         {**config.network.model_dump(), **surcharges}
     )

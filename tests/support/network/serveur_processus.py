@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 HOTE_LOCAL = "127.0.0.1"
 HOTE_LAN = "0.0.0.0"
-DELAI_DEMARRAGE_S = 10.0
+DELAI_DEMARRAGE_S = 20.0
 DELAI_ARRET_S = 5.0
 INTERVALLE_SONDE_S = 0.05
 
@@ -181,7 +181,8 @@ class ServeurProcessus:
                 return
             if self._horloge() >= fin:
                 raise ServeurProcessusErreur(
-                    f"Le serveur ne répond pas après {self._delai_demarrage_s:g} s."
+                    f"Le serveur ne répond pas après {self._delai_demarrage_s:g} s : "
+                    f"{self._fin_du_journal()}"
                 )
             self._pause(INTERVALLE_SONDE_S)
 
