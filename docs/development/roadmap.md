@@ -111,6 +111,16 @@ Un proxy inverse termine le `wss://` et relaie en `ws://` vers le serveur. Préa
 
 Les étapes se suivent dans cet ordre.
 
+Cadre retenu :
+
+- un seul serveur de joueurs est actif, dans une version fixe ; il fait référence pour les versions des autres composants ;
+- rien n'est encore déployé auprès de joueurs : aucune rétrocompatibilité n'est nécessaire ;
+- l'annuaire des instances reste un fichier YAML, modifié par le seul administrateur ;
+- les comptes et les sessions sont en SQLite, isolés dans un module ;
+- une session expire au bout de 90 jours, sans renouvellement ;
+- le client conserve la session dans ses données d'application, sans protection supplémentaire ;
+- le jeton de reprise circule en clair en `ws://` sur le réseau local : compromis accepté.
+
 ### Étape 1 — Remise à niveau
 
 **Critères de sortie :** suite de tests réussie, code d'accès lu depuis `.env` et refusé dans le YAML ; chaque dépôt annonce sa version à partir d'une seule source ; la CI d'intégration du client teste le serveur courant.
@@ -139,7 +149,36 @@ Séparer l'admission, l'identification et la reprise, les salons et la diffusion
 
 ### Étape 7 — Résultats et statistiques
 
-**Critères de sortie :** résultats signés enregistrés une seule fois ; duels interrompus comptés à part ; annulation des résultats d'une instance et recalcul vérifiés.
+Travaux attendus, dans l'ordre :
+
+1. **Trace des tickets** : le serveur de joueurs enregistre les tickets qu'il délivre, pour n'accepter un résultat que sur des joueurs envoyés à l'instance qui le transmet.
+2. **Clés des instances** : générer une paire de clés par serveur de jeu ; ajouter la clé publique à la déclaration de l'instance dans `joueurs.yaml` ; la clé privée reste sur le serveur de jeu.
+3. **Réception des résultats** : résultat signé par l'instance, enregistré une seule fois pour un couple `(instance_id, partie_id)`, même retransmis.
+4. **File d'attente côté serveur de jeu** (*outbox*) : un résultat est écrit sur disque avant l'envoi, et y reste jusqu'à l'accusé de réception ; les envois reprennent après un redémarrage.
+5. **Statistiques** : calculées par une requête SQL sur le journal des résultats, sans compteurs ni table de statistiques ; affichage dans le client.
+
+**Critères de sortie :** résultats signés enregistrés une seule fois ; résultat conservé quand le serveur de joueurs est arrêté ou que le serveur de jeu redémarre, puis transmis ; résultat refusé s'il porte sur un joueur sans ticket pour l'instance ; duels interrompus comptés à part ; annulation des résultats d'une instance et recalcul vérifiés.
+
+### Étape 8 — Versions et compatibilité
+
+Travaux attendus : un document `development/versions.md` qui liste les versions du client, du serveur de jeu, du serveur de joueurs et du protocole, et indique lesquelles sont compatibles ; le serveur de joueurs impose la version minimale du client et du serveur de jeu. La version de contrat reste une information (avertissement du client) ; une version de protocole différente est déjà refusée au `hello`.
+
+Point à trancher à l'engagement : le serveur de jeu n'appelle le serveur de joueurs que pour les résultats. Sa version peut y être contrôlée, ou bien le serveur de joueurs indique au client la version minimale à exiger du serveur de jeu.
+
+**Critères de sortie :** document publié ; un client trop ancien reçoit un message demandant la mise à jour ; un serveur de jeu trop ancien n'est pas utilisable.
+
+### Étape 9 — Inscription et gestion du compte par le joueur
+
+Travaux attendus :
+
+- inscription par le joueur depuis le client, activable dans la configuration du serveur de joueurs (`inscription.autorisee`) ;
+- adresse e-mail facultative à l'inscription, pour annoncer les nouvelles versions ; elle n'est montrée à aucun autre joueur et peut être retirée ;
+- changement de mot de passe par le joueur, avec l'ancien mot de passe ; ses autres sessions sont fermées ;
+- `authentification/tokens.md`, qui réserve la création des comptes à l'administrateur, mis à jour.
+
+À trancher avant d'ouvrir l'inscription sur Internet : un compte dispense du code d'accès, donc une inscription libre laisse entrer n'importe qui. Protections possibles : limite d'inscriptions par adresse, code d'invitation ou activation par l'administrateur. La longueur minimale du mot de passe (4) est aussi à revoir.
+
+**Critères de sortie :** un nouveau joueur crée son compte et joue sans intervention de l'administrateur ; inscription refusée quand elle est désactivée ; mot de passe changé par le joueur ; l'administrateur peut lister les adresses e-mail et désactiver un compte.
 
 ## Versions ultérieures — non planifiées
 
@@ -148,6 +187,7 @@ Séparer l'admission, l'identification et la reprise, les salons et la diffusion
 | V6 | Spectateurs | Définir rôles, autorisations et données diffusées |
 | V8 | IA moins aléatoire | Définir le comportement attendu et ses critères d'évaluation |
 | V9 | Plusieurs cartes | Définir le contenu, la sélection et la compatibilité des cartes |
+| V10 | Accès aux tickets et aux résultats derrière un *repository* dans le serveur de joueurs | Étape 7 de la V7 terminée |
 
 ## Gouvernance
 
