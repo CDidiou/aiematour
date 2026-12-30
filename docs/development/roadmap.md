@@ -147,59 +147,6 @@ Séparer l'admission, l'identification et la reprise, les salons et la diffusion
 
 **Critères de sortie :** comptes créés par l'administrateur, premier écran, session conservée et révocable, instances à plusieurs adresses, instance privée.
 
-### Préalable aux étapes 7 à 9 — Socle de ressources graphiques
-
-Avant d'engager les étapes 7 à 9, mettre en place et valider le socle de distribution des ressources graphiques, sans encore développer les portraits communautaires ni le Mode amusant.
-
-Travaux attendus :
-- définir un catalogue de thèmes par serveur, avec un thème classique intégré au client comme solution de repli ;
-- publier les thèmes sous forme de publications immuables et identifiables ; une modification produit une nouvelle publication plutôt que de modifier les fichiers déjà publiés ;
-- fournir un manifeste par publication, avec pour chaque ressource son identifiant logique, son format, sa taille et son empreinte SHA-256 ;
-- faire gérer par Godot le téléchargement, la vérification et le cache local, adressé par empreinte de contenu ;
-- télécharger dans des fichiers temporaires, vérifier taille et empreinte, puis rendre les ressources disponibles de façon atomique ;
-- valider le parcours sur PC et Android, y compris le retour au thème classique en cas d'indisponibilité ou d'échec ;
-- prévoir un comportement hors ligne explicite : réutiliser les ressources déjà vérifiées et ne pas considérer une ressource absente comme disponible.
-
-Le client Godot est responsable de l'affichage, du téléchargement et du cache. Players est responsable des publications, des manifestes, des autorisations et de la distribution. Le serveur de jeu Python ne connaît pas les thèmes ni les ressources graphiques.
-
-Les formats chargés dynamiquement doivent rester simples et contrôlés (images et données de thème validées). Ne pas charger de scènes `.tscn`, de ressources `.tres` ou de scripts arbitraires fournis par un serveur.
-
-**Critères de sortie :** un thème publié par Players est listé puis téléchargé par Godot sur PC et Android ; les fichiers sont vérifiés avant utilisation et réutilisés depuis le cache lorsqu'ils sont inchangés ; une publication défectueuse ou indisponible ne bloque pas le jeu et permet le repli sur le thème classique ; une publication déjà utilisée reste cohérente même après la publication d'une nouvelle version.
-
-3 phases:
-Le socle A/B est utile même sans aucune fonctionnalité communautaire.
-Le Mode amusant est une extension de ce mécanisme existant.
-
-Phase A — Socle de ressources
-- Catalogue des thèmes par serveur.
-- Publications immuables.
-- Manifestes SHA-256.
-- Distribution par Players.
-- Téléchargement Godot.
-- Cache local.
-- Chargement dynamique des ressources.
-- Thème classique embarqué.
-- Tests PC et Android.
-
-Phase B — Personnalisation des thèmes
-- Administration des thèmes.
-- Ajout et modification des ressources.
-- Prévisualisation.
-- Publication et retour arrière.
-- Choix individuel dans le salon.
-- Configuration figée pour une partie.
-
-Phase C — Fonctionnalités communautaires
-- Réception et gestion des selfies.
-- Génération des portraits.
-- Consentements.
-- Modération.
-- Composition des six représentants.
-- Mode amusant.
-
-
-
-
 ### Étape 7 — Résultats et statistiques
 
 Travaux attendus, dans l'ordre :
@@ -221,7 +168,7 @@ Point à trancher à l'engagement : le serveur de jeu n'appelle le serveur de jo
 Il faut distinguer trois versions indépendantes :
 - Version logicielle : client Godot, serveur Python, Players.
 - Version du protocole : compatibilité des échanges.
-- Version des contenus : publications des thèmes et portraits.
+- Version des contenus : publications des thèmes et portraits (introduite avec le socle graphique, après l'étape 9).
 Une modification d'un portrait ne doit pas nécessiter une nouvelle version du client.
 
 Inversement, une modification du fonctionnement du chargeur de thèmes peut nécessiter une version minimale du client.
@@ -240,6 +187,30 @@ Travaux attendus :
 L'inscription demande un **code d'invitation**, unique et partagé, que l'administrateur peut changer : un compte dispense du code d'accès, une inscription libre laisserait donc entrer n'importe qui. Le code ne sert qu'à l'inscription ; il n'est pas écrit dans les fichiers versionnés, et les essais sont limités par adresse. La longueur minimale du mot de passe (4) est à revoir avant d'ouvrir l'inscription sur Internet.
 
 **Critères de sortie :** un nouveau joueur crée son compte et joue sans intervention de l'administrateur ; inscription refusée quand elle est désactivée ou sans le bon code d'invitation ; mot de passe changé par le joueur ; l'administrateur peut lister les adresses e-mail et désactiver un compte.
+
+## Socle de ressources graphiques (après la V7, étape 9)
+
+**Objectif :** un thème publié par le serveur de joueurs est utilisable sans nouvel export du client. Ni portraits communautaires ni Mode amusant. Description : `explorations/display/theme_communautaire.md` ; arbitrages : `decisions.md`.
+
+### Phase A — Distribuer et appliquer un thème
+
+Travaux attendus :
+- catalogue de thèmes par serveur de jeu, avec le thème classique intégré au client (jamais téléchargé) ;
+- publication en ligne de commande sur le serveur de joueurs ; une publication est immuable ;
+- un manifeste par publication : identifiant logique, format, taille et empreinte SHA-256 de chaque ressource ;
+- choix du thème sur l'écran solo ou duel, mémorisé par serveur de jeu ;
+- téléchargement du thème choisi dès la sélection du serveur, ou au changement de thème ;
+- cache adressé par empreinte : fichier temporaire, vérification de la taille et de l'empreinte, puis mise à disposition ;
+- chargement des ressources embarquées et téléchargées derrière la même interface (`ThemeStore`) ;
+- limites de format, de dimensions et de poids fixées, et images du thème `medieval` mises à ces limites.
+
+**Critères de sortie :** sur PC et Android, le thème `medieval`, retiré de l'APK et publié par le serveur de joueurs, est listé, téléchargé, vérifié et appliqué ; il est réutilisé depuis le cache, y compris quand le téléchargement est impossible ; une publication défectueuse ou indisponible est signalée et le jeu reste jouable avec le thème classique ; le choix fait pour un serveur ne change pas celui d'un autre ; une nouvelle publication ne modifie pas les fichiers d'une partie en cours. Le serveur de jeu Python est inchangé.
+
+### Phase B — Confort (non engagée)
+
+Changement de thème depuis le salon (« Prêt » inactif pendant un téléchargement, aucun changement en partie), administration des thèmes, prévisualisation, retour à une publication précédente.
+
+Les fonctionnalités communautaires (selfies, portraits, Mode amusant) viennent ensuite et ne sont pas planifiées.
 
 ## Versions ultérieures — non planifiées
 

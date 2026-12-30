@@ -192,6 +192,22 @@ Décisions du 28 décembre 2026. La description est dans `authentification/token
 - **Protocole de jeu 2.0** : le code d'accès passe de `hello` à `connexion`, et `joueur_id` reste propre à la session de jeu.
 - **Serveur de joueurs dans un dépôt séparé**, AieMaTour-Players. Son hébergement de production ne conditionne pas l'architecture.
 
+## Ressources graphiques et variantes
+
+Décisions du 30 décembre 2026.
+
+- **Ordre :** validations en attente, étapes 7 à 9 de la V7, puis le socle graphique (phase A). Aucune dépendance technique n'impose le socle avant.
+- **Phase A réduite**, publication en ligne de commande. À sa réalisation, elle remplacera les décisions « Ressources embarquées » et « un thème demande un nouvel export » pour les thèmes autres que le classique.
+- **Thème classique intégré au client**, jamais téléchargé.
+- **Téléchargement anticipé** du thème choisi, dès la sélection du serveur et non au clic sur « Prêt ». Pas de configuration figée ni de salon obligatoire.
+- **Préférence de thème par serveur de jeu**, et non plus globale.
+- **Une seule image par personnage**, sur les cartes comme sur le terrain. Le Mode amusant la remplace à l'affichage ; l'image du thème reprend sa place si le portrait manque ou est retiré.
+- **Mode amusant :** disponible si le serveur de jeu le propose et y est autorisé. Tout joueur peut alors l'activer, invité ou non, avec ou sans portrait fourni.
+- **Valeurs de base des personnages et duel officiel fixes.**
+- **Profils d'IA réglés par chaque serveur de jeu** dans sa configuration, multiplicateurs compris, en solo seulement et dans des bornes.
+- **Variantes de partie** (énergie de départ, condition de victoire) : évolution du moteur non planifiée. En duel, une variante sera annoncée dans le salon et non comptée dans les statistiques.
+- **Reportés :** consentement et selfies, récompenses (exploration), iOS.
+
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :

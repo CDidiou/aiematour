@@ -44,47 +44,16 @@ scènes, scripts ou autres éléments de code arbitraire.
 
 ### 2.2 Configuration ludique officielle
 
-La configuration ludique officielle permet au serveur de personnaliser
-certains paramètres, sans lui donner la possibilité de redéfinir
-librement le jeu.
+Chaque serveur de jeu règle ses profils d'IA dans sa propre configuration, sans redéfinir le jeu.
 
-#### Paramètres personnalisables
+Pour le solo, un profil peut porter sur :
 
-Le principal domaine de personnalisation initial est le combat solo et
-le comportement de l'IA :
+-   la décision et l'anticipation de l'IA, son agressivité ou sa prudence ;
+-   les multiplicateurs des camps (points de vie, attaque, vitesse, coût), comme les difficultés actuelles.
 
--   niveaux de difficulté proposés ;
--   paramètres de décision et d'anticipation ;
--   agressivité ou prudence ;
--   comportement défensif, opportuniste ou équilibré ;
--   autres paramètres explicitement exposés par le moteur.
+Le serveur choisit le nombre et les noms des niveaux. Le moteur définit les paramètres autorisés, leurs bornes et leurs valeurs par défaut ; une configuration ne peut pas inventer un comportement.
 
-Chaque serveur peut définir ses propres profils, par exemple Facile,
-Normal et Difficile, avec des paramètres différents. Il peut aussi
-choisir le nombre et les noms de niveaux proposés.
-
-Le moteur définit toutefois les paramètres autorisés, leur
-signification, leurs bornes et leurs valeurs par défaut. Une
-configuration ne peut pas inventer un nouveau comportement en ajoutant
-des propriétés arbitraires.
-
-#### Éléments qui restent fixes
-
-Les caractéristiques fondamentales du jeu restent définies par le moteur
-:
-
--   caractéristiques des cartes ;
--   règles et effets des cartes ;
--   structure fondamentale des personnages ;
--   capacités et mécanismes de base ;
--   règles de combat et de résolution.
-
-En particulier, les caractéristiques des cartes ne sont pas modifiables
-par une configuration de serveur.
-
-Le code définit la signification des caractéristiques et les règles qui
-les utilisent ; la configuration peut seulement fournir des valeurs pour
-les paramètres explicitement prévus à cet effet.
+Restent fixes : les valeurs de base des personnages, leurs relations de force et les règles du duel officiel.
 
 ### 2.3 Configuration de l'instance
 
@@ -93,68 +62,34 @@ Elle décrit le serveur de jeu et les possibilités qu'il expose :
 -   identité et présentation du serveur ;
 -   options de partie proposées ;
 -   modes de jeu disponibles ;
--   publications graphiques et ludiques activées ;
+-   publications graphiques activées ;
 -   variantes autorisées sur cette instance ;
 -   politiques locales, par exemple l'autorisation du mode triche dans
     certains contextes.
 
-L'administrateur du serveur de jeu choisit les publications qu'il
-souhaite activer parmi celles que Players a validées et rendues
-accessibles.
+Les publications graphiques sont distribuées par Players ; les réglages
+ludiques restent dans la configuration du serveur de jeu.
 
-## 3. Variantes communautaires : un futur système de mods encadrés
+## 3. Variantes de partie (évolution du moteur, non planifiée)
 
-Une variante communautaire est une publication non officielle qui
-modifie certains paramètres du jeu dans les limites explicitement
-prévues par le moteur.
+Une variante change les **conditions d'une partie**, jamais les valeurs de base des personnages. Le moteur propose une liste fermée d'options ; le serveur de jeu choisit dans cette liste, avec les bornes du moteur.
 
-Exemple : une variante « Archer avantagé » pourrait modifier les
-caractéristiques autorisées de l'Archer, tout en conservant les
-caractéristiques des cartes et les règles fondamentales.
+| Exemple | État du moteur |
+|---|---|
+| Plus ou moins d'énergie au départ | Paramètre existant (`energie_initiale`), à exposer dans la configuration du serveur |
+| Victoire en détruisant la tour centrale, au lieu des trois tours | Option à ajouter au moteur |
 
-Une variante n'est donc pas une configuration ludique officielle
-ordinaire. Elle doit être identifiée comme non officielle et faire
-l'objet d'un cycle de validation et de publication spécifique.
+La pose libre des cartes relève d'un mode entraînement, en solo (§6.4). Elle demande une option du moteur, que le client doit connaître car il contrôle aussi la zone de pose.
 
-### 3.1 Qui peut créer et publier une variante ?
+### 3.1 Qui choisit ?
 
-Le choix retenu est le suivant :
+L'administrateur du serveur de jeu, dans sa configuration. Les options étant bornées par le moteur, aucune validation par Players n'est prévue. La soumission et la diffusion de variantes par Players pourront être étudiées avec les premiers fournisseurs tiers.
 
--   seul l'administrateur d'un serveur de jeu peut créer et soumettre
-    une variante ;
--   la variante est soumise à Players ;
--   Players valide ou refuse la publication ;
--   Players peut accepter une variante sans pour autant la diffuser ;
--   une variante acceptée et diffusée peut ensuite être activée par les
-    administrateurs des instances autorisées.
+### 3.2 Duel et statistiques
 
-Il n'est pas prévu, à court terme, de permettre aux joueurs de publier
-directement leurs propres variantes.
+Le duel officiel reste fixe et seul compté dans les statistiques. Un duel en variante est annoncé dans le salon avant d'être rejoint et n'est pas compté.
 
-L'architecture pourra toutefois évoluer ultérieurement vers un système
-où des membres de la communauté soumettent des variantes à
-l'administrateur d'un serveur.
-
-### 3.2 Validation et diffusion
-
-Le cycle envisagé est :
-
-1.  L'administrateur crée une variante à partir des paramètres
-    autorisés.
-2.  Il la soumet à Players.
-3.  Players contrôle le format, les valeurs, les compatibilités et les
-    capacités demandées.
-4.  Players accepte, refuse ou demande des modifications.
-5.  Une variante acceptée peut rester non diffusée.
-6.  Si elle est diffusée, les instances autorisées peuvent la récupérer
-    et l'activer.
-
-La validation de Players ne remplace pas celle du serveur Python. Le
-serveur de jeu doit vérifier que la variante est compatible avec sa
-version du moteur et qu'elle respecte les contraintes locales.
-
-Les variantes sont des données déclaratives. Elles ne contiennent jamais
-de code Python, GDScript ou autre code exécutable téléchargé.
+Les variantes sont des données déclaratives, sans code Python ni GDScript.
 
 ## 4. Salon et configuration d'une partie
 
@@ -275,9 +210,7 @@ bonus temporaires, événements aléatoires ou défis particuliers.
 
 ### 6.4 Mode entraînement
 
-Outils d'annulation ou de répétition d'un tour, informations
-supplémentaires, explications des décisions de l'IA et outils
-d'expérimentation.
+Mode solo : pose des cartes n'importe où, annulation ou répétition d'un tour, informations supplémentaires, explications des décisions de l'IA.
 
 ### 6.5 Présentation et ambiance
 
@@ -295,8 +228,8 @@ Deux notions doivent être distinguées :
 
 -   **Mode de jeu** : définit le cadre dans lequel une partie se déroule
     (solo, multijoueur, entraînement, etc.).
--   **Variante** : modifie certains paramètres d'un jeu existant (par
-    exemple, Archer avantagé).
+-   **Variante** : modifie les conditions d’une partie (par
+    exemple, départ avec plus d’énergie).
 
 Un mode de jeu peut autoriser plusieurs variantes. Une variante peut
 être compatible avec plusieurs modes.
@@ -316,7 +249,7 @@ publication, même si certaines ne sont pas implémentées à court terme :
   ---------------- -----------------------------------------------------
   `graphics`       Thèmes, portraits, sons, animations
   `ai`             Difficultés et comportements de l'IA
-  `game_variant`   Variantes encadrées des caractéristiques autorisées
+  `game_variant`   Variantes encadrées des conditions de partie
   `cheats`         Capacités spéciales exposées par le moteur
   `scenario`       Scénarios et conditions particulières
   `training`       Outils d'entraînement et d'expérimentation
@@ -333,16 +266,12 @@ utilisées lors de leur création.
 
 ### Players
 
--   gère les publications, leurs versions et leurs manifestes ;
--   contrôle les autorisations de publication et de diffusion ;
--   valide les variantes soumises ;
--   décide si une variante validée est diffusée ;
--   expose les publications accessibles à chaque instance.
+-   gère les publications graphiques, leurs versions et leurs manifestes ;
+-   n'intervient pas dans les profils d'IA ni dans les variantes.
 
 ### Serveur de jeu Python
 
--   s'identifie auprès de Players et récupère les configurations
-    autorisées ;
+-   lit ses profils d'IA et variantes dans sa configuration ;
 -   valide les données et leur compatibilité avec le moteur ;
 -   fait autorité sur les règles et les actions de jeu ;
 -   crée et conserve l'instantané ludique de chaque salon ;
@@ -377,49 +306,13 @@ utilisées.
 
 ## 11. Principes d'architecture à retenir
 
-1.  **Le moteur possède les règles fondamentales.** Les caractéristiques
-    des cartes et les mécanismes de base ne sont pas modifiables par
-    configuration.
-2.  **Les configurations officielles ont des limites explicites.** Les
-    serveurs peuvent personnaliser les profils d'IA, notamment pour le
-    solo, dans les paramètres prévus par le moteur.
-3.  **Players contrôle la publication et la diffusion.** Les
-    administrateurs créent et soumettent les variantes ; Players décide
-    de leur validation et de leur diffusion.
-4.  **Le salon possède les règles de la partie.** Les choix ludiques
-    sont figés à sa création ; les choix graphiques restent individuels.
-5.  **Le serveur Python fait autorité.** Il valide et applique la
-    configuration effective.
-6.  **Les variantes sont déclaratives.** Elles utilisent des capacités
-    explicitement exposées par le moteur et ne contiennent pas de code
-    exécutable.
-7.  **Les publications sont immuables et versionnées.** Une partie
-    conserve les références exactes des configurations qu'elle utilise.
+1.  **Le moteur possède les règles.** Il propose une liste fermée d'options ; les valeurs de base des personnages ne sont pas configurables.
+2.  **Le serveur de jeu choisit** ses profils d'IA et, à terme, ses variantes.
+3.  **Le duel officiel est fixe.** Un duel en variante est annoncé et non compté.
+4.  **Le salon possède les règles de la partie.** Les choix ludiques sont figés à sa création ; les choix graphiques restent individuels.
+5.  **Le serveur Python fait autorité.** Il valide et applique la configuration.
+6.  **Aucun code téléchargé.** Les variantes sont des données déclaratives.
 
-## 12. Périmètre recommandé pour la roadmap
+## 12. Périmètre
 
-À court terme, il faut préparer l'architecture sans développer le
-système complet de mods communautaires.
-
-Les travaux prioritaires peuvent être organisés ainsi :
-
-1.  Mettre en place le socle commun de publication, versionnement,
-    manifeste, validation et distribution.
-2.  Externaliser les ressources graphiques et mettre en place leur
-    téléchargement et leur cache côté Godot.
-3.  Externaliser les paramètres de l'IA et les profils de difficulté
-    propres à chaque instance.
-4.  Créer l'instantané immuable de configuration ludique à la création
-    d'un salon.
-5.  Conserver les identifiants et versions des configurations utilisées
-    pour chaque partie.
-
-La création, la soumission, la modération, la diffusion et le catalogue
-des variantes communautaires restent hors du périmètre immédiat. Les
-contrats et les points d'extension doivent toutefois être conçus pour
-les accueillir ultérieurement, sans imposer dès maintenant un système
-générique de plugins.
-
-Le principe directeur est de construire une distribution générique de
-données configurables et validées, tout en gardant le moteur maître de
-ses règles et de ses capacités.
+Rien n'est planifié. Ordre envisageable le moment venu : profils d'IA dans la configuration du serveur, options de partie dans le moteur, puis leur annonce dans le salon.

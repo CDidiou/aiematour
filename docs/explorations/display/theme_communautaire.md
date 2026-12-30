@@ -46,7 +46,7 @@ Players transmet au client une liste légère de métadonnées pour les thèmes 
 - indication du thème par défaut ;
 - référence au manifeste des ressources.
 
-Cette liste ne contient pas les images elles-mêmes. Les ressources sont téléchargées uniquement lorsque le joueur valide son choix et seulement si elles ne sont pas déjà présentes dans le cache ou si leur version a changé.
+Cette liste ne contient pas les images elles-mêmes. Le thème choisi est téléchargé dès la sélection du serveur, ou quand le joueur en change, et seulement pour les fichiers absents du cache. Le thème classique est intégré au client et n'est jamais téléchargé. La préférence de thème est mémorisée par serveur.
 
 Le nombre de thèmes et la taille de leurs métadonnées sont faibles à l'échelle du projet. Le coût principal réside dans les ressources graphiques, pas dans la transmission de la liste des thèmes.
 
@@ -76,12 +76,11 @@ Le choix du Mode amusant est individuel. Il ne modifie pas l'affichage des autre
 
 ### 3.1 Disponibilité de l'option
 
-Dans le salon :
+La disponibilité dépend seulement du serveur de jeu :
 
-- si le serveur propose la surcharge et que le joueur dispose des autorisations nécessaires, la case est activable ;
-- si le serveur ne propose pas la surcharge, la case est grisée ;
-- si le joueur n'a pas autorisé l'utilisation de ses portraits sur ce serveur, la case est grisée ;
-- si aucun portrait communautaire n'est disponible pour certains personnages, le portrait standard du thème est utilisé pour ces emplacements.
+- s'il propose la surcharge et y est autorisé, tout joueur peut l'activer, invité ou non, avec ou sans portrait fourni ;
+- sinon, la case est grisée ;
+- si aucun portrait communautaire n'est disponible pour un personnage, le portrait standard du thème est utilisé.
 
 L'option ne doit pas devenir un second système de thèmes ou de ressources graphiques généralistes. Elle reste une substitution limitée aux portraits.
 
@@ -98,7 +97,7 @@ Le jeu comporte six personnages :
 
 Le joueur peut fournir un selfie afin de préparer une série de six portraits, un par personnage. Le visage doit rester reconnaissable et les attributs visuels propres à chaque personnage doivent être conservés.
 
-Les portraits personnalisés sont utilisés dans les fiches, menus, cartes et interfaces. Ils ne remplacent pas les sprites animés du champ de bataille.
+Chaque personnage a une seule image, utilisée dans le catalogue, sur les cartes et sur le terrain. En Mode amusant, le portrait personnalisé la remplace partout. Les six personnages doivent rester distincts à petite taille sur un téléphone (coiffe, couleur, accessoire), surtout si un même joueur en représente plusieurs.
 
 L'administrateur de chaque serveur choisit manuellement les six représentants de sa communauté, un par personnage. Un même joueur peut représenter plusieurs personnages et certains emplacements peuvent conserver leur personnage standard.
 
@@ -134,7 +133,7 @@ La prévisualisation interactive en temps réel n'est pas nécessaire. Des propo
 Le système de consentement doit rester simple :
 
 - un accord du joueur pour générer les portraits génériques à partir de son selfie ;
-- une autorisation distincte pour l'utilisation sur chaque serveur ;
+- une autorisation distincte pour l'utilisation sur chaque serveur, qui indique que tous ses joueurs, invités compris, verront les portraits ;
 - le joueur peut autoriser le serveur A et refuser le serveur B ;
 - il peut retirer son autorisation pour un serveur sans affecter l'autre ;
 - la suppression globale du selfie entraîne la suppression des images associées.
@@ -178,101 +177,51 @@ Il faut distinguer la composition choisie/publiée par l'administrateur de la co
 
 Lorsqu'un joueur retire sa participation à un serveur ou qu'un portrait est bloqué centralement, Players vérifie si le portrait figure dans la composition publiée. Si c'est le cas, une surcharge de sécurité remplace ce portrait par le personnage standard correspondant dans la composition effective. Cette opération ne réécrit pas la composition éditoriale publiée.
 
-La vérification des droits doit être effectuée lors de la préparation des manifestes et des réponses de ticket, et pas uniquement au moment du retrait. L'administrateur local peut ensuite publier une nouvelle composition cohérente ; les surcharges de sécurité devenues inutiles peuvent alors être levées si tous les portraits sont toujours autorisés.
+La vérification des droits doit être effectuée lors de la préparation des manifestes, et pas uniquement au moment du retrait. L'administrateur local peut ensuite publier une nouvelle composition cohérente ; les surcharges de sécurité devenues inutiles peuvent alors être levées si tous les portraits sont toujours autorisés.
 
 Une partie déjà commencée peut se terminer avec les ressources déjà chargées. Les nouveaux tickets et les synchronisations suivantes doivent respecter les retraits. Une image déjà téléchargée localement ne peut pas être effacée à distance de façon garantie ; elle ne doit simplement plus être redistribuée et sa suppression peut être demandée lors d'une synchronisation ultérieure.
 
-## 7. Salon, choix individuels et passage à Prêt
+## 7. Choix individuels et téléchargement
 
-Le salon est le lieu où chaque joueur choisit l'apparence qu'il utilisera pour la prochaine partie.
+Chaque joueur fait deux choix indépendants, qui ne changent que son affichage :
 
-Chaque joueur dispose de deux choix indépendants :
+1. **Thème graphique**, parmi ceux du serveur, dont le classique.
+2. **Mode amusant**, si le serveur le propose.
 
-1. **Thème graphique** : choix parmi les thèmes proposés par le serveur, avec au moins un thème classique.
-2. **Mode amusant** : activation ou non de la surcharge des portraits communautaires, si elle est proposée et autorisée.
+### 7.1 Moment du choix
 
-Les choix sont individuels. Deux joueurs d'une même partie peuvent utiliser des thèmes différents et activer ou non la surcharge indépendamment.
+- Phase A : sur l'écran solo ou duel, avant tout salon.
+- Phase B : aussi dans le salon.
 
-### 7.1 Le salon est obligatoire lorsque le Mode amusant est proposé
+Le salon n'est pas obligatoire en solo et le protocole de jeu ne change pas.
 
-Si le serveur propose le Mode amusant, le passage par le salon est systématique, y compris en mode solo. Le client ne doit pas traverser furtivement le salon pour basculer automatiquement à l'état Prêt.
+### 7.2 Téléchargement
 
-Le joueur doit pouvoir voir les options, choisir son thème et décider s'il active la surcharge, puis cliquer explicitement sur Prêt.
+Il commence dès la sélection du serveur, pour le thème mémorisé (à défaut, le thème par défaut du serveur), puis à chaque changement de thème. Il porte sur les fichiers absents du cache. Tant qu'il n'est pas terminé, le client ne lance pas de partie avec ce thème et « Prêt » reste inactif.
 
-Si le serveur ne propose pas le Mode amusant, le comportement actuel du mode solo peut être conservé, sous réserve de la logique déjà en place.
+### 7.3 Échec
 
-En multijoueur, les joueurs passent par le salon et valident explicitement leur préparation.
+Le client ne bascule pas silencieusement sur le thème classique : il affiche l'erreur, propose de réessayer ou de revenir au classique.
 
-### 7.2 Le clic sur Prêt déclenche la synchronisation
+### 7.4 Pendant la partie
 
-Le téléchargement des ressources n'est pas déclenché à chaque changement de sélection dans le salon. Il commence lorsque le joueur clique sur **Prêt**.
-
-Cycle de préparation :
-
-1. **Non prêt** : le joueur choisit son thème et active ou non le Mode amusant. Les choix sont modifiables.
-2. **Clic sur Prêt** : le client verrouille les choix et demande à Players la configuration graphique à utiliser.
-3. **En cours** : Godot récupère la configuration et le manifeste, compare les empreintes avec son cache, télécharge les fichiers manquants ou modifiés, puis vérifie leur intégrité.
-4. **Prêt** : toutes les ressources nécessaires à la configuration sélectionnée sont disponibles localement et vérifiées.
-5. **Attente des autres joueurs** : la partie démarre lorsque tous les joueurs requis sont prêts.
-
-Le statut « Prêt » signifie donc que le joueur a validé ses choix et que toutes les ressources correspondant à une configuration précise sont disponibles localement.
-
-
-Cas du repli sur le thème classique
-
-Si le téléchargement du thème choisi échoue, on ne bascule pas silencieusement sur le thème classique.
-On présente une erreur et on propose explicitement au joueur de revenir au thème classique.
-
-Cela évite les mauvaises surprises et garantit que le choix affiché correspond au choix réellement utilisé.
-
-
-### 7.3 Verrouillage des choix
-
-- Avant le clic sur Prêt, le thème et le Mode amusant sont modifiables.
-- Dès le clic sur Prêt, les choix sont verrouillés.
-- Ils restent verrouillés pendant le téléchargement et une fois l'état Prêt atteint.
-- En cas d'échec de téléchargement ou de vérification, le client présente un état d'erreur explicite et permet de réessayer ou de revenir aux choix.
-- Après la partie, le retour au salon rend les choix de nouveau modifiables.
-
-Le joueur peut ainsi choisir un autre thème pour une revanche ou une nouvelle partie. Aucun changement de thème ou de portraits n'est effectué en cours de partie.
-
-### 7.4 Configuration figée pour la partie
-
-Au clic sur Prêt, le client doit obtenir une configuration graphique cohérente et identifiable, comprenant notamment :
-
-- l'identifiant et la version du thème ;
-- la version de la surcharge communautaire, si elle est activée ;
-- les portraits communautaires effectivement autorisés et retenus pour ce joueur ;
-- le manifeste des fichiers nécessaires et leurs empreintes SHA-256.
-
-Cette configuration est figée pour la partie. Une modification ultérieure par l'administrateur ne doit pas changer silencieusement les ressources d'un joueur déjà en cours de préparation ou déjà prêt.
-
-Si l'administrateur modifie le thème ou la surcharge pendant cette période, la nouvelle configuration sera prise en compte lors d'une préparation ultérieure. Le mécanisme de publication doit conserver les versions nécessaires à la cohérence de la configuration déjà validée.
+Aucun changement de thème ni de portraits. Les ressources chargées au début servent jusqu'à la fin, même si une nouvelle publication paraît. Au retour au salon ou au choix du mode, le joueur peut de nouveau changer ; le client recharge alors les images, les polices et les sons.
 
 ## 8. Synchronisation, manifestes et cache
 
-Le client Godot gère son propre cache local. Players ne lit pas le disque du client.
+Le client Godot gère son propre cache local. Players ne lit pas le disque du client et le client ne lui transmet pas d'inventaire.
 
-Au clic sur Prêt :
-
-1. Godot demande à Players la configuration autorisée pour le joueur et le serveur.
-2. Godot transmet l'inventaire des ressources déjà présentes dans son cache.
-3. Players fournit la configuration figée et le manifeste correspondant.
-4. Godot compare les empreintes et télécharge uniquement les fichiers manquants.
-5. Godot vérifie la taille et l'empreinte SHA-256 de chaque fichier avant de l'utiliser.
-6. Godot prépare l'affichage puis passe le joueur à l'état Prêt.
+1. Godot demande à Players le manifeste de la publication courante du thème.
+2. Godot compare les empreintes avec son cache et télécharge les fichiers manquants.
+3. Godot vérifie la taille et l'empreinte SHA-256 de chaque fichier avant de l'utiliser.
 
 Chaque entrée de manifeste décrit au minimum l'identifiant logique de la ressource, son format, sa taille et son empreinte SHA-256. Le manifeste est associé à une publication précise ; il ne change pas après publication.
 
-Le cache est adressé par empreinte de contenu : deux publications qui utilisent exactement le même fichier peuvent réutiliser le même contenu local. Les métadonnées permettent néanmoins de retrouver le contexte (serveur, thème et publication) dans lequel la ressource est utilisée. Les ressources de portraits, lorsqu'elles seront développées, resteront identifiées séparément de celles du thème.
+Le cache est adressé par empreinte de contenu : deux publications qui utilisent le même fichier partagent le même contenu local. Les ressources de portraits, lorsqu'elles seront développées, resteront identifiées séparément de celles du thème.
 
-Un téléchargement se fait dans un fichier temporaire. Godot vérifie sa taille et son empreinte avant de le déplacer dans le cache définitif. Un fichier incomplet ou invalide n'est jamais présenté comme disponible.
+Un téléchargement se fait dans un fichier temporaire. Un fichier incomplet ou invalide n'est jamais présenté comme disponible.
 
-Le cache peut conserver les anciennes versions utiles ; il n'est pas nécessaire de télécharger à nouveau les fichiers inchangés. Une publication déjà sélectionnée doit rester cohérente pendant la préparation et la partie, même si une publication plus récente est ensuite disponible.
-
-Le fonctionnement hors ligne doit être explicite : les ressources déjà présentes et vérifiées peuvent être réutilisées ; une ressource absente ne peut pas être considérée comme disponible. En cas d'échec de téléchargement ou de validation, le client signale l'erreur et peut proposer le thème classique intégré au client.
-
-Le client contacte Players en HTTPS pour les tickets et les ressources, puis le serveur Python en WebSocket pour la partie.
+Hors ligne, les ressources déjà présentes et vérifiées sont réutilisées ; une ressource absente n'est pas considérée comme disponible.
 
 ## 9. Tickets et autorisations
 
@@ -280,7 +229,7 @@ Players centralise les comptes, les serveurs, les sessions et les tickets.
 
 Le contrat existant utilise des JWT compacts signés Ed25519, d'une durée de 120 secondes, destinés à une instance précise.
 
-Players vérifie les droits du joueur pour le serveur et fournit le ticket ainsi que les références de configuration et les ressources autorisées.
+Players vérifie les droits du joueur pour le serveur et fournit le ticket. La distribution des thèmes relève d'un contrat distinct, sans référence graphique dans le ticket.
 
 Le serveur Python valide la signature, l'expiration et l'audience du ticket. Il ne gère ni les images, ni les manifestes, ni les choix graphiques.
 
@@ -288,7 +237,7 @@ Les droits doivent être revérifiés lors des nouvelles connexions et synchroni
 
 ## 10. Publication et administration des thèmes
 
-L'administrateur publie les thèmes et leurs ressources dans l'espace d'administration de Players. Une publication validée est immuable : toute correction ou évolution produit une nouvelle publication, avec son propre identifiant et son propre manifeste. Une publication déjà référencée par une configuration de partie reste disponible le temps nécessaire à cette partie.
+L'administrateur publie les thèmes et leurs ressources par une commande de Players (un espace d'administration pourra venir plus tard). Une publication validée est immuable : toute correction ou évolution produit une nouvelle publication, avec son propre identifiant et son propre manifeste. Les publications précédentes restent disponibles.
 
 Players :
 - stocke les fichiers ;
@@ -299,12 +248,12 @@ Players :
 
 Godot :
 - récupère la liste des thèmes du serveur ;
-- télécharge le thème choisi au moment de la préparation ;
+- télécharge le thème choisi dès la sélection du serveur ou au changement de thème ;
 - vérifie les ressources avant de les utiliser ;
 - applique le thème ;
 - gère le cache local.
 
-Il faut distinguer le thème (identité logique), sa version publiée (contenu immuable) et la configuration figée utilisée pour une partie. Une nouvelle publication ne modifie pas une configuration déjà préparée.
+Il faut distinguer le thème (identité logique) et sa version publiée (contenu immuable). Une nouvelle publication ne modifie pas les ressources d'une partie en cours.
 
 La publication d'un thème et la publication de la surcharge des portraits sont deux opérations distinctes. La surcharge des portraits reste hors du premier socle de distribution des thèmes.
 
@@ -313,6 +262,8 @@ Le versionnage doit rester simple : une publication courante et, si nécessaire,
 Les formats chargés par Godot doivent être limités à des ressources graphiques et données de thème contrôlées. Éviter le chargement de scènes `.tscn`, de ressources `.tres` ou de scripts arbitraires publiés par un serveur.
 
 ## 11. Administration et traçabilité
+
+Cible ultérieure, hors phase A : elle accompagnera les fonctionnalités communautaires.
 
 L'administration repose sur deux niveaux complémentaires.
 
@@ -386,7 +337,7 @@ Players contrôle les fichiers téléversés avant leur stockage ou leur distrib
 - sélection des représentants ;
 - thèmes publiés par serveur ;
 - surcharge des portraits communautaires ;
-- configurations figées, manifestes, versions et distribution ;
+- manifestes, versions et distribution ;
 - tickets et droits d'accès.
 
 ### AieMaTour-Godot
@@ -396,8 +347,8 @@ Players contrôle les fichiers téléversés avant leur stockage ou leur distrib
 - option Mode amusant ;
 - consultation des propositions de portraits ;
 - acceptation et refus ;
-- états Non prêt / En cours / Prêt ;
-- récupération des configurations et manifestes ;
+- préférence de thème par serveur ;
+- récupération des manifestes ;
 - téléchargement, vérification et cache ;
 - composition de l'affichage : thème choisi puis surcharge éventuelle des portraits.
 
@@ -448,13 +399,15 @@ Le coût principal se situe dans Players, puis dans l'intégration Godot.
 
 Éviter la génération temps réel, l'hébergement d'un modèle IA, l'automatisation complète de la chaîne de génération, les rôles sophistiqués, la distribution complexe et la synchronisation en temps réel des droits.
 
-### Étapes de réalisation proposées
+### Étapes de réalisation
 
-1. **Socle de ressources graphiques** : formats contrôlés, publications immuables, manifestes vérifiables, téléchargement temporaire, cache adressé par empreinte, repli intégré et validation sur PC et Android.
-2. **Thèmes téléchargeables par serveur** : publication des thèmes dans Players, liste et choix individuel dans le salon, téléchargement au clic sur Prêt, application et cache dans Godot.
-3. **Étapes 7 à 9 de la feuille de route** : résultats et statistiques, versions et compatibilité, puis inscription et gestion du compte. Le socle graphique doit être stabilisé avant leur engagement afin de ne pas mélanger ces chantiers.
-4. **Surcharge communautaire sans IA** : selfies, portraits préparés manuellement, acceptation/refus, droits par serveur, représentants, substitution par les portraits standards et choix individuel du Mode amusant.
-5. **Génération IA externe** : production manuelle avec un service externe, dépôt des propositions dans Players, consultation et décision ultérieures du joueur.
+1. **Étapes 7 à 9 de la feuille de route**, après les validations en attente.
+2. **Phase A** : publication en ligne de commande, manifestes, cache, thème choisi par serveur.
+3. **Phase B** : choix depuis le salon, administration des thèmes.
+4. **Surcharge communautaire sans IA** : selfies, portraits préparés manuellement, acceptation/refus, droits par serveur, représentants, Mode amusant.
+5. **Génération IA externe** : production manuelle avec un service externe, dépôt des propositions dans Players.
+
+Les points 4 et 5 ne sont pas planifiés.
 
 ## 15. Points restant à préciser avant le développement
 
@@ -462,7 +415,7 @@ Les choix fonctionnels principaux sont établis, mais les sujets suivants néces
 
 1. **Service de génération d'images** : fournisseur externe, coût, temps de traitement, gestion des erreurs et qualité attendue.
 2. **Contrôle de la ressemblance** : critères permettant de juger un portrait, gestion des selfies non exploitables et procédure de nouvelle proposition.
-3. **Consentements dans l'interface** : formulation, étapes de confirmation et consultation de l'historique des autorisations.
+3. **Consentements** : formulation, étapes de confirmation, historique ; information sur l'envoi du selfie à un service d'IA externe ; accord d'un parent pour un enfant ; durée de conservation (le §6.1 prévoit à la fois une conservation jusqu'à la demande et une suppression à l'échéance).
 4. **Cycle de vie des générations** : conservation des anciennes propositions, remplacement, suppression et éventuelle reprise à partir du selfie original.
 5. **Modération** : motifs de refus, éventuel recours, portée et durée des blocages centraux.
 6. **Formats et limites** : formats, dimensions, poids, quotas et contrôles de fichiers.
@@ -482,17 +435,17 @@ Ces points ne remettent pas en cause les décisions fonctionnelles déjà retenu
 4. Chaque manifeste décrit les identifiants logiques, formats, tailles et empreintes SHA-256 des ressources.
 5. Le cache Godot est adressé par empreinte de contenu et ne rend disponibles que les fichiers vérifiés.
 6. Un téléchargement est temporaire jusqu'à validation ; un fichier incomplet ou invalide n'est jamais activé.
-7. La configuration préparée pour une partie référence des publications précises et reste figée pendant cette partie.
+7. Les ressources chargées au début d'une partie servent jusqu'à sa fin.
 8. Le fonctionnement hors ligne réutilise les ressources vérifiées présentes ; il ne masque pas l'absence d'une ressource nécessaire.
 9. Les formats chargés dynamiquement restent simples et contrôlés ; pas de scènes, ressources ou scripts arbitraires fournis par un serveur.
 10. La surcharge des personnages est indépendante du thème et ne remplace que les portraits.
 11. Le Mode amusant est facultatif, individuel et soumis aux autorisations du joueur.
-12. Le thème et le Mode amusant sont choisis dans le salon avant le lancement.
-13. Si le Mode amusant est proposé, le salon est obligatoire même en solo : pas de passage automatique à Prêt.
-14. Le clic sur Prêt verrouille les choix et déclenche la synchronisation ainsi que le téléchargement éventuel.
-15. Le joueur ne devient Prêt qu'après vérification de toutes les ressources requises.
-16. Les choix restent verrouillés pendant toute la partie et redeviennent modifiables au retour au salon.
-17. Une modification administrative publiée après la préparation d'un joueur ne change pas sa configuration en cours ; elle sera prise en compte à la préparation suivante.
+12. Le thème est choisi par serveur, avant la partie ; le Mode amusant aussi.
+13. Le salon n'est pas obligatoire en solo.
+14. Le téléchargement commence dès la sélection du serveur ou au changement de thème.
+15. Le client ne lance une partie qu'avec des ressources vérifiées.
+16. Aucun changement de thème ni de portraits en cours de partie.
+17. Une nouvelle publication est prise en compte à la synchronisation suivante.
 18. Les joueurs d'une même partie peuvent avoir des thèmes et des portraits différents.
 19. Le serveur Python ne connaît pas les choix graphiques et ne gère aucune ressource visuelle.
 20. Players ne distribue que les ressources autorisées.
@@ -799,9 +752,6 @@ Players
 │
 └── /v1/instances/{instance_id}/themes
     │
-    ├── /classic
-    │   └── manifeste.json
-    │
     └── /medieval
         ├── publication 1
         │   └── manifeste.json
@@ -813,16 +763,3 @@ Ce sont des exemples d'organisation, pas des routes définitives.
 Le point important est de ne pas rendre le client dépendant du fonctionnement interne de Players.
 
 Il demande une configuration graphique autorisée pour une instance, puis récupère les ressources nécessaires.
-
-### Configuration fixée
-
-Players doit retourner un identifiant unique de configuration préparée.
-
-Cet identifiant permet de retrouver exactement :
-- Le thème et sa publication.
-- La surcharge de portraits éventuelle.
-- La composition effective.
-- Le manifeste associé.
-Cette configuration doit être immuable.
-
-C'est particulièrement important lorsque l'administrateur publie une nouvelle version pendant qu'un joueur prépare sa partie.
