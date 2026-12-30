@@ -546,3 +546,118 @@ Il faut une structure dans laquelle le JSON référence des identifiants logique
 Le chargeur fait ensuite la correspondance entre ces identifiants et les fichiers présents dans le cache.
 
 Cela évite qu'un thème puisse tenter de charger une ressource extérieure à son périmètre, ou qu'un chemin arbitraire soit interprété comme une ressource Godot.
+
+
+## Génération des images pour le mode amusant
+
+### Estimation des résolutions des images
+
+Les six fichiers sont tous en 256 × 256 pixels.
+| Image	| Poids PNG |
+| --- | --- |
+| Archer	| 55,0 Ko |
+| Dragon	| 76,7 Ko |
+| Pirate	| 48,0 Ko |
+| Mage	| 24,7 Ko |
+| Golem	| 73,2 Ko |
+| Ninja	| 59,5 Ko |
+| Total	| 337,2 Ko |
+
+Prototype généré
+Mesures sur les douze images extraites, dimensions légèrement différentes selon les cases de la planche.
+| Format	| Poids par image |
+| --- | --- |
+| PNG	| 102 à 112 Ko |
+| WebP qualité 88	| 15 à 19 Ko |
+
+Sur ce prototype, le WebP réduit le poids d'environ 83 à 85 % par rapport au PNG. 
+
+Pourquoi le WebP est-il aussi efficace ?
+Le PNG est particulièrement bon pour conserver exactement les pixels : il compresse sans perte. C'est excellent pour les images avec des aplats, des contours nets et des motifs répétitifs, mais il n'est pas toujours très efficace sur des illustrations riches en dégradés, textures et détails.
+
+Le WebP propose deux avantages :
+- Avec perte : il élimine intelligemment des détails peu perceptibles par l'œil. C'est ce qui lui permet de réduire considérablement le poids.
+- Sans perte : il conserve exactement les pixels, mais reste souvent plus compact que le PNG.
+
+Pour les portraits, on choisit donc le WebP avec perte.
+WebP, 256 × 256, qualité 85, fond intégré, maximum 30 Ko par portrait.
+
+
+Pour info, on part d'un selfie:
+- 1 254 × 1 254 pixels.
+- PNG RGB.
+- 2 478 502 octets, soit environ 2,36 Mio.
+
+Mais le client Godot n'a pas besoin d'envoyer une photo de 1 254 × 1 254 pixels. Il peut préparer une image beaucoup plus légère avant de l'envoyer au serveur de génération.
+
+Il faut toutefois distinguer deux choses :
+- La résolution de l'image envoyée par le client.
+- La qualité des informations visuelles nécessaires pour que le serveur puisse générer six portraits ressemblants.
+Pour des portraits finaux de 256 × 256 pixels, une photo d'entrée de 512 × 512 pixels devrait constituer un très bon point de départ.
+
+Le modèle doit cependant reconnaître les traits du visage, pas simplement reproduire une petite vignette.
+
+Le client Godot peut faire toute la préparation
+Godot sait redimensionner une Image, puis encoder directement le résultat en WebP ou JPEG dans un tableau d'octets. Il n'est même pas nécessaire de créer un fichier temporaire sur le téléphone.
+Il faut ajouter le recadrage centré sur le visage, les contrôles de dimensions et la gestion de l'orientation de la photo. Une simple déformation d'une photo rectangulaire en carré serait à éviter.
+
+Le client Godot effectue un contrôle qualité du selfie avant tout envoi au serveur.
+Il gère des critères de netteté, de cadrage et de luminosité, mais ne s'embarque pas dans des détections trop complexes à vérifier si c'est bien un visage humain (pas de reconnaissance faciale)!
+
+| Contrôle	| Faisable dans Godot ?	| Méthode |
+| --- | --- | ---  |
+| Fichier lisible	| Oui	| Décodage Image |
+| Dimensions minimales	| Oui	| get_width() / get_height() |
+| Photo trop volumineuse	| Oui	| Taille du fichier |
+| Orientation	| Oui	| Métadonnées EXIF / correction |
+| Recadrage carré	| Oui	| Image et Rect2i |
+| Netteté / flou	| Oui	| Analyse de contraste local |
+| Luminosité excessive ou insuffisante	| Oui	| Analyse des pixels |
+| Visage présent	| Avec bibliothèque adaptée	| Non on ne le met pas en place |
+| Photo d'une chaise	| Détection spécialisée	| Non on ne le met pas en place |
+
+
+
+### Processus de génération
+
+1. Réception du selfie
+   Contrôle du format, de la taille, de l'orientation et de la qualité. Recadrage du visage.
+
+2. Préparation
+   Redimensionnement raisonnable, correction éventuelle de l'éclairage et suppression des informations EXIF inutiles.
+
+3. Génération des six personnages
+   Une même identité visuelle, six costumes et accessoires correspondant aux rôles Classic.
+
+4. Normalisation
+   Recadrage identique, dimensions carrées, centrage du visage, fond transparent si possible.
+
+5. Optimisation et publication
+   Conversion WebP, contrôle du poids, vérification visuelle et constitution du pack.
+
+Il faut générer les six portraits à partir d'une même référence de visage et de vérifier leur cohérence. C'est un point important : le personnage doit rester reconnaissable d'un rôle à l'autre.
+
+### Difficulté et risques
+
+| Sujet	| Évaluation |
+| --- | --- |
+| Réception et préparation du selfie	| Facile |
+| Génération des six variantes	| Moyenne |
+| Conservation de la ressemblance	| Moyenne à difficile |
+| Recadrage et normalisation	| Facile |
+| Conversion WebP et publication	| Facile |
+| Automatisation complète	| Moyenne |
+
+Le principal problème n'est pas le traitement des fichiers. C'est la qualité et la cohérence de la génération.
+
+Autre point important pour un jeu familial : le selfie doit être traité comme une donnée personnelle. Il faut prévoir le consentement, et une durée de conservation limitée.
+Attention un serveur de jeu peut demander après un temps long une personnalisation dans son thème des selfies. S'ils ont été effacés, il faut redemander le selfie au client à la prochaine connexion.
+
+1. Conserver les six rôles actuels. Ils fournissent déjà une bonne structure pour les variantes personnalisées.
+2. Adopter le portrait carré comme format cible. Je viserais 256 × 256 pixels au départ, avec un poids WebP inférieur à 50 Ko par image, quitte à ajuster après les tests visuels.
+3. Faire la génération côté serveur, pas dans Godot. Le client ne devrait recevoir que six images finalisées, accompagnées de leur manifeste et de leurs empreintes SHA-256.
+
+Un pack de six portraits de moins de 300 Ko est un objectif réaliste à tester.
+Le Mode amusant mérite d'être développé. Le principe est techniquement accessible, le poids des ressources ne semble pas constituer un obstacle, et l'intégration dans ton architecture Players/Godot est possible.
+
+La prochaine étape est un vrai prototype de production : six portraits carrés, sans étiquette ni cadre, avec fond transparent, générés séparément à partir d'un même selfie, puis testés dans le chargeur Godot existant.
