@@ -147,6 +147,25 @@ Séparer l'admission, l'identification et la reprise, les salons et la diffusion
 
 **Critères de sortie :** comptes créés par l'administrateur, premier écran, session conservée et révocable, instances à plusieurs adresses, instance privée.
 
+### Préalable aux étapes 7 à 9 — Socle de ressources graphiques
+
+Avant d'engager les étapes 7 à 9, mettre en place et valider le socle de distribution des ressources graphiques, sans encore développer les portraits communautaires ni le Mode amusant.
+
+Travaux attendus :
+- définir un catalogue de thèmes par serveur, avec un thème classique intégré au client comme solution de repli ;
+- publier les thèmes sous forme de publications immuables et identifiables ; une modification produit une nouvelle publication plutôt que de modifier les fichiers déjà publiés ;
+- fournir un manifeste par publication, avec pour chaque ressource son identifiant logique, son format, sa taille et son empreinte SHA-256 ;
+- faire gérer par Godot le téléchargement, la vérification et le cache local, adressé par empreinte de contenu ;
+- télécharger dans des fichiers temporaires, vérifier taille et empreinte, puis rendre les ressources disponibles de façon atomique ;
+- valider le parcours sur PC et Android, y compris le retour au thème classique en cas d'indisponibilité ou d'échec ;
+- prévoir un comportement hors ligne explicite : réutiliser les ressources déjà vérifiées et ne pas considérer une ressource absente comme disponible.
+
+Le client Godot est responsable de l'affichage, du téléchargement et du cache. Players est responsable des publications, des manifestes, des autorisations et de la distribution. Le serveur de jeu Python ne connaît pas les thèmes ni les ressources graphiques.
+
+Les formats chargés dynamiquement doivent rester simples et contrôlés (images et données de thème validées). Ne pas charger de scènes `.tscn`, de ressources `.tres` ou de scripts arbitraires fournis par un serveur.
+
+**Critères de sortie :** un thème publié par Players est listé puis téléchargé par Godot sur PC et Android ; les fichiers sont vérifiés avant utilisation et réutilisés depuis le cache lorsqu'ils sont inchangés ; une publication défectueuse ou indisponible ne bloque pas le jeu et permet le repli sur le thème classique ; une publication déjà utilisée reste cohérente même après la publication d'une nouvelle version.
+
 ### Étape 7 — Résultats et statistiques
 
 Travaux attendus, dans l'ordre :

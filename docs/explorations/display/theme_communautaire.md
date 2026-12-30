@@ -247,13 +247,19 @@ Au clic sur Prêt :
 1. Godot demande à Players la configuration autorisée pour le joueur et le serveur.
 2. Godot transmet l'inventaire des ressources déjà présentes dans son cache.
 3. Players fournit la configuration figée et le manifeste correspondant.
-4. Godot compare les empreintes et télécharge uniquement les fichiers manquants ou modifiés.
-5. Godot vérifie les empreintes SHA-256 avant d'utiliser les fichiers.
+4. Godot compare les empreintes et télécharge uniquement les fichiers manquants.
+5. Godot vérifie la taille et l'empreinte SHA-256 de chaque fichier avant de l'utiliser.
 6. Godot prépare l'affichage puis passe le joueur à l'état Prêt.
 
-Le cache doit différencier les ressources par serveur et par thème. Les fichiers de surcharge des portraits sont identifiés séparément des ressources du thème afin de permettre leur combinaison avec différents thèmes.
+Chaque entrée de manifeste décrit au minimum l'identifiant logique de la ressource, son format, sa taille et son empreinte SHA-256. Le manifeste est associé à une publication précise ; il ne change pas après publication.
 
-Le cache peut conserver les anciennes versions utiles ; il n'est pas nécessaire de télécharger à nouveau les fichiers inchangés.
+Le cache est adressé par empreinte de contenu : deux publications qui utilisent exactement le même fichier peuvent réutiliser le même contenu local. Les métadonnées permettent néanmoins de retrouver le contexte (serveur, thème et publication) dans lequel la ressource est utilisée. Les ressources de portraits, lorsqu'elles seront développées, resteront identifiées séparément de celles du thème.
+
+Un téléchargement se fait dans un fichier temporaire. Godot vérifie sa taille et son empreinte avant de le déplacer dans le cache définitif. Un fichier incomplet ou invalide n'est jamais présenté comme disponible.
+
+Le cache peut conserver les anciennes versions utiles ; il n'est pas nécessaire de télécharger à nouveau les fichiers inchangés. Une publication déjà sélectionnée doit rester cohérente pendant la préparation et la partie, même si une publication plus récente est ensuite disponible.
+
+Le fonctionnement hors ligne doit être explicite : les ressources déjà présentes et vérifiées peuvent être réutilisées ; une ressource absente ne peut pas être considérée comme disponible. En cas d'échec de téléchargement ou de validation, le client signale l'erreur et peut proposer le thème classique intégré au client.
 
 Le client contacte Players en HTTPS pour les tickets et les ressources, puis le serveur Python en WebSocket pour la partie.
 
@@ -271,26 +277,29 @@ Les droits doivent être revérifiés lors des nouvelles connexions et synchroni
 
 ## 10. Publication et administration des thèmes
 
-L'administrateur publie les thèmes et leurs ressources directement dans l'espace d'administration de Players.
+L'administrateur publie les thèmes et leurs ressources dans l'espace d'administration de Players. Une publication validée est immuable : toute correction ou évolution produit une nouvelle publication, avec son propre identifiant et son propre manifeste. Une publication déjà référencée par une configuration de partie reste disponible le temps nécessaire à cette partie.
 
 Players :
 - stocke les fichiers ;
-- vérifie les formats et les limites ;
-- versionne les publications ;
-- génère les manifestes ;
-- distribue les ressources.
+- vérifie les formats, les dimensions, les tailles et les limites ;
+- crée et conserve les publications immuables ;
+- génère les manifestes et leurs empreintes ;
+- distribue les ressources autorisées.
 
 Godot :
 - récupère la liste des thèmes du serveur ;
 - télécharge le thème choisi au moment de la préparation ;
+- vérifie les ressources avant de les utiliser ;
 - applique le thème ;
-- gère le cache.
+- gère le cache local.
 
-La publication d'un thème et la publication de la surcharge des portraits sont deux opérations distinctes.
+Il faut distinguer le thème (identité logique), sa version publiée (contenu immuable) et la configuration figée utilisée pour une partie. Une nouvelle publication ne modifie pas une configuration déjà préparée.
 
-Le versionnage doit rester simple : version courante et, si nécessaire, version précédente pour permettre un retour arrière. Pas de branches ni d'historique complexe.
+La publication d'un thème et la publication de la surcharge des portraits sont deux opérations distinctes. La surcharge des portraits reste hors du premier socle de distribution des thèmes.
 
-Les formats et limites de fichiers doivent être adaptés aux petites images du jeu.
+Le versionnage doit rester simple : une publication courante et, si nécessaire, la publication précédente pour permettre un retour arrière. Pas de branches ni d'historique complexe.
+
+Les formats chargés par Godot doivent être limités à des ressources graphiques et données de thème contrôlées. Éviter le chargement de scènes `.tscn`, de ressources `.tres` ou de scripts arbitraires publiés par un serveur.
 
 ## 11. Administration et traçabilité
 
@@ -430,9 +439,11 @@ Le coût principal se situe dans Players, puis dans l'intégration Godot.
 
 ### Étapes de réalisation proposées
 
-1. **Thèmes par serveur** : publication des thèmes dans Players, liste des thèmes dans le salon, choix individuel, téléchargement au clic sur Prêt, application et cache dans Godot.
-2. **Surcharge communautaire sans IA** : selfies, portraits préparés manuellement, acceptation/refus, droits par serveur, représentants, substitution par les portraits standards et choix individuel du Mode amusant.
-3. **Génération IA externe** : production manuelle avec un service externe, dépôt des propositions dans Players, consultation et décision ultérieures du joueur.
+1. **Socle de ressources graphiques** : formats contrôlés, publications immuables, manifestes vérifiables, téléchargement temporaire, cache adressé par empreinte, repli intégré et validation sur PC et Android.
+2. **Thèmes téléchargeables par serveur** : publication des thèmes dans Players, liste et choix individuel dans le salon, téléchargement au clic sur Prêt, application et cache dans Godot.
+3. **Étapes 7 à 9 de la feuille de route** : résultats et statistiques, versions et compatibilité, puis inscription et gestion du compte. Le socle graphique doit être stabilisé avant leur engagement afin de ne pas mélanger ces chantiers.
+4. **Surcharge communautaire sans IA** : selfies, portraits préparés manuellement, acceptation/refus, droits par serveur, représentants, substitution par les portraits standards et choix individuel du Mode amusant.
+5. **Génération IA externe** : production manuelle avec un service externe, dépôt des propositions dans Players, consultation et décision ultérieures du joueur.
 
 ## 15. Points restant à préciser avant le développement
 
@@ -447,23 +458,91 @@ Les choix fonctionnels principaux sont établis, mais les sujets suivants néces
 7. **Publication** : brouillon, prévisualisation, validation, publication immuable et retour à une version précédente.
 8. **Sécurité des espaces administrateurs** : authentification, droits, séparation stricte des serveurs et journalisation.
 9. **API et stockage Players** : routes exactes, schéma de données, stockage des fichiers, autorisations de téléchargement et politique de sauvegarde.
-10. **Cache Godot** : structure locale, invalidation, gestion des versions et comportement en cas d'échec réseau.
+10. **Cache Godot** : structure locale adressée par empreinte de contenu, validation avant activation, conservation et nettoyage des anciennes versions, comportement hors ligne et en cas d'échec réseau.
+11. **Révocation et ressources déjà téléchargées** : limites de la révocation à distance, moment de prise en compte des retraits et comportement des parties déjà préparées ou commencées.
 
 Ces points ne remettent pas en cause les décisions fonctionnelles déjà retenues. Ils devront être précisés au moment de la conception technique, sans introduire de génération automatique ou de complexité disproportionnée.
 
 ## 16. Règles de conception à retenir
 
-1. Chaque serveur de jeu possède ses propres thèmes, avec au moins un thème classique.
+1. Chaque serveur de jeu possède ses propres thèmes, avec au moins un thème classique intégré au client comme repli.
 2. Le joueur choisit individuellement son thème parmi ceux proposés par le serveur.
-3. La surcharge des personnages est indépendante du thème et ne remplace que les portraits.
-4. Le Mode amusant est facultatif, individuel et soumis aux autorisations du joueur.
-5. Le thème et le Mode amusant sont choisis dans le salon avant le lancement.
-6. Si le Mode amusant est proposé, le salon est obligatoire même en solo : pas de passage automatique à Prêt.
-7. Le clic sur Prêt verrouille les choix et déclenche la synchronisation ainsi que le téléchargement éventuel.
-8. Le joueur ne devient Prêt qu'après vérification de toutes les ressources requises.
-9. Les choix restent verrouillés pendant toute la partie et redeviennent modifiables au retour au salon.
-10. Une modification administrative publiée après la préparation d'un joueur ne change pas sa configuration en cours ; elle sera prise en compte à la préparation suivante.
-11. Les joueurs d'une même partie peuvent avoir des thèmes et des portraits différents.
-12. Le serveur Python ne connaît pas les choix graphiques et ne gère aucune ressource visuelle.
-13. Players ne distribue que les ressources autorisées.
-14. Toute complexité ajoutée doit répondre à un besoin réel de cette petite cible, et non anticiper une plateforme à grande échelle.
+3. Une publication validée est immuable ; une évolution produit une nouvelle publication.
+4. Chaque manifeste décrit les identifiants logiques, formats, tailles et empreintes SHA-256 des ressources.
+5. Le cache Godot est adressé par empreinte de contenu et ne rend disponibles que les fichiers vérifiés.
+6. Un téléchargement est temporaire jusqu'à validation ; un fichier incomplet ou invalide n'est jamais activé.
+7. La configuration préparée pour une partie référence des publications précises et reste figée pendant cette partie.
+8. Le fonctionnement hors ligne réutilise les ressources vérifiées présentes ; il ne masque pas l'absence d'une ressource nécessaire.
+9. Les formats chargés dynamiquement restent simples et contrôlés ; pas de scènes, ressources ou scripts arbitraires fournis par un serveur.
+10. La surcharge des personnages est indépendante du thème et ne remplace que les portraits.
+11. Le Mode amusant est facultatif, individuel et soumis aux autorisations du joueur.
+12. Le thème et le Mode amusant sont choisis dans le salon avant le lancement.
+13. Si le Mode amusant est proposé, le salon est obligatoire même en solo : pas de passage automatique à Prêt.
+14. Le clic sur Prêt verrouille les choix et déclenche la synchronisation ainsi que le téléchargement éventuel.
+15. Le joueur ne devient Prêt qu'après vérification de toutes les ressources requises.
+16. Les choix restent verrouillés pendant toute la partie et redeviennent modifiables au retour au salon.
+17. Une modification administrative publiée après la préparation d'un joueur ne change pas sa configuration en cours ; elle sera prise en compte à la préparation suivante.
+18. Les joueurs d'une même partie peuvent avoir des thèmes et des portraits différents.
+19. Le serveur Python ne connaît pas les choix graphiques et ne gère aucune ressource visuelle.
+20. Players ne distribue que les ressources autorisées.
+21. Toute complexité ajoutée doit répondre à un besoin réel de cette petite cible, et non anticiper une plateforme à grande échelle.
+
+
+# Annexes
+
+## Godot et le chargement des ressources
+
+Godot utilise un système de ressources importées. Il ne faut pas supposer que télécharger un fichier .png, .ttf ou .ogg dans user:// permettra de l'utiliser exactement comme une ressource présente dans res://.
+
+- res:// contient les ressources du projet, que Godot traite lors de l'importation et de l'export.
+- user:// est un espace de stockage accessible à l'exécution, dans lequel tu peux télécharger et conserver des fichiers.
+- Un fichier brut dans user:// ne bénéficie pas automatiquement de la chaîne d'importation de l'éditeur Godot.
+
+Le système de téléchargement ne devrait jamais avoir à connaître les classes Godot ni les détails de leur instanciation.
+Il ne faut pas distribuer des scènes .tscn ou des ressources .tres arbitraires avec leurs dépendances.
+
+Il faut privilégier :
+- Des images PNG ou WebP chargées explicitement (a priori WebP plus approprié dans le cadre du jeu, son outillage de développement, et la possibilité de compression des sprites).
+- Des polices dans des formats compatibles avec le chargement dynamique.
+- Des fichiers audio dans des formats compatibles avec les lecteurs Godot.
+- Des données de thème décrites dans un format simple et contrôlé (JSON, par exemple).
+Le client disposerait d'un chargeur de ressources qui transforme ces fichiers en objets Godot utilisables.
+
+| Type	| Format	| Chargement depuis user://	| Objet Godot obtenu |
+| --- | --- | --- | --- |
+| Image	| WebP	| Oui, via Image.load_from_file()	| Image, puis ImageTexture |
+| Police	| TTF	| Oui, via FontFile.load_dynamic_font()	| FontFile |
+| Audio	| WAV	| Oui, via les méthodes de chargement audio	| AudioStreamWAV |
+| Audio	| OGG Vorbis	| Oui, via AudioStreamOggVorbis.load_from_file()	| AudioStreamOggVorbis |
+| Thème	| JSON	| Oui, via FileAccess et JSON	| Dictionnaire de données à valider |
+
+Les points importants :
+- Images : Image.load_from_file() sait lire les fichiers externes, puis ImageTexture.create_from_image() fabrique une texture utilisable par les nœuds Godot. Le WebP est donc envisageable. 
+- Polices : Godot dispose d'un chargement dynamique des polices TTF. Elles n'ont pas besoin d'être importées dans res://. 
+- Audio : WAV et OGG Vorbis sont pris en charge à l'exécution. Attention, une extension .ogg ne garantit pas que le contenu soit du Vorbis : Opus et Theora dans un conteneur Ogg ne sont pas interchangeables. 
+- JSON : ce n'est pas une ressource Godot à importer. C'est un fichier de données ordinaire, lu avec FileAccess, puis analysé et validé par le code du jeu.
+La nuance importante : il ne faut pas utiliser load() ou ResourceLoader.load() comme mécanisme universel pour ces fichiers téléchargés. Ces fonctions sont conçues autour du système de ressources importées. 
+
+Le téléchargement et le chargement sont deux opérations différentes. Un téléchargement réussi ne signifie pas qu'une ressource est valide ou utilisable.
+
+Il faut donc conserver donc les contrôles suivants :
+1. Vérification SHA-256 du fichier téléchargé.
+2. Vérification que le fichier peut effectivement être décodé.
+3. Vérification des dimensions, tailles et paramètres autorisés.
+4. Construction de l'objet Godot.
+5. Activation du thème uniquement si toutes les ressources obligatoires sont chargées.
+En cas d'erreur, on garde le thème précédemment actif ou on revient au thème classique.
+
+Un point particulièrement important : les textures décodées occupent beaucoup plus de mémoire que leur fichier WebP sur disque. Une image de 2048 × 2048 pixels en RGBA représente environ 16 Mio en mémoire, indépendamment de la taille de son fichier compressé.
+
+Il faudra donc prévoir des limites dans le manifeste : dimensions maximales, taille maximale du fichier, nombre de ressources et éventuellement budget mémoire par thème.
+
+Autre point : il faut gérer le cycle de vie des ressources. Quand on change de thème, on ne doit pas libérer une texture encore utilisée par un sprite visible. Il faut remplacer les références, puis laisser les anciennes ressources être libérées lorsqu'elles ne sont plus utilisées.
+
+Le JSON ne devrait pas contenir des chemins de fichiers arbitraires à charger directement.
+
+Il faut une structure dans laquelle le JSON référence des identifiants logiques définis dans le manifeste.
+
+Le chargeur fait ensuite la correspondance entre ces identifiants et les fichiers présents dans le cache.
+
+Cela évite qu'un thème puisse tenter de charger une ressource extérieure à son périmètre, ou qu'un chemin arbitraire soit interprété comme une ressource Godot.
