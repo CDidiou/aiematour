@@ -1,0 +1,407 @@
+# Aie Ma Tour — Synthèse de la personnalisation communautaire
+
+
+## 1. Objectif
+
+Mettre en place un système de personnalisation visuelle dans lequel les joueurs peuvent apparaître sous forme de six personnages illustrés à partir de leur visage : **Golem, Ninja, Archer, Dragon, Pirate et Mage**.
+
+La personnalisation est organisée **par serveur de jeu**. Chaque serveur peut posséder son propre univers graphique, sa propre communauté et ses propres versions des portraits des joueurs.
+
+Le serveur central des joueurs, appelé ci-dessous **Players**, est l'autorité qui gère les comptes, les consentements, les communautés, les ressources graphiques, les publications et leur distribution aux clients Godot.
+
+## 2. Principes généraux retenus
+
+- Le joueur peut transmettre un selfie à Players pour générer une série de six portraits génériques.
+- Le selfie original est conservé dans Players jusqu'à sa demande explicite de suppression.
+- Le joueur peut participer à plusieurs communautés de serveurs de jeu, indépendamment les unes des autres.
+- Il peut réutiliser les mêmes portraits génériques sur plusieurs serveurs ou demander une personnalisation spécifique pour certains serveurs.
+- Toute sur-personnalisation propre à un serveur nécessite le consentement explicite du joueur pour ce serveur.
+- Chaque serveur possède son propre pack graphique, sa politique et sa communauté.
+- L'administrateur local choisit manuellement les six représentants de sa communauté. Il n'y a pas de sélection automatique.
+- L'administrateur central de Players dispose de pouvoirs supérieurs, notamment pour bloquer un portrait malgré une décision locale.
+- Players héberge les ressources graphiques. Les administrateurs locaux les téléversent directement dans leur espace d'administration.
+- Godot synchronise les ressources depuis Players et les applique avant la partie.
+- Le serveur Python de gameplay n'a pas besoin de gérer les portraits ni les manifestes graphiques.
+- Un retrait pendant une partie n'interrompt pas celle-ci : les restrictions s'appliquent aux nouvelles connexions et synchronisations.
+
+## 3. Génération des portraits à partir du selfie
+
+### 3.1 Génération générique
+
+Lorsqu'un joueur choisit de participer :
+
+1. Il transmet un selfie à Players.
+2. Players vérifie le fichier et lance la génération.
+3. Le système produit six portraits distincts correspondant aux six personnages du jeu.
+4. Le visage du joueur doit rester reconnaissable, tandis que les attributs visuels du personnage (costume, accessoires, silhouette, ambiance) sont conservés.
+5. Players renvoie les six PNG au client pour prévisualisation.
+6. Le joueur peut accepter le résultat ou recommencer avec un autre selfie.
+
+La génération est réalisée côté Players, et non dans le client Godot ni dans le serveur Python de gameplay.
+
+La méthode précise de génération (modèle d'image, service, traitement interne ou combinaison de techniques) reste à choisir lors de la conception technique. Le résultat attendu est une série cohérente de six portraits, et non un simple remplacement mécanique de la tête sur des sprites animés.
+
+Les portraits sont principalement destinés aux cartes, menus, fiches et autres éléments d'interface. Les sprites animés classiques peuvent continuer à être utilisés sur le champ de bataille.
+
+### 3.2 Personnalisation propre à un serveur
+
+Un administrateur local peut proposer une sur-personnalisation des portraits d'un joueur pour l'univers de son serveur : palette, costumes, emblèmes, accessoires, ambiance ou autres caractéristiques graphiques.
+
+Le processus est le suivant :
+
+1. Le joueur a choisi de participer à la communauté concernée.
+2. Le joueur a donné son consentement explicite à la génération spécifique pour ce serveur.
+3. L'administrateur demande à Players une nouvelle génération adaptée à son univers.
+4. Players produit une nouvelle série de six portraits à partir du selfie source et des caractéristiques du personnage.
+5. Les images sont prévisualisées et soumises aux règles de validation de la communauté.
+6. Les portraits validés peuvent être sélectionnés par l'administrateur dans la composition communautaire.
+
+La personnalisation spécifique ne doit pas être assimilée à un simple filtre appliqué aux portraits génériques : elle doit pouvoir repartir du selfie original et des caractéristiques de chaque personnage afin de préserver la ressemblance.
+
+### 3.3 Consentements distincts
+
+Deux autorisations doivent être distinguées :
+
+- **Consentement à la génération générique** : autorise Players à utiliser le selfie pour produire les six portraits de base.
+- **Consentement à la sur-personnalisation par serveur** : autorise la génération de portraits adaptés à l'univers graphique d'un serveur déterminé.
+
+Le consentement à la génération générique ne vaut pas consentement automatique à toutes les personnalisations spécifiques.
+
+Le joueur peut accepter une personnalisation pour le serveur A et la refuser pour le serveur B. Il doit pouvoir retirer cette autorisation.
+
+Un administrateur peut demander une génération, mais ne peut pas passer outre le refus ou le retrait du consentement du joueur.
+
+## 4. Gestion du selfie et des données personnelles
+
+### 4.1 Conservation
+
+Le selfie original est conservé dans Players jusqu'à ce que le joueur en demande explicitement la suppression.
+
+Il est distinct des portraits générés. Il sert de source aux générations génériques et spécifiques autorisées.
+
+### 4.2 Suppression globale du selfie
+
+La suppression du selfie est une action globale. Elle entraîne :
+
+- la suppression du selfie original ;
+- la suppression des six portraits génériques associés ;
+- la suppression des portraits spécifiques générés pour les différents serveurs ;
+- le retrait du joueur de toutes les communautés ;
+- le remplacement de ses portraits dans les compositions effectives par les personnages standards correspondants ;
+- l'interdiction de toute nouvelle génération à partir du selfie supprimé.
+
+Les fichiers temporaires de génération et les copies de travail doivent également être supprimés. Les modalités et délais d'effacement des sauvegardes techniques devront être définis.
+
+### 4.3 Retrait d'une seule communauté
+
+Le joueur peut aussi retirer sa participation à un serveur sans supprimer son selfie ni ses participations aux autres serveurs.
+
+Ce retrait local :
+
+- désactive sa participation à la communauté concernée ;
+- retire son éligibilité à la composition de ce serveur ;
+- empêche la diffusion future de ses portraits pour ce serveur ;
+- ne modifie pas ses participations aux autres communautés.
+
+## 5. Communautés indépendantes par serveur
+
+Chaque serveur de jeu possède sa propre communauté.
+
+Un même joueur peut :
+
+- participer au serveur A et au serveur B ;
+- utiliser les mêmes six portraits génériques sur les deux serveurs ;
+- disposer de portraits sur-personnalisés différents pour A et B ;
+- participer à A mais pas à B ;
+- retirer sa participation à un serveur sans affecter les autres.
+
+Players associe donc les portraits et les autorisations du joueur à chaque serveur de jeu concerné.
+
+Un serveur autorisé à utiliser le mode communautaire ne peut afficher le portrait personnalisé d'un joueur que si celui-ci participe à la communauté de ce serveur et que les portraits concernés sont autorisés et validés.
+
+## 6. Composition des six représentants
+
+La sélection des six représentants est une décision de l'administrateur du serveur de jeu.
+
+Il n'y a **aucune sélection automatique**.
+
+Depuis son espace d'administration, l'administrateur peut :
+
+- consulter les joueurs et portraits disponibles dans sa communauté ;
+- choisir le représentant du Golem ;
+- choisir le représentant du Ninja ;
+- choisir le représentant de l'Archer ;
+- choisir le représentant du Dragon ;
+- choisir le représentant du Pirate ;
+- choisir le représentant du Mage ;
+- sélectionner un même joueur pour plusieurs personnages si souhaité ;
+- conserver le personnage standard pour un ou plusieurs emplacements ;
+- prévisualiser la composition complète ;
+- publier une nouvelle version.
+
+Un joueur peut être inscrit dans la communauté sans être retenu parmi les six représentants actuellement publiés.
+
+La validation d'un portrait et sa sélection dans la composition sont deux opérations distinctes.
+
+## 7. Modération et autorité centrale
+
+### 7.1 Modération locale
+
+Chaque administrateur de serveur peut sélectionner ou désélectionner les portraits communautaires de son serveur.
+
+Il peut notamment accepter ou refuser les portraits proposés pour sa communauté et décider lesquels sont retenus dans la composition publiée.
+
+### 7.2 Blocage central
+
+L'administrateur central de Players dispose d'une autorité supérieure.
+
+Il peut bloquer un portrait ou un joueur malgré une décision favorable de l'administrateur local. Un blocage central prévaut sur toute sélection locale et sur toute publication existante.
+
+Un refus local ne concerne que le serveur correspondant. Un blocage central peut s'appliquer à toutes les communautés selon la portée de la décision.
+
+La modération ne donne jamais le droit de réactiver une participation retirée par le joueur ni de générer une personnalisation spécifique sans son consentement.
+
+### 7.3 États possibles
+
+Pour chaque portrait, Players peut gérer des états tels que :
+
+- en attente de validation ;
+- accepté par l'administrateur local ;
+- refusé par l'administrateur local ;
+- bloqué par l'administration centrale.
+
+Le blocage central est prioritaire sur les autres états.
+
+## 8. Retrait et surcharge d'une composition publiée
+
+La composition publiée par un administrateur ne peut jamais prévaloir sur les autorisations individuelles des joueurs ni sur les blocages centraux.
+
+Lorsqu'un joueur retire sa participation à un serveur, ou lorsqu'un portrait est bloqué centralement, Players vérifie si le portrait figure dans la composition publiée de ce serveur.
+
+Si c'est le cas, Players applique une **surcharge de sécurité** : le portrait concerné est remplacé par le personnage standard correspondant dans la composition effective.
+
+Deux états sont donc conservés :
+
+- **Composition publiée** : composition validée et publiée par l'administrateur local.
+- **Composition effective** : composition réellement autorisée à être distribuée par Players après application des retraits, refus et blocages.
+
+L'administrateur local peut ensuite préparer et publier une nouvelle composition cohérente. Les surcharges devenues inutiles sont alors levées, sous réserve que tous les portraits soient toujours autorisés.
+
+La vérification des droits doit être effectuée lors de la génération de chaque manifeste ou réponse de ticket, et pas uniquement au moment du retrait.
+
+## 9. Packs graphiques et formats de fichiers
+
+Chaque serveur de jeu dispose d'un pack graphique qui peut contenir notamment :
+
+- fonds et décors ;
+- palettes et couleurs ;
+- éléments d'interface ;
+- portraits standards ;
+- autres images et ressources graphiques nécessaires au client.
+
+Players est la porte d'entrée technique pour ces ressources. Les administrateurs téléversent directement les fichiers dans leur espace d'administration Players.
+
+Players définit et applique les critères techniques : formats acceptés, dimensions, poids maximal, vérification du contenu réel, intégrité, fichiers corrompus ou dangereux et formats de sortie.
+
+Le selfie n'a pas besoin d'une très haute résolution si les portraits finaux sont affichés dans de petites zones de l'interface. Il doit toutefois conserver une qualité suffisante pour permettre une génération fiable.
+
+Les formats, tailles maximales et catégories exactes de fichiers restent à fixer dans la spécification technique de Players.
+
+## 10. Prévisualisation, validation et publication
+
+### 10.1 Prévisualisation par le joueur
+
+Après la génération générique, Players renvoie les six PNG au client.
+
+Le joueur peut les examiner, accepter le résultat ou recommencer avec un autre selfie. Les images en attente de validation ou non acceptées ne doivent pas être considérées comme publiées dans une communauté.
+
+### 10.2 Prévisualisation par l'administrateur
+
+L'administrateur local peut prévisualiser les six portraits spécifiques générés pour son univers, les accepter ou les refuser, puis composer le thème de son serveur.
+
+### 10.3 Publication
+
+La publication d'un pack graphique et celle d'un thème communautaire sont des opérations distinctes.
+
+Chaque publication crée une version immuable. Une version publiée ne doit pas être modifiée en place : toute modification produit une nouvelle version.
+
+Une composition publiée peut toutefois être soumise à des surcharges de sécurité calculées par Players, sans réécriture de la décision éditoriale initiale.
+
+## 11. Administration à deux niveaux
+
+### 11.1 Administrateur central de Players
+
+L'administrateur central :
+
+- crée et enregistre les serveurs de jeu ;
+- associe un ou plusieurs administrateurs à chaque serveur ;
+- accorde ou retire le droit d'utiliser le mode communautaire ;
+- définit les règles et limites communes ;
+- supervise les communautés ;
+- peut bloquer un portrait ou un joueur malgré une décision locale ;
+- peut suspendre un serveur ou une communauté.
+
+### 11.2 Administrateur local d'un serveur
+
+Chaque administrateur local dispose d'un espace d'administration limité à son ou ses serveurs autorisés.
+
+Il peut :
+
+- téléverser les ressources graphiques de son serveur ;
+- gérer son pack graphique ;
+- demander des sur-personnalisations pour les joueurs qui y ont consenti ;
+- modérer les portraits de sa communauté ;
+- sélectionner les six représentants ;
+- prévisualiser et publier le thème communautaire ;
+- consulter les versions et l'historique de ses publications.
+
+Il ne peut pas accorder à son serveur le droit communautaire si Players ne l'a pas autorisé, ni annuler un retrait de consentement ou un blocage central.
+
+### 11.3 Joueur
+
+Le joueur peut :
+
+- transmettre et remplacer son selfie ;
+- consulter les six portraits génériques ;
+- accepter ou refaire leur génération ;
+- choisir les communautés auxquelles il participe ;
+- donner ou retirer son consentement à la sur-personnalisation pour chaque serveur ;
+- retirer sa participation à une communauté ;
+- demander la suppression globale de son selfie et de toutes les personnalisations associées.
+
+## 12. Publication et distribution des ressources
+
+Players est le dépôt central des ressources graphiques. Il n'est pas nécessaire que les serveurs Python hébergent ou publient leurs propres ressources.
+
+Le circuit retenu est :
+
+1. L'administrateur local téléverse les ressources dans Players.
+2. Players contrôle les fichiers, les stocke et prépare les versions.
+3. L'administrateur prévisualise et publie le pack graphique.
+4. Players construit et publie les manifestes correspondants.
+5. Le client Godot récupère les manifestes et télécharge les fichiers nécessaires.
+
+Les ressources officielles du serveur et les ressources communautaires doivent être gérées comme deux catégories logiques distinctes, avec des règles d'accès et de suppression adaptées.
+
+## 13. Communication entre Players et Godot
+
+Le client choisit un serveur de jeu et demande un ticket à Players.
+
+La demande peut transmettre l'inventaire des ressources déjà présentes dans le cache local : identifiants, versions et empreintes des manifestes ou fichiers.
+
+Players :
+
+1. vérifie le serveur demandé ;
+2. vérifie les droits de ce serveur ;
+3. vérifie la participation du joueur à sa communauté ;
+4. applique les retraits et blocages ;
+5. détermine les versions de packs et de thèmes effectives ;
+6. renvoie le ticket et les références des manifestes autorisés.
+
+Godot compare les manifestes à son cache, vérifie les empreintes des fichiers locaux et télécharge les ressources manquantes ou modifiées.
+
+Players ne peut pas lire directement le disque du client : c'est Godot qui connaît son cache et effectue la comparaison locale.
+
+Le cache doit tenir compte du serveur, du pack graphique, de la communauté et des versions. Une ressource destinée à un serveur ne doit pas être réutilisée par erreur dans un autre contexte.
+
+Les manifestes publiés sont immuables et les fichiers sont vérifiables par empreinte, par exemple SHA-256.
+
+## 14. Rôle des trois dépôts
+
+### AieMaTour-Players
+
+Responsabilités :
+
+- comptes et profils joueurs ;
+- stockage et suppression des selfies ;
+- génération générique des six portraits ;
+- gestion des consentements ;
+- générations spécifiques par serveur ;
+- participations aux communautés ;
+- modération locale et blocage central ;
+- registre des serveurs et de leurs administrateurs ;
+- droits communautaires ;
+- espaces web d'administration ;
+- téléversement et stockage des packs graphiques ;
+- composition et publication des thèmes ;
+- manifestes, tickets et distribution des ressources.
+
+### AieMaTour-Godot
+
+Responsabilités :
+
+- sélection du serveur de jeu ;
+- transmission de l'inventaire du cache à Players ;
+- réception du ticket et des références de manifestes ;
+- téléchargement des ressources ;
+- vérification des empreintes ;
+- gestion du cache local ;
+- application du pack et du thème avant la partie ;
+- affichage des portraits dans les interfaces.
+
+### aiematour — serveur Python
+
+Responsabilités inchangées pour cette fonctionnalité :
+
+- gameplay et règles de partie ;
+- vérification de la signature, de l'expiration et du serveur destinataire du ticket ;
+- gestion des connexions de jeu.
+
+Le serveur Python n'a pas besoin de connaître les portraits, les communautés ou les manifestes graphiques. Il n'a pas besoin de communiquer directement avec Players pour distribuer les ressources.
+
+## 15. Retraits pendant une partie
+
+Un retrait de participation ou un blocage ne doit pas interrompre une partie déjà commencée.
+
+La règle retenue est :
+
+- la partie en cours se termine normalement avec les ressources déjà chargées ;
+- les nouveaux tickets et nouvelles synchronisations appliquent immédiatement les restrictions ;
+- les prochaines compositions effectives utilisent le personnage standard à la place du portrait retiré ou bloqué ;
+- le client actualise son cache lors de sa prochaine synchronisation.
+
+Une image déjà téléchargée sur un ordinateur ne peut pas être effacée à distance de manière garantie. Players peut néanmoins empêcher sa nouvelle distribution et demander sa suppression lors de la prochaine synchronisation.
+
+## 16. Traçabilité
+
+Players doit conserver un historique des opérations importantes, avec l'auteur, la date, le serveur concerné et le résultat de l'action.
+
+Événements à tracer notamment :
+
+- dépôt, remplacement ou suppression d'un selfie ;
+- génération générique ;
+- consentement ou retrait de consentement ;
+- demande de sur-personnalisation ;
+- génération spécifique par serveur ;
+- validation ou refus d'un portrait ;
+- retrait d'une communauté ;
+- blocage central ;
+- modification de la composition ;
+- publication d'un pack ou d'un thème.
+
+L'historique doit permettre de comprendre pourquoi un portrait est disponible, refusé, remplacé ou absent d'une composition. Il ne doit pas conserver inutilement les images supprimées.
+
+## 17. Points restant à préciser avant le développement
+
+Les grands choix fonctionnels sont établis. Les points suivants nécessitent encore une spécification détaillée :
+
+1. **Technologie de génération d'images** : modèle ou service retenu, hébergement, coût, temps de traitement, gestion des erreurs et qualité attendue.
+2. **Contrôle de la ressemblance** : critères de qualité, gestion des selfies non exploitables et procédure de nouvelle génération.
+3. **Consentements dans l'interface** : formulation, étapes de confirmation et historique des autorisations.
+4. **Cycle de vie des générations** : versions, conservation des anciennes générations, remplacement et suppression.
+5. **Modération** : motifs de refus, éventuel recours, portée et durée des blocages centraux.
+6. **Formats et limites** : formats, dimensions, poids, quotas, antivirus et contrôles de fichiers.
+7. **Règles de publication** : brouillon, prévisualisation, validation, publication et retour à une version précédente.
+8. **Sécurité des espaces administrateurs** : authentification, rôles, séparation stricte des serveurs et journalisation.
+9. **API et stockage** : routes exactes, schéma SQLite, stockage des fichiers, autorisations de téléchargement et politique de sauvegarde.
+10. **Cache Godot** : structure locale, invalidation, gestion des versions et comportement en cas d'échec réseau.
+
+## 18. Règle de gouvernance à retenir
+
+Le système repose sur trois autorités complémentaires :
+
+- **Le joueur contrôle l'utilisation de son visage et ses participations.**
+- **L'administrateur local contrôle la composition et l'identité graphique de sa communauté, dans les limites des consentements.**
+- **L'administrateur central de Players contrôle les droits globaux, la sécurité et les blocages qui prévalent sur les décisions locales.**
+
+Cette séparation constitue le principe directeur de la personnalisation communautaire d'Aie Ma Tour.

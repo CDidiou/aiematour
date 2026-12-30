@@ -1,4 +1,4 @@
-# Vision du produit
+# Vision simple du produit
 
 AieMaTour (« La Bataille des Tours ») est un jeu de stratégie en temps réel dans lequel deux camps déploient des personnages et cherchent à détruire les tours adverses.
 

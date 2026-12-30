@@ -176,9 +176,9 @@ Travaux attendus :
 - changement de mot de passe par le joueur, avec l'ancien mot de passe ; ses autres sessions sont fermées ;
 - `authentification/tokens.md`, qui réserve la création des comptes à l'administrateur, mis à jour.
 
-À trancher avant d'ouvrir l'inscription sur Internet : un compte dispense du code d'accès, donc une inscription libre laisse entrer n'importe qui. Protections possibles : limite d'inscriptions par adresse, code d'invitation ou activation par l'administrateur. La longueur minimale du mot de passe (4) est aussi à revoir.
+L'inscription demande un **code d'invitation**, unique et partagé, que l'administrateur peut changer : un compte dispense du code d'accès, une inscription libre laisserait donc entrer n'importe qui. Le code ne sert qu'à l'inscription ; il n'est pas écrit dans les fichiers versionnés, et les essais sont limités par adresse. La longueur minimale du mot de passe (4) est à revoir avant d'ouvrir l'inscription sur Internet.
 
-**Critères de sortie :** un nouveau joueur crée son compte et joue sans intervention de l'administrateur ; inscription refusée quand elle est désactivée ; mot de passe changé par le joueur ; l'administrateur peut lister les adresses e-mail et désactiver un compte.
+**Critères de sortie :** un nouveau joueur crée son compte et joue sans intervention de l'administrateur ; inscription refusée quand elle est désactivée ou sans le bon code d'invitation ; mot de passe changé par le joueur ; l'administrateur peut lister les adresses e-mail et désactiver un compte.
 
 ## Versions ultérieures — non planifiées
 

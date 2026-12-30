@@ -21,3 +21,4 @@ build/
 dist/
 # clés publiques propres à cette installation
 config/cles/
+docs/project/etude_marche.md
