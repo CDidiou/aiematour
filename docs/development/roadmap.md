@@ -166,6 +166,40 @@ Les formats chargés dynamiquement doivent rester simples et contrôlés (images
 
 **Critères de sortie :** un thème publié par Players est listé puis téléchargé par Godot sur PC et Android ; les fichiers sont vérifiés avant utilisation et réutilisés depuis le cache lorsqu'ils sont inchangés ; une publication défectueuse ou indisponible ne bloque pas le jeu et permet le repli sur le thème classique ; une publication déjà utilisée reste cohérente même après la publication d'une nouvelle version.
 
+3 phases:
+Le socle A/B est utile même sans aucune fonctionnalité communautaire.
+Le Mode amusant est une extension de ce mécanisme existant.
+
+Phase A — Socle de ressources
+- Catalogue des thèmes par serveur.
+- Publications immuables.
+- Manifestes SHA-256.
+- Distribution par Players.
+- Téléchargement Godot.
+- Cache local.
+- Chargement dynamique des ressources.
+- Thème classique embarqué.
+- Tests PC et Android.
+
+Phase B — Personnalisation des thèmes
+- Administration des thèmes.
+- Ajout et modification des ressources.
+- Prévisualisation.
+- Publication et retour arrière.
+- Choix individuel dans le salon.
+- Configuration figée pour une partie.
+
+Phase C — Fonctionnalités communautaires
+- Réception et gestion des selfies.
+- Génération des portraits.
+- Consentements.
+- Modération.
+- Composition des six représentants.
+- Mode amusant.
+
+
+
+
 ### Étape 7 — Résultats et statistiques
 
 Travaux attendus, dans l'ordre :
@@ -183,6 +217,14 @@ Travaux attendus, dans l'ordre :
 Travaux attendus : un document `development/versions.md` qui liste les versions du client, du serveur de jeu, du serveur de joueurs et du protocole, et indique lesquelles sont compatibles ; le serveur de joueurs impose la version minimale du client et du serveur de jeu. La version de contrat reste une information (avertissement du client) ; une version de protocole différente est déjà refusée au `hello`.
 
 Point à trancher à l'engagement : le serveur de jeu n'appelle le serveur de joueurs que pour les résultats. Sa version peut y être contrôlée, ou bien le serveur de joueurs indique au client la version minimale à exiger du serveur de jeu.
+
+Il faut distinguer trois versions indépendantes :
+- Version logicielle : client Godot, serveur Python, Players.
+- Version du protocole : compatibilité des échanges.
+- Version des contenus : publications des thèmes et portraits.
+Une modification d'un portrait ne doit pas nécessiter une nouvelle version du client.
+
+Inversement, une modification du fonctionnement du chargeur de thèmes peut nécessiter une version minimale du client.
 
 **Critères de sortie :** document publié ; un client trop ancien reçoit un message demandant la mise à jour ; un serveur de jeu trop ancien n'est pas utilisable.
 

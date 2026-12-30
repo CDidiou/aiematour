@@ -22,3 +22,4 @@ dist/
 # clés publiques propres à cette installation
 config/cles/
 docs/project/etude_marche.md
+docs/project/game_catalog.md

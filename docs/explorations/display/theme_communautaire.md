@@ -157,6 +157,8 @@ Les fichiers temporaires de génération et les copies de travail doivent égale
 
 Le joueur peut aussi retirer sa participation à un seul serveur sans supprimer son selfie ni ses participations aux autres serveurs. Ce retrait local désactive sa participation à la communauté concernée, retire son éligibilité à la composition de ce serveur et empêche la diffusion future de ses portraits sur ce serveur. Il ne modifie pas ses participations aux autres communautés.
 
+Le selfie a une conservation limitée, avec une finalité clairement définie et une suppression automatique à l'échéance, sauf nécessité documentée de prolongation.
+
 ### 6.2 États de modération
 
 Pour chaque portrait et dans le périmètre approprié, Players doit pouvoir distinguer au minimum les états suivants :
@@ -214,6 +216,15 @@ Cycle de préparation :
 5. **Attente des autres joueurs** : la partie démarre lorsque tous les joueurs requis sont prêts.
 
 Le statut « Prêt » signifie donc que le joueur a validé ses choix et que toutes les ressources correspondant à une configuration précise sont disponibles localement.
+
+
+Cas du repli sur le thème classique
+
+Si le téléchargement du thème choisi échoue, on ne bascule pas silencieusement sur le thème classique.
+On présente une erreur et on propose explicitement au joueur de revenir au thème classique.
+
+Cela évite les mauvaises surprises et garantit que le choix affiché correspond au choix réellement utilisé.
+
 
 ### 7.3 Verrouillage des choix
 
@@ -637,6 +648,24 @@ Il gère des critères de netteté, de cadrage et de luminosité, mais ne s'emba
 
 Il faut générer les six portraits à partir d'une même référence de visage et de vérifier leur cohérence. C'est un point important : le personnage doit rester reconnaissable d'un rôle à l'autre.
 
+### Composants logiques
+
+Côté client Godot:
+- ResourceManager : coordination générale.
+- ResourceDownloader : téléchargement et vérification.
+- ResourceCache : stockage local et index.
+- ThemeStore : chargement et application des thèmes.
+
+Côté serveur de joueurs, séparer:
+- Le stockage physique des fichiers.
+- La gestion des publications.
+- La génération des manifestes.
+- Les règles d'autorisation.
+- La distribution HTTP.
+Pas besoin d'une architecture complexe avec des microservices ou un stockage externe spécialisé.
+SQLite et un stockage de fichiers local sont largement suffisants.
+
+
 ### Difficulté et risques
 
 | Sujet	| Évaluation |
@@ -661,3 +690,139 @@ Un pack de six portraits de moins de 300 Ko est un objectif réaliste à tester.
 Le Mode amusant mérite d'être développé. Le principe est techniquement accessible, le poids des ressources ne semble pas constituer un obstacle, et l'intégration dans ton architecture Players/Godot est possible.
 
 La prochaine étape est un vrai prototype de production : six portraits carrés, sans étiquette ni cadre, avec fond transparent, générés séparément à partir d'un même selfie, puis testés dans le chargeur Godot existant.
+
+
+## Les métadonnées
+
+Il faut séparer le stockage physique et les métadonnées
+
+On stocke les fichiers localement sous une forme de ce type :
+user://resources/
+├── cache/
+│   ├── ab/
+│   │   └── abcdef... 
+│   └── cd/
+│       └── cdef12...
+└── index.json
+
+
+Le nom du fichier est son empreinte SHA-256.
+Le fichier index.json conserve les associations entre publications et ressources.
+Cela permet de reconstruire les associations sans avoir à télécharger les fichiers.
+
+### Prévoir un nettoyage du cache
+
+Il ne faut pas conserver indéfiniment toutes les ressources.
+
+Il faut prévoir :
+- Les ressources de la publication courante.
+- Les ressources de la publication précédente.
+- Les ressources utilisées par une partie en cours.
+- Un nettoyage des autres ressources lorsque nécessaire.
+Il faut toutefois éviter de supprimer une ressource encore référencée par une texture chargée en mémoire.
+
+### Vérification du décodage
+
+Une empreinte valide ne garantit pas qu'une image soit exploitable.
+
+Il faut donc contrôler :
+- L'intégrité du fichier.
+- Le format réel.
+- Les dimensions.
+- La possibilité de décodage.
+- Les limites de mémoire.
+
+Il faut renforcer le contrôle du manifeste : identifiants uniques, chemins logiques autorisés, tailles maximales et absence de doublons incohérents.
+
+Pour info (mais pas d'action):
+SHA-256 vérifie l'intégrité, mais ne prouve pas à lui seul l'origine du contenu.
+
+HTTPS avec authentification correcte du serveur Players constitue une bonne base. Il faut cependant que le client ne puisse pas accepter un manifeste provenant d'une source non fiable.
+
+### Le chargeur de ressources
+
+Il faut faire évoluer le système en séparant deux choses :
+- La définition du thème.
+- Le chargeur de ressources.
+
+Une définition de thème déclarative
+Par exemple :
+{
+  "schema_version": 1,
+  "id": "medieval",
+  "nom": "Médiéval",
+  "game": {
+    "background": "game.background",
+    "primary_color": "#34251F"
+  },
+  "images": {
+    "golem": "characters.golem",
+    "ninja": "characters.ninja",
+    "archer": "characters.archer",
+    "dragon": "characters.dragon",
+    "pirate": "characters.pirate",
+    "mage": "characters.mage"
+  }
+}
+
+Les identifiants font référence au manifeste.
+Ils ne contiennent jamais de chemins de fichiers arbitraires.
+
+Le chargeur Godot fait la correspondance entre ces identifiants et les fichiers réellement disponibles dans son cache.
+
+Cela permet de conserver exactement le même système de chargement, qu'une ressource provienne :
+- Du client installé.
+- Du cache local.
+- D'un téléchargement effectué auprès de Players.
+Le code d'affichage n'a donc pas à connaître l'origine des ressources.
+
+Il faut conserver le thème classique embarqué dans Godot comme solution de secours.
+Et surtout : ne jamais télécharger ni charger des fichiers .tscn, .tres ou des scripts GDScript depuis Players.
+
+Les contenus distribués doivent rester des données et des ressources graphiques dans des formats explicitement autorisés.
+
+## Les tickets
+
+Deux contrats indépendants:
+1. Le contrat d'accès au serveur
+Il reste responsable de l'identification et de l'autorisation de rejoindre une instance.
+
+2. Le contrat de configuration graphique
+Il permet au client de récupérer les thèmes disponibles, les publications et les ressources autorisées.
+
+Par exemple :
+Players
+│
+├── /v1/tickets
+│
+├── /v1/serveurs
+│
+└── /v1/instances/{instance_id}/themes
+    │
+    ├── /classic
+    │   └── manifeste.json
+    │
+    └── /medieval
+        ├── publication 1
+        │   └── manifeste.json
+        └── publication 2
+            └── manifeste.json
+
+
+Ce sont des exemples d'organisation, pas des routes définitives.
+Le point important est de ne pas rendre le client dépendant du fonctionnement interne de Players.
+
+Il demande une configuration graphique autorisée pour une instance, puis récupère les ressources nécessaires.
+
+### Configuration fixée
+
+Players doit retourner un identifiant unique de configuration préparée.
+
+Cet identifiant permet de retrouver exactement :
+- Le thème et sa publication.
+- La surcharge de portraits éventuelle.
+- La composition effective.
+- Le manifeste associé.
+Cette configuration doit être immuable.
+
+C'est particulièrement important lorsque l'administrateur publie une nouvelle version pendant qu'un joueur prépare sa partie.
