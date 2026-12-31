@@ -38,6 +38,10 @@ Seuls les duels entre deux comptes différents sont transmis au serveur de joueu
 
 Les résultats en attente sont dans `donnees/resultats/` (un fichier par partie) et partent dès que le serveur de joueurs répond. Un refus définitif range le fichier dans `donnees/resultats/refuses/` et l'écrit au journal.
 
+### Versions
+
+Le serveur de joueurs impose des versions minimales : mettre à jour les trois composants ensemble (voir `../development/versions.md`). Après une mise à jour du serveur de jeu, `uv sync` est nécessaire pour qu'il annonce sa nouvelle version (`uv run` le fait).
+
 ## Modes d'exécution
 
 Le client ne lance jamais de serveur. Un seul processus sert les deux modes et peut héberger plusieurs salons à la fois :

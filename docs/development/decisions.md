@@ -219,6 +219,14 @@ Choix faits à la réalisation, le 31 décembre 2026.
 - **Refus** : définitif pour un résultat mal formé ou sans ticket ; une signature inconnue reste en attente (clé à corriger).
 - **`http://`** vers le serveur de joueurs accepté sur le réseau local seulement.
 
+## Versions minimales (V7, étape 8)
+
+Choix du 31 décembre 2026.
+
+- **Serveur de jeu trop ancien** : écarté par le **client**, avec le minimum reçu dans la réponse du ticket. Le serveur de jeu n'appelle pas le serveur de joueurs pour cela ; un client modifié pourrait passer outre, ce qui est accepté.
+- **Client trop ancien** : refusé par le serveur de joueurs (426) sur les demandes de compte, d'annuaire et de ticket ; les clients d'avant l'étape 8, qui n'annoncent rien, affichent déjà ce message.
+- Les minimums ne coupent pas une partie en cours ; les résultats d'un serveur de jeu restent acceptés quelle que soit sa version.
+
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :

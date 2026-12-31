@@ -163,7 +163,7 @@ Travaux attendus, dans l'ordre :
 
 Travaux attendus : un document `development/versions.md` qui liste les versions du client, du serveur de jeu, du serveur de joueurs et du protocole, et indique lesquelles sont compatibles ; le serveur de joueurs impose la version minimale du client et du serveur de jeu. La version de contrat reste une information (avertissement du client) ; une version de protocole différente est déjà refusée au `hello`.
 
-Point à trancher à l'engagement : le serveur de jeu n'appelle le serveur de joueurs que pour les résultats. Sa version peut y être contrôlée, ou bien le serveur de joueurs indique au client la version minimale à exiger du serveur de jeu.
+Tranché à l'engagement : le serveur de joueurs indique au client la version minimale à exiger du serveur de jeu (`decisions.md`).
 
 Il faut distinguer trois versions indépendantes :
 - Version logicielle : client Godot, serveur Python, Players.

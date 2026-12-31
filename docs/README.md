@@ -11,6 +11,7 @@ Documentation du projet AieMaTour (La Bataille des Tours).
 | Comprendre l'architecture visée | [`architecture/target.md`](architecture/target.md) |
 | Connaître les travaux prévus | [`development/roadmap.md`](development/roadmap.md) |
 | Connaître l'état réel du projet | [`development/status.md`](development/status.md) |
+| Savoir quelles versions vont ensemble | [`development/versions.md`](development/versions.md) |
 | Consulter les règles et l'équilibrage | [`game/rules.md`](game/rules.md), [`game/balance.md`](game/balance.md) |
 | Comprendre le réseau et son protocole | [`network/architecture.md`](network/architecture.md), [`network/protocol.md`](network/protocol.md) |
 | Écrire un client tiers (schémas, exemples, constantes) | dossier `contracts/` à la racine du dépôt |

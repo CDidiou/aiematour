@@ -43,7 +43,7 @@ security:
 # 1. aiematour-serveur --generer-cle
 # 2. copier cles_publiques/<instance_id>.pem sur le serveur de joueurs (cle_publique)
 # 3. décommenter la section ci-dessous.
-# results:
-#   players_url: http://192.168.1.20:8780   # https:// hors du réseau local
-#   private_key: secrets/instance.pem
-#   outbox_dir: donnees/resultats           # résultats en attente d'envoi
+results:
+  players_url: http://192.168.1.34:8780   # https:// hors du réseau local
+  private_key: secrets/instance.pem
+  outbox_dir: donnees/resultats           # résultats en attente d'envoi
