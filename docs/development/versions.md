@@ -4,12 +4,14 @@
 
 | Composant | Version | Où elle est écrite | Minimum imposé |
 |---|---|---|---|
-| Client Godot | 1.6.0 | `project.godot`, `application/config/version` | 1.6.0 |
+| Client Godot | 1.7.0 | `project.godot`, `application/config/version` | 1.6.0 |
 | Serveur de jeu | 7.1.0 | `pyproject.toml` (dépôt `aiematour`) | 7.1.0 |
-| Serveur de joueurs | 0.2.0 | `pyproject.toml` (dépôt `AieMaTour-Players`) | aucun : il fait référence |
+| Serveur de joueurs | 0.3.0 | `pyproject.toml` (dépôt `AieMaTour-Players`) | aucun : il fait référence |
 | Protocole de jeu | 2.0 | `contracts/constantes.json` | égalité, refus au `hello` |
 | Contrat du jeu | 2 | `contracts/constantes.json` | aucun : le client avertit |
-| Contrat du serveur de joueurs | 1.1 | `contrat/api.yaml` (dépôt `AieMaTour-Players`) | aucun |
+| Contrat du serveur de joueurs | 1.2 | `contrat/api.yaml` (dépôt `AieMaTour-Players`) | aucun |
+
+L'inscription et la gestion du compte demandent le client 1.7.0 et le serveur de joueurs 0.3.0 ; un client 1.6.0 continue de jouer.
 
 ## Qui contrôle quoi
 

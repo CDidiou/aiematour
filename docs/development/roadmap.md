@@ -184,7 +184,7 @@ Travaux attendus :
 - changement de mot de passe par le joueur, avec l'ancien mot de passe ; ses autres sessions sont fermées ;
 - `authentification/tokens.md`, qui réserve la création des comptes à l'administrateur, mis à jour.
 
-L'inscription demande un **code d'invitation**, unique et partagé, que l'administrateur peut changer : un compte dispense du code d'accès, une inscription libre laisserait donc entrer n'importe qui. Le code ne sert qu'à l'inscription ; il n'est pas écrit dans les fichiers versionnés, et les essais sont limités par adresse. La longueur minimale du mot de passe (4) est à revoir avant d'ouvrir l'inscription sur Internet.
+L'inscription demande un **code d'invitation**, unique et partagé, que l'administrateur peut changer : un compte dispense du code d'accès, une inscription libre laisserait donc entrer n'importe qui. Le code ne sert qu'à l'inscription ; il n'est pas écrit dans les fichiers versionnés, et les essais sont limités par adresse. La longueur minimale du mot de passe est de 8 caractères.
 
 **Critères de sortie :** un nouveau joueur crée son compte et joue sans intervention de l'administrateur ; inscription refusée quand elle est désactivée ou sans le bon code d'invitation ; mot de passe changé par le joueur ; l'administrateur peut lister les adresses e-mail et désactiver un compte.
 

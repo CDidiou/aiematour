@@ -227,6 +227,16 @@ Choix du 31 décembre 2026.
 - **Client trop ancien** : refusé par le serveur de joueurs (426) sur les demandes de compte, d'annuaire et de ticket ; les clients d'avant l'étape 8, qui n'annoncent rien, affichent déjà ce message.
 - Les minimums ne coupent pas une partie en cours ; les résultats d'un serveur de jeu restent acceptés quelle que soit sa version.
 
+## Inscription (V7, étape 9)
+
+Choix du 31 décembre 2026.
+
+- **Mot de passe** : 8 caractères au moins, y compris à la connexion ; un compte qui en avait un plus court doit en recevoir un nouveau de l'administrateur.
+- **Inscription fermée par défaut** (`inscription.autorisee: false`), et refusée tant qu'aucun code n'est défini.
+- **Code d'invitation** : en base, par commande, sans redémarrage ; casse ignorée.
+- **E-mail** : forme contrôlée seulement ; ni unicité, ni confirmation.
+- Les minimums de version ne sont pas relevés : un client 1.6.0 continue de jouer.
+
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :

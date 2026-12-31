@@ -1,6 +1,6 @@
 # Comptes, invités et communications (V7)
 
-Ce document décrit la cible de la V7. Tout n'est pas encore réalisé (l'inscription par le joueur reste à faire) : l'état constaté est dans `development/status.md`.
+Ce document décrit la cible de la V7. L'état constaté est dans `development/status.md`.
 
 ## 1. Vue d'ensemble
 
@@ -29,13 +29,22 @@ Après une première connexion, le client conserve la session de compte et passe
 
 ## 3. Serveur de joueurs
 
-- Gestion des comptes, créés uniquement par l'administrateur, et authentification.
+- Gestion des comptes et authentification (§3.0).
 - Accueil des invités, avec un nombre de tickets limité par adresse IP.
 - Profils, statistiques et historique des duels.
 - Annuaire des serveurs de jeu.
 - Autorisations d'accès et délivrance des tickets.
 
 Les nouvelles cartes de personnages et les bonus sont prévus à partir de la V9. Les replays sont écartés pour l'instant.
+
+### 3.0. Comptes
+
+Un compte est créé par l'administrateur, ou par le joueur depuis le client quand l'inscription est autorisée.
+
+- **Inscription** : un code d'invitation unique et partagé, que l'administrateur change à volonté, est exigé (un compte dispense du code d'accès). Il n'est gardé que haché, dans la base. 5 essais par minute et par adresse.
+- **Mot de passe** : 8 à 128 caractères. Le joueur le change avec l'ancien ; ses autres sessions sont fermées.
+- **Adresse e-mail** : facultative, retirable, montrée à aucun autre joueur. Elle sert à annoncer les nouvelles versions ; le serveur n'envoie rien lui-même et ne la vérifie pas.
+- **Oubli du mot de passe** : l'administrateur en redéfinit un.
 
 ### 3.1. Annuaire
 
