@@ -16,11 +16,13 @@ from aiematour.server.config_server import (
     ConfigurationFonctionnalites,
     ConfigurationJournal,
     ConfigurationReseau,
+    ConfigurationResultats,
     charger_config_serveur,
 )
 from aiematour.server.logging_setup import configurer_journal
 from aiematour.server.protection import ControleAcces
 from aiematour.server.reseau.tickets import VerificateurTickets, charger_cles
+from aiematour.server.resultats import EnvoiResultats, charger_cle, generer_cle
 from aiematour.server.websocket_server import ServeurWebSocket
 
 logger = logging.getLogger(__name__)
@@ -56,6 +58,11 @@ def lire_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
         type=int,
         default=None,
         help="durée de vie maximale en minutes (remplace features.max_lifetime_min)",
+    )
+    parser.add_argument(
+        "--generer-cle",
+        action="store_true",
+        help="créer la clé qui signe les résultats de duel, puis quitter",
     )
     return parser.parse_args(argv)
 
@@ -131,6 +138,33 @@ def _verificateur(config: ConfigServeur) -> VerificateurTickets:
     return VerificateurTickets(config.identity.instance_id, cles)
 
 
+def _resultats(config: ConfigServeur) -> EnvoiResultats | None:
+    reglages = config.results
+    if reglages is None:
+        logger.warning(
+            "Section « results » absente : les résultats des duels ne sont pas transmis."
+        )
+        return None
+    return EnvoiResultats(
+        instance_id=config.identity.instance_id,
+        cle=charger_cle(Path(reglages.private_key)),
+        url_joueurs=reglages.players_url,
+        dossier=Path(reglages.outbox_dir),
+    )
+
+
+def _generer_cle(config: ConfigServeur) -> None:
+    defaut = ConfigurationResultats.model_fields["private_key"].default
+    privee = Path(config.results.private_key if config.results else defaut)
+    publique = Path("cles_publiques") / f"{config.identity.instance_id}.pem"
+    try:
+        generer_cle(privee, publique)
+    except FileExistsError:
+        raise ValueError(f"{privee} existe déjà : rien n'a été modifié.") from None
+    print(f"Clé privée   : {privee} (à ne jamais partager)")
+    print(f"Clé publique : {publique} (à copier sur le serveur de joueurs)")
+
+
 def _minutes_en_secondes(minutes: int | None) -> float | None:
     return None if minutes is None else minutes * 60.0
 
@@ -162,6 +196,7 @@ async def servir_config(
         spectateurs_max=config.features.max_spectators,
         invites_acceptes=config.security.accept_guests,
         connexions_invitees_max=config.security.guest_connections_per_ip,
+        resultats=_resultats(config),
     )
     await serveur.demarrer(pret=pret)
     return serveur.raison_arret
@@ -202,6 +237,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             if valeur is not None
         }
+        if args.generer_cle:
+            _generer_cle(_config_effective(args.config, None, None))
+            return 0
         raison = asyncio.run(servir(args.config, **surcharges))
         if raison is not None:
             logger.info("Serveur arrêté automatiquement : %s", raison)

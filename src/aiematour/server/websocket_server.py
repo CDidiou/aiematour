@@ -29,6 +29,7 @@ from aiematour.server.reseau.parties import DiffusionParties, PartieReseau
 from aiematour.server.reseau.salons import DiffuseurSalons, OperationsSalons
 from aiematour.server.reseau.taches import TachesDeFond
 from aiematour.server.reseau.tickets import VerificateurTickets
+from aiematour.server.resultats import EnvoiResultats
 from aiematour.version import VERSION_SERVEUR
 
 __all__ = [
@@ -80,6 +81,7 @@ class ServeurWebSocket:
         spectateurs_max: int = 8,
         invites_acceptes: bool = True,
         connexions_invitees_max: int = 4,
+        resultats: EnvoiResultats | None = None,
     ) -> None:
         self.host, self.port = host, port
         self.delai_connexion_s = delai_connexion_s
@@ -132,7 +134,9 @@ class ServeurWebSocket:
             registre=registre,
             diffuseur=diffuseur,
             lancer_en_fond=self._taches.lancer,
+            resultats=resultats,
         )
+        self.resultats = resultats
         self._operations_salons = OperationsSalons(
             salons=self.salons,
             diffuseur=diffuseur,
@@ -199,6 +203,9 @@ class ServeurWebSocket:
         self._loop = asyncio.get_running_loop()
         self._tache_expiration = asyncio.create_task(self._boucle_expiration())
         self.boucle.demarrer()
+        if self.resultats is not None:
+            # Annulée avec les autres tâches de fond ; la file reste sur disque.
+            self._taches.lancer(self.resultats.envoyer_sans_fin())
         if pret is not None:
             pret(self.host, self.port_effectif)
         try:

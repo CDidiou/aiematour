@@ -21,6 +21,10 @@ build/
 dist/
 # clés publiques propres à cette installation
 config/cles/
+# clés de l'instance et résultats en attente
+secrets/
+cles_publiques/
+donnees/
 docs/project/etude_marche.md
 docs/project/game_catalog.md
 docs/project/social_game_network.md

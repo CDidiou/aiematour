@@ -141,6 +141,8 @@ class SessionPartie:
     )
     # Code stable de fin anormale (ex. « abandon »), repris dans les snapshots.
     raison_fin: str | None = None
+    # Camp coupé sans reprise : pour les statistiques, ce n'est pas une défaite.
+    camp_interrompu: Camp | None = None
     # Verrou propre à la partie : la boucle de simulation et les handlers
     # réseau s'exécutent dans des threads différents. Tout accès à `partie`
     # (avancer, poser, sérialisation) doit le prendre. Réentrant
@@ -475,6 +477,7 @@ class GestionnaireParties:
         perdant = min(expires, key=lambda p: p.deconnecte_depuis or 0.0)
         session.partie.terminer_par_abandon(perdant.camp)
         session.raison_fin = "abandon"
+        session.camp_interrompu = perdant.camp
         # La conservation (ttl_abandon_secondes) court depuis l'abandon.
         session.toucher(maintenant)
 

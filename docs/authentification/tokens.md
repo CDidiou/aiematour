@@ -1,6 +1,6 @@
 # Comptes, invités et communications (V7)
 
-Ce document décrit la cible de la V7. Tout n'est pas encore réalisé (les résultats et statistiques restent à faire) : l'état constaté est dans `development/status.md`.
+Ce document décrit la cible de la V7. Tout n'est pas encore réalisé (l'inscription par le joueur reste à faire) : l'état constaté est dans `development/status.md`.
 
 ## 1. Vue d'ensemble
 

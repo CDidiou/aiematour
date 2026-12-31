@@ -114,6 +114,7 @@ class Identification:
                 ticket.pseudo or self._pseudo_invite(),
                 secrets.token_urlsafe(32),
                 compte=ticket.compte,
+                compte_id=ticket.sujet if ticket.compte else None,
             )
             self.registre.joueurs[jid] = joueur
         joueur.canal = canal

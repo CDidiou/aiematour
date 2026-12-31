@@ -38,3 +38,12 @@ security:
   player_keys_dir: config/cles # clés publiques du serveur de joueurs (<kid>.pem)
   accept_guests: true          # false : comptes seulement (le déclarer aussi dans joueurs.yaml)
   guest_connections_per_ip: 4  # invités connectés en même temps depuis une même adresse
+
+# Transmission des résultats des duels entre comptes au serveur de joueurs.
+# 1. aiematour-serveur --generer-cle
+# 2. copier cles_publiques/<instance_id>.pem sur le serveur de joueurs (cle_publique)
+# 3. décommenter la section ci-dessous.
+# results:
+#   players_url: http://192.168.1.20:8780   # https:// hors du réseau local
+#   private_key: secrets/instance.pem
+#   outbox_dir: donnees/resultats           # résultats en attente d'envoi

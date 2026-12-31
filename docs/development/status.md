@@ -1,6 +1,6 @@
 # État du projet
 
-Ce document est l'unique référence de l'état constaté du projet, au 28 décembre 2026. Il décrit l'état présent, pas l'historique : une information périmée est remplacée, non ajoutée à la suite. Il distingue ce qui est décidé, ce qui est réalisé dans le code et ce qui est validé. Une fonctionnalité implémentée n'est pas considérée comme validée tant que les tests ou essais prévus n'ont pas été exécutés. Les objectifs et leurs critères sont dans `roadmap.md`, les arbitrages dans `decisions.md`.
+Ce document est l'unique référence de l'état constaté du projet, au 31 décembre 2026. Il décrit l'état présent, pas l'historique : une information périmée est remplacée, non ajoutée à la suite. Il distingue ce qui est décidé, ce qui est réalisé dans le code et ce qui est validé. Une fonctionnalité implémentée n'est pas considérée comme validée tant que les tests ou essais prévus n'ont pas été exécutés. Les objectifs et leurs critères sont dans `roadmap.md`, les arbitrages dans `decisions.md`.
 
 ## Synthèse
 
@@ -12,7 +12,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 28 déce
 | V4 — client Godot | Close | Godot est le client (PC et Android). Limitations acceptées : pas d'entrée dans un salon par son code, pas de statistiques du solo. |
 | V5 — connexion et salons | Engagée | Étape 1 réalisée, à valider sur PC et téléphone. Étape 2 réalisée ; exécutable à valider sous Windows. Étape 3 réalisée, à essayer sur téléphone. Étape 4 réalisée ; **critères de sortie non constatés** : aucun essai depuis un réseau extérieur (`roadmap.md`). |
 | V6 — spectateurs | Engagée | Étapes 1 (serveur) et 2 (client Godot) réalisées ; à essayer sur PC et téléphone. |
-| V7 — comptes et invités | Engagée | Étape 1 (remise à niveau) réalisée : code d'accès lu dans le `.env` du dossier de lancement et refusé dans le YAML, version annoncée tirée d'une source unique, CI du client dirigée vers le serveur courant . Étape 2 (refactorisation) réalisée : le serveur réseau est découpé en composants, protocole et comportement inchangés. Étape 3 (contrat des comptes) rédigée : `contracts/joueurs/` et `authentification/protocole-2.md`. Étape 4 (tranche invité) réalisée : protocole 2.0, vérification des tickets, serveur de joueurs en mode invité, client Godot adapté, découverte et saisie d'adresse retirées. Étape 5 (règles des invités) réalisée : refus par instance, limite de connexions invitées par adresse, mention des duels qui ne comptent pas. Étape 6 (comptes et annuaire) réalisée : comptes créés par l'administrateur, premier écran du client, session conservée et révocable, serveurs de jeu à plusieurs adresses, instance privée. Le signal de vie des serveurs de jeu est écarté. |
+| V7 — comptes et invités | Engagée | Étape 1 (remise à niveau) réalisée : code d'accès lu dans le `.env` du dossier de lancement et refusé dans le YAML, version annoncée tirée d'une source unique, CI du client dirigée vers le serveur courant . Étape 2 (refactorisation) réalisée : le serveur réseau est découpé en composants, protocole et comportement inchangés. Étape 3 (contrat des comptes) rédigée : `contracts/joueurs/` et `authentification/protocole-2.md`. Étape 4 (tranche invité) réalisée : protocole 2.0, vérification des tickets, serveur de joueurs en mode invité, client Godot adapté, découverte et saisie d'adresse retirées. Étape 5 (règles des invités) réalisée : refus par instance, limite de connexions invitées par adresse, mention des duels qui ne comptent pas. Étape 6 (comptes et annuaire) réalisée : comptes créés par l'administrateur, premier écran du client, session conservée et révocable, serveurs de jeu à plusieurs adresses, instance privée. Étape 7 (résultats et statistiques) réalisée : résultats signés par l'instance, file d'attente sur disque, statistiques et annulation sur le serveur de joueurs, affichage dans le client ; critères de sortie vérifiés sous Linux sur une seule machine, **pas sur téléphone ni sous Windows**. Le signal de vie des serveurs de jeu est écarté. |
 | V8 et V9 | Non commencées | Intentions seulement (`roadmap.md`). |
 
 ## Ce qui existe
@@ -47,7 +47,7 @@ Ce document est l'unique référence de l'état constaté du projet, au 28 déce
 
 | Point | État |
 |---|---|
-| Suite automatisée | 851 réussis sans `pygame-ce` installé (Linux) ; mypy sans erreur |
+| Suite automatisée | Serveur de jeu : 886 réussis (Linux) ; serveur de joueurs : 65 réussis ; mypy sans erreur |
 | Poste du porteur (Windows) | 1 547 réussis, 0 échec, 11 ignorés, après G0 et G1 ; non réexécuté depuis |
 | Duel sur deux PC du même réseau local | Constaté par le porteur |
 | Solo sous Windows | Constaté par le porteur |
@@ -64,6 +64,8 @@ Ce document est l'unique référence de l'état constaté du projet, au 28 déce
 | V6, duel avec un spectateur : attente, partie, coupure, résultat, revanche, fermeture | Essayé sous Linux sur une seule machine (`tests/integration/spectateur.gd`) ; **pas sur téléphone** |
 | V7 étape 4, ticket puis solo, duel et spectateur, code d'accès à travers un relais simulé | Essayé sous Linux sur une seule machine (Godot 4.8 sans affichage) ; **pas sur téléphone, ni sous Windows, ni à travers Caddy** |
 | V5 étape 4, solo et duel depuis un réseau extérieur, certificat public | **Non fait** |
+| V7 étape 7, deux serveurs réels : serveur de joueurs arrêté, serveur de jeu tué puis relancé, retransmission, interruption, duel avec invité, annulation | Essayé sous Linux sur une seule machine, avec des clients de test |
+| V7 étape 7, statistiques dans le client Godot | Valeurs nulles vérifiées sans affichage (Godot 4.8) ; mise en page non vue, **pas sur téléphone** |
 | Essai du duel hors cas nominal (coupure Wi-Fi, etc.) | Non fait |
 
 ## Écarts et points ouverts

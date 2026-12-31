@@ -27,6 +27,8 @@ class Joueur:
     pseudo: str
     jeton: str
     compte: bool = False
+    # Identifiant du compte (« sub » du ticket) ; ``None`` pour un invité.
+    compte_id: str | None = None
     expire_a: float | None = None
     canal: CanalClient | None = None
 

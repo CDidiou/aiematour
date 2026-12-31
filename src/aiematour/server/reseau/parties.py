@@ -26,6 +26,7 @@ from aiematour.server.lobby_manager import (
 from aiematour.server.reseau.canal import CanalClient
 from aiematour.server.reseau.joueurs import Joueur, RegistreJoueurs
 from aiematour.server.reseau.salons import DiffuseurSalons
+from aiematour.server.resultats import EnvoiResultats
 from aiematour.server.serializer import parametres_partie_vers_dict
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,8 @@ class PartieReseau:
     jetons: dict[str, str] = field(repr=False)
     terminee: bool = False
     fin_a_livrer: set[str] = field(default_factory=set)
+    # Comptes des joueurs, retenus au départ : un joueur peut être purgé ensuite.
+    comptes: dict[str, str] = field(default_factory=dict)
 
 
 HandlerPartie = Callable[
@@ -64,12 +67,14 @@ class DiffusionParties:
         registre: RegistreJoueurs,
         diffuseur: DiffuseurSalons,
         lancer_en_fond: LanceurTache,
+        resultats: EnvoiResultats | None = None,
     ) -> None:
         self.parties = parties
         self.salons = salons
         self.registre = registre
         self.diffuseur = diffuseur
         self._lancer_en_fond = lancer_en_fond
+        self.resultats = resultats
         self.parties_reseau: dict[str, PartieReseau] = {}
         self.partie_du_joueur: dict[str, str] = {}
         self._dernieres_reactions: dict[str, float] = {}
@@ -111,6 +116,10 @@ class DiffusionParties:
             [p.joueur_id for p in session.participants],
             {p.joueur_id: p.token for p in session.participants},
         )
+        for joueur_id in partie.joueurs:
+            joueur = self.registre.joueurs.get(joueur_id)
+            if joueur is not None and joueur.compte_id is not None:
+                partie.comptes[joueur_id] = joueur.compte_id
         self.parties_reseau[partie.partie_id] = partie
         for joueur_id in partie.joueurs:
             self.partie_du_joueur[joueur_id] = partie.partie_id
@@ -345,12 +354,44 @@ class DiffusionParties:
         partie.terminee = True
         partie.fin_a_livrer = set(partie.joueurs)
         self.salons.conclure(partie.salon_id)
+        self._deposer_resultat(partie, session)
         self._finir_spectacle(partie, session)
         for joueur_id in partie.joueurs:
             joueur = self.registre.joueurs.get(joueur_id)
             canal = joueur.canal if joueur is not None else None
             if canal is not None and canal is not sauf and canal.presente:
                 self.servir(canal, partie, joueur_id)
+
+    def _deposer_resultat(self, partie: PartieReseau, session: SessionPartie) -> None:
+        """Seuls les duels entre deux comptes différents comptent."""
+        if self.resultats is None or session.mode != "duel":
+            return
+        comptes = {
+            p.camp: partie.comptes.get(p.joueur_id) for p in session.participants
+        }
+        premier, second = comptes.values()
+        if premier is None or second is None or premier == second:
+            return
+        vainqueur, interrompu = session.partie.vainqueur, None
+        fin = "abandon" if session.raison_fin == "abandon" else "tours_detruites"
+        if session.camp_interrompu is not None:
+            fin, interrompu = "interruption", comptes[session.camp_interrompu]
+            vainqueur = None
+        try:
+            self.resultats.deposer(
+                partie_id=partie.partie_id,
+                termine_a=int(time.time()),
+                duree_ticks=session.tick,
+                fin=fin,
+                joueurs=(premier, second),
+                vainqueur=None if vainqueur is None else comptes[vainqueur],
+                interrompu=interrompu,
+            )
+        except OSError:
+            # La partie se termine quand même pour les joueurs.
+            logger.exception(
+                "Résultat de la partie %s non enregistré", partie.partie_id
+            )
 
     def _fin_livree(self, partie: PartieReseau, joueur_id: str) -> None:
         partie.fin_a_livrer.discard(joueur_id)

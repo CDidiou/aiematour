@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contenu d'un résultat de duel",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iss",
+    "aud",
+    "partie_id",
+    "termine_a",
+    "duree_ticks",
+    "fin",
+    "joueurs",
+    "vainqueur",
+    "interrompu"
+  ],
+  "properties": {
+    "iss": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{3,32}$",
+      "description": "Identifiant de l'instance qui déclare le résultat ; égal au « kid »"
+    },
+    "aud": {
+      "const": "aiematour-joueurs"
+    },
+    "partie_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "Unique pour une instance"
+    },
+    "termine_a": {
+      "type": "integer",
+      "description": "Fin de la partie, en secondes Unix (horloge de l'instance)"
+    },
+    "duree_ticks": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fin": {
+      "enum": [
+        "tours_detruites",
+        "abandon",
+        "interruption"
+      ]
+    },
+    "joueurs": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/compte"
+      },
+      "description": "Les « sub » des deux tickets de compte"
+    },
+    "vainqueur": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/compte"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "null : égalité, ou duel interrompu"
+    },
+    "interrompu": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/compte"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Compte coupé sans reprise ; seulement pour « interruption »"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "fin": {
+            "const": "interruption"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "vainqueur": {
+            "type": "null"
+          },
+          "interrompu": {
+            "$ref": "#/$defs/compte"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "interrompu": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "fin": {
+            "const": "abandon"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "vainqueur": {
+            "$ref": "#/$defs/compte"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "compte": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    }
+  }
+}

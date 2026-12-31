@@ -28,6 +28,16 @@ Le code d'accès (8 à 128 caractères) n'est pas stocké dans le YAML : un `acc
 
 La section `logging` règle le journal : `enabled`, `level` (`DEBUG` à `CRITICAL`), `format` (`simple`, `standard`, `detailed`), `output` (`console` ou `file`) et `file`. Par défaut : console (flux d'erreur), niveau `INFO`, format `standard`. Avec `output: file`, les messages vont dans le fichier seulement ; son chemin est relatif au dossier de lancement.
 
+### Résultats des duels
+
+Seuls les duels entre deux comptes différents sont transmis au serveur de joueurs.
+
+1. Sur le serveur de jeu : `aiematour-serveur --generer-cle` crée `secrets/instance.pem` (à sauvegarder, à ne jamais partager) et `cles_publiques/<instance_id>.pem`.
+2. Sur le serveur de joueurs : copier la clé publique dans `cles_instances/`, l'indiquer par `cle_publique` dans la fiche du serveur de `config/joueurs.yaml`, puis redémarrer.
+3. Sur le serveur de jeu : décommenter la section `results` de `config/serveur.yaml` (`players_url` en `https://`, ou `http://` sur le réseau local), puis redémarrer. Sans cette section, rien n'est transmis.
+
+Les résultats en attente sont dans `donnees/resultats/` (un fichier par partie) et partent dès que le serveur de joueurs répond. Un refus définitif range le fichier dans `donnees/resultats/refuses/` et l'écrit au journal.
+
 ## Modes d'exécution
 
 Le client ne lance jamais de serveur. Un seul processus sert les deux modes et peut héberger plusieurs salons à la fois :

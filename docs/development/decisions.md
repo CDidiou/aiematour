@@ -208,6 +208,17 @@ Décisions du 30 décembre 2026.
 - **Variantes de partie** (énergie de départ, condition de victoire) : évolution du moteur non planifiée. En duel, une variante sera annoncée dans le salon et non comptée dans les statistiques.
 - **Reportés :** consentement et selfies, récompenses (exploration), iOS.
 
+## Résultats de duel (V7, étape 7)
+
+Choix faits à la réalisation, le 31 décembre 2026.
+
+- **Résultat** : JWT Ed25519 signé par la clé de l'instance (`kid` = `instance_id`), sans expiration ; format dans `contracts/joueurs/resultat.schema.json`.
+- **Coupure sans reprise** : le duel est « interrompu » pour les statistiques, y compris quand le joueur ferme l'application ; l'écran de fin de partie est inchangé.
+- **Ticket requis** : tout ticket de compte délivré pour l'instance avant la fin de la partie, sans ancienneté maximale.
+- **Annulation** : par date de **réception**, que l'instance ne choisit pas.
+- **Refus** : définitif pour un résultat mal formé ou sans ticket ; une signature inconnue reste en attente (clé à corriger).
+- **`http://`** vers le serveur de joueurs accepté sur le réseau local seulement.
+
 ## Évolutions non décidées
 
 Les éléments suivants ne sont pas autorisés implicitement par leur présence dans la vision :

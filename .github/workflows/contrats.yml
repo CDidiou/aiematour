@@ -24,7 +24,7 @@ jobs:
 
       - name: Compare the players contract with its reference
         run: |
-          for f in ticket.schema.json exemples; do
+          for f in ticket.schema.json resultat.schema.json exemples; do
             diff -r --strip-trailing-cr "players/contrat/$f" "contracts/joueurs/$f" || status=1
           done
           if [ -n "$status" ]; then

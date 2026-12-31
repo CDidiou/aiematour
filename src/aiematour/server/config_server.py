@@ -4,7 +4,15 @@ from pathlib import Path
 from typing import Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
+from aiematour.server.resultats import url_acceptable
 
 
 class ModeleConfiguration(BaseModel):
@@ -38,6 +46,22 @@ class ConfigurationFonctionnalites(ModeleConfiguration):
     max_lifetime_min: int | None = Field(default=None, ge=1)
 
 
+class ConfigurationResultats(ModeleConfiguration):
+    """Transmission des résultats de duel au serveur de joueurs."""
+
+    players_url: str
+    private_key: str = Field(default="secrets/instance.pem", min_length=1)
+    # Relatif au dossier de lancement : résultats en attente d'envoi.
+    outbox_dir: str = Field(default="donnees/resultats", min_length=1)
+
+    @field_validator("players_url")
+    @classmethod
+    def adresse_sure(cls, url: str) -> str:
+        if not url_acceptable(url):
+            raise ValueError("https:// attendu (http:// sur le réseau local seulement)")
+        return url
+
+
 class ConfigurationJournal(ModeleConfiguration):
     enabled: bool = True
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
@@ -66,6 +90,8 @@ class ConfigServeur(ModeleConfiguration):
     )
     logging: ConfigurationJournal = Field(default_factory=ConfigurationJournal)
     security: ConfigurationSecurite = Field(default_factory=ConfigurationSecurite)
+    # Absente : les résultats des duels ne sont pas transmis.
+    results: ConfigurationResultats | None = None
 
     @model_validator(mode="after")
     def valider_configuration(self) -> Self:

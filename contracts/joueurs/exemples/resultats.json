@@ -1,0 +1,230 @@
+{
+  "instance_id": "maison",
+  "comptes_avec_ticket": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  ],
+  "emis_a": 1799999400,
+  "cas": [
+    {
+      "nom": "victoire",
+      "contenu": {
+        "iss": "maison",
+        "aud": "aiematour-joueurs",
+        "partie_id": "00000000000000000000000000000001",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "tours_detruites",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "vainqueur": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "interrompu": null
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYWlzb24iLCJhdWQiOiJhaWVtYXRvdXItam91ZXVycyIsInBhcnRpZV9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwidGVybWluZV9hIjoxODAwMDAwMDAwLCJkdXJlZV90aWNrcyI6MjQwMCwiZmluIjoidG91cnNfZGV0cnVpdGVzIiwiam91ZXVycyI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIl0sInZhaW5xdWV1ciI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaW50ZXJyb21wdSI6bnVsbH0.wtlRJSj5T7Fttx_7xnsUavwsBj25S6-5y85WaOhoSPm4-_XNd83uDvEwIRlbySI1bdX4eyOKPzlgHRDakYH9CQ",
+      "statut": 200,
+      "attendu": "enregistre"
+    },
+    {
+      "nom": "egalite",
+      "contenu": {
+        "iss": "maison",
+        "aud": "aiematour-joueurs",
+        "partie_id": "00000000000000000000000000000002",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "tours_detruites",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "vainqueur": null,
+        "interrompu": null
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYWlzb24iLCJhdWQiOiJhaWVtYXRvdXItam91ZXVycyIsInBhcnRpZV9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAyIiwidGVybWluZV9hIjoxODAwMDAwMDAwLCJkdXJlZV90aWNrcyI6MjQwMCwiZmluIjoidG91cnNfZGV0cnVpdGVzIiwiam91ZXVycyI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIl0sInZhaW5xdWV1ciI6bnVsbCwiaW50ZXJyb21wdSI6bnVsbH0.l6i2NCI1VWDXKfqbMhTu27MgfqViCQErslbtQZ5Fu5DoCnCrIivSpdhXnVJAhmOjLhPDWdwd0EWFZAPjHHoyAg",
+      "statut": 200,
+      "attendu": "enregistre"
+    },
+    {
+      "nom": "abandon",
+      "contenu": {
+        "iss": "maison",
+        "aud": "aiematour-joueurs",
+        "partie_id": "00000000000000000000000000000003",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "abandon",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "vainqueur": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "interrompu": null
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYWlzb24iLCJhdWQiOiJhaWVtYXRvdXItam91ZXVycyIsInBhcnRpZV9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAzIiwidGVybWluZV9hIjoxODAwMDAwMDAwLCJkdXJlZV90aWNrcyI6MjQwMCwiZmluIjoiYWJhbmRvbiIsImpvdWV1cnMiOlsiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYiJdLCJ2YWlucXVldXIiOiJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYiIsImludGVycm9tcHUiOm51bGx9.WGTLpkQXLnif0qs7tyfu_tbQFYS__qz1VDut5byRz1oRsKssRw17gI8jFLZEfd1cUj3KfC3HCsmG6qZe-h0IDQ",
+      "statut": 200,
+      "attendu": "enregistre"
+    },
+    {
+      "nom": "interruption",
+      "contenu": {
+        "iss": "maison",
+        "aud": "aiematour-joueurs",
+        "partie_id": "00000000000000000000000000000004",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "interruption",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "vainqueur": null,
+        "interrompu": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYWlzb24iLCJhdWQiOiJhaWVtYXRvdXItam91ZXVycyIsInBhcnRpZV9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA0IiwidGVybWluZV9hIjoxODAwMDAwMDAwLCJkdXJlZV90aWNrcyI6MjQwMCwiZmluIjoiaW50ZXJydXB0aW9uIiwiam91ZXVycyI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIl0sInZhaW5xdWV1ciI6bnVsbCwiaW50ZXJyb21wdSI6ImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIn0.8z2zRfU74KVtljUSRPxd16A2eeIHUkCXpbJ7oi8Xe0nJBv74zrZD1lPHUIElufPkcwd5bm1DFY5iEYm-COq4AA",
+      "statut": 200,
+      "attendu": "enregistre"
+    },
+    {
+      "nom": "signe_par_une_autre_cle",
+      "contenu": {
+        "iss": "maison",
+        "aud": "aiematour-joueurs",
+        "partie_id": "00000000000000000000000000000005",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "tours_detruites",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "vainqueur": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "interrompu": null
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYWlzb24iLCJhdWQiOiJhaWVtYXRvdXItam91ZXVycyIsInBhcnRpZV9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA1IiwidGVybWluZV9hIjoxODAwMDAwMDAwLCJkdXJlZV90aWNrcyI6MjQwMCwiZmluIjoidG91cnNfZGV0cnVpdGVzIiwiam91ZXVycyI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIl0sInZhaW5xdWV1ciI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaW50ZXJyb21wdSI6bnVsbH0.o8fzaIBToJDY_OCbUpN5Kdabrgmb24gCX5r5bWyltrUyp-0oG0oUcD5SPLgpnYYFwMYPXDiRqePkbGontUY5CQ",
+      "statut": 401,
+      "attendu": "signature_invalide"
+    },
+    {
+      "nom": "instance_inconnue",
+      "contenu": {
+        "iss": "ailleurs",
+        "aud": "aiematour-joueurs",
+        "partie_id": "00000000000000000000000000000006",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "tours_detruites",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "vainqueur": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "interrompu": null
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFpbGxldXJzIiwidHlwIjoiSldUIn0.eyJpc3MiOiJhaWxsZXVycyIsImF1ZCI6ImFpZW1hdG91ci1qb3VldXJzIiwicGFydGllX2lkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDYiLCJ0ZXJtaW5lX2EiOjE4MDAwMDAwMDAsImR1cmVlX3RpY2tzIjoyNDAwLCJmaW4iOiJ0b3Vyc19kZXRydWl0ZXMiLCJqb3VldXJzIjpbImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmIiXSwidmFpbnF1ZXVyIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJpbnRlcnJvbXB1IjpudWxsfQ.6znSlN9cUhizG45U3buybUc-fq498Ti96JA0v2jfT8PZKPlj0L_VJbUl3ObyBdF0FSAZ1pWyTt7e5vIV9yBBCA",
+      "statut": 401,
+      "attendu": "signature_invalide"
+    },
+    {
+      "nom": "iss_different_du_kid",
+      "contenu": {
+        "iss": "ailleurs",
+        "aud": "aiematour-joueurs",
+        "partie_id": "00000000000000000000000000000007",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "tours_detruites",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "vainqueur": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "interrompu": null
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhaWxsZXVycyIsImF1ZCI6ImFpZW1hdG91ci1qb3VldXJzIiwicGFydGllX2lkIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDciLCJ0ZXJtaW5lX2EiOjE4MDAwMDAwMDAsImR1cmVlX3RpY2tzIjoyNDAwLCJmaW4iOiJ0b3Vyc19kZXRydWl0ZXMiLCJqb3VldXJzIjpbImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmIiXSwidmFpbnF1ZXVyIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJpbnRlcnJvbXB1IjpudWxsfQ.4I9YpM9iQhngVk31pmhClOmHyX6uVlDRZDnd77R62RK3Zijmv8cM17vsoCAxEPHhwTz9gPIPjmoInML6XaDXAQ",
+      "statut": 400,
+      "attendu": "requete_invalide"
+    },
+    {
+      "nom": "vainqueur_etranger",
+      "contenu": {
+        "iss": "maison",
+        "aud": "aiematour-joueurs",
+        "partie_id": "00000000000000000000000000000008",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "tours_detruites",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "vainqueur": "cccccccccccccccccccccccccccccccc",
+        "interrompu": null
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYWlzb24iLCJhdWQiOiJhaWVtYXRvdXItam91ZXVycyIsInBhcnRpZV9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA4IiwidGVybWluZV9hIjoxODAwMDAwMDAwLCJkdXJlZV90aWNrcyI6MjQwMCwiZmluIjoidG91cnNfZGV0cnVpdGVzIiwiam91ZXVycyI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIl0sInZhaW5xdWV1ciI6ImNjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjIiwiaW50ZXJyb21wdSI6bnVsbH0.e1CLkdawIJd42I-4iLbIZlZzFQ8yHJQbchF2lhGRJT4pKqbXRdw2o1pRfhWlyJAzBTb_1rcniTF7zoVHf2qYDQ",
+      "statut": 400,
+      "attendu": "requete_invalide"
+    },
+    {
+      "nom": "meme_compte_deux_fois",
+      "contenu": {
+        "iss": "maison",
+        "aud": "aiematour-joueurs",
+        "partie_id": "00000000000000000000000000000009",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "tours_detruites",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "vainqueur": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "interrompu": null
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYWlzb24iLCJhdWQiOiJhaWVtYXRvdXItam91ZXVycyIsInBhcnRpZV9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA5IiwidGVybWluZV9hIjoxODAwMDAwMDAwLCJkdXJlZV90aWNrcyI6MjQwMCwiZmluIjoidG91cnNfZGV0cnVpdGVzIiwiam91ZXVycyI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIl0sInZhaW5xdWV1ciI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaW50ZXJyb21wdSI6bnVsbH0.bGpSPvHz9ZQj4rFlkBVdHOJfVkfo2vyGthGK1R3MSawlSbnTatd2zHm95JjJ1FxtXjmKJkRLJ5BOcfgl4NxiDQ",
+      "statut": 400,
+      "attendu": "requete_invalide"
+    },
+    {
+      "nom": "interruption_avec_vainqueur",
+      "contenu": {
+        "iss": "maison",
+        "aud": "aiematour-joueurs",
+        "partie_id": "0000000000000000000000000000000a",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "interruption",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "vainqueur": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "interrompu": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYWlzb24iLCJhdWQiOiJhaWVtYXRvdXItam91ZXVycyIsInBhcnRpZV9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhIiwidGVybWluZV9hIjoxODAwMDAwMDAwLCJkdXJlZV90aWNrcyI6MjQwMCwiZmluIjoiaW50ZXJydXB0aW9uIiwiam91ZXVycyI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIl0sInZhaW5xdWV1ciI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaW50ZXJyb21wdSI6ImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIn0.F0r-L3d9HVyrJXdF73EuW9vLXoSIuRGx7wZAxv2ltcwFwbf-rIPcIAmf_QyqeTWWk3LAw2pYQWUxml9arsF9Bg",
+      "statut": 400,
+      "attendu": "requete_invalide"
+    },
+    {
+      "nom": "joueur_sans_ticket",
+      "contenu": {
+        "iss": "maison",
+        "aud": "aiematour-joueurs",
+        "partie_id": "0000000000000000000000000000000b",
+        "termine_a": 1800000000,
+        "duree_ticks": 2400,
+        "fin": "tours_detruites",
+        "joueurs": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "cccccccccccccccccccccccccccccccc"
+        ],
+        "vainqueur": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "interrompu": null
+      },
+      "resultat": "eyJhbGciOiJFZERTQSIsImtpZCI6Im1haXNvbiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYWlzb24iLCJhdWQiOiJhaWVtYXRvdXItam91ZXVycyIsInBhcnRpZV9pZCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBiIiwidGVybWluZV9hIjoxODAwMDAwMDAwLCJkdXJlZV90aWNrcyI6MjQwMCwiZmluIjoidG91cnNfZGV0cnVpdGVzIiwiam91ZXVycyI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImNjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjIl0sInZhaW5xdWV1ciI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaW50ZXJyb21wdSI6bnVsbH0.uDlyhZ1ItHo6Y_CP2sxdtUVrH-5lgQKEaaYwkiQysGczUvfZhGCIsY1CjextxjVq-dxAtLMF7pt2wmkJdAdpBw",
+      "statut": 422,
+      "attendu": "resultat_refuse"
+    }
+  ]
+}
