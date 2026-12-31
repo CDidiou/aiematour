@@ -4,7 +4,7 @@
 
 | Composant | Version | Où elle est écrite | Minimum imposé |
 |---|---|---|---|
-| Client Godot | 1.7.0 | `project.godot`, `application/config/version` | 1.6.0 |
+| Client Godot | 1.8.0 | `project.godot`, `application/config/version` | 1.6.0 |
 | Serveur de jeu | 7.1.0 | `pyproject.toml` (dépôt `aiematour`) | 7.1.0 |
 | Serveur de joueurs | 0.3.0 | `pyproject.toml` (dépôt `AieMaTour-Players`) | aucun : il fait référence |
 | Protocole de jeu | 2.0 | `contracts/constantes.json` | égalité, refus au `hello` |

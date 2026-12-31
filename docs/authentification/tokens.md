@@ -15,7 +15,7 @@ Le serveur de joueurs a son propre dépôt git, **AieMaTour-Players**, distinct 
 
 ## 2. Premier écran du client
 
-Le premier écran propose **Connexion** ou **Mode invité**.
+Le premier écran propose **Connexion** ou **Mode invité** ; le menu du jeu vient ensuite.
 
 | | Compte | Invité |
 |---|---|---|

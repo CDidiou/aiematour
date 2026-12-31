@@ -4,11 +4,11 @@ Le client de jeu est le client Godot (PC et Android), développé dans un dépô
 
 ## Parcours utilisateur
 
-Le menu principal propose **Jouer**, **Cartes**, **Réglages** et **Quitter**. Les réglages portent sur le thème, appliqué aussitôt, et la difficulté du solo ; **Cartes** présente les six personnages.
+Au lancement, le joueur s'identifie auprès du serveur de joueurs, dont il saisit l'adresse une fois : **Connexion** (compte, ou **Créer un compte** avec un code d'invitation) ou **Mode invité**. Une session de compte conservée mène directement au menu.
 
-**Jouer** ouvre la connexion : pseudo, adresse et port, saisis une fois et mémorisés. Le serveur est lancé séparément (`aiematour-serveur`), sur le PC du joueur ou sur une autre machine du réseau local ; le client n'en démarre ni n'en arrête aucun. À l'ouverture de cet écran, puis sur **Actualiser**, le client cherche les serveurs du réseau local et les liste ; toucher une ligne remplit l'adresse et le port. Si un seul serveur répond et qu'aucune adresse n'est saisie, elle est remplie d'office. Sans réponse, l'adresse se saisit à la main.
+Le menu propose **Jouer**, **Cartes** (les six personnages), **Réglages** (thème et difficulté du solo), **Mon compte** (compte seulement : mot de passe et adresse e-mail), **Se déconnecter** (ou **Quitter le mode invité**) et **Quitter**. Un compte y voit son pseudo et ses statistiques de duel.
 
-Pour jouer par Internet, l'adresse est de la forme `wss://nom-de-domaine` (le champ du port est alors désactivé) et le champ **Code** reçoit le code d'accès du serveur, mémorisé avec le reste. Sur le réseau local, il reste vide. Un refus (code faux, serveur complet) est affiché avec son motif.
+**Jouer** présente les serveurs de jeu donnés par le serveur de joueurs ; le client n'en démarre ni n'en arrête aucun. Un invité peut y saisir le code d'accès, demandé par Internet. Un refus est affiché avec son motif.
 
 ## Spectateurs
 
@@ -19,7 +19,7 @@ Une fois connecté, le joueur choisit :
 - **Solo** : la partie démarre, à la difficulté choisie sur cet écran ;
 - **Duel** : le joueur crée un salon ou en rejoint un depuis la liste, puis se déclare prêt. La partie démarre quand les deux joueurs sont prêts.
 
-« Retour », « Quitter le salon » et « Menu » après une partie ramènent sans reconnexion ; seul « Se déconnecter » (ou le bouton retour d'Android sur l'écran du choix) ferme la liaison et revient au menu principal.
+« Retour », « Quitter le salon » et « Menu » après une partie ramènent sans reconnexion ; **Retour au menu** (ou le bouton retour d'Android sur l'écran du choix) quitte le serveur de jeu. Le joueur reste identifié.
 
 Une connexion au serveur ne signifie pas à elle seule que le joueur est dans un salon, et la présence de deux joueurs dans un salon ne signifie pas à elle seule que la partie a démarré. Après une coupure en pleine partie, le client tente de reprendre la partie avec son jeton de reprise.
 
