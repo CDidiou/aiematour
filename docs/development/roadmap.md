@@ -206,9 +206,9 @@ Travaux attendus :
 
 **Critères de sortie :** sur PC et Android, le thème `medieval`, retiré de l'APK et publié par le serveur de joueurs, est listé, téléchargé, vérifié et appliqué ; il est réutilisé depuis le cache, y compris quand le téléchargement est impossible ; une publication défectueuse ou indisponible est signalée et le jeu reste jouable avec le thème classique ; le choix fait pour un serveur ne change pas celui d'un autre ; une nouvelle publication ne modifie pas les fichiers d'une partie en cours. Le serveur de jeu Python est inchangé.
 
-### Phase B — Confort (non engagée)
+### Phase B — Confort
 
-Changement de thème depuis le salon (« Prêt » inactif pendant un téléchargement, aucun changement en partie), administration des thèmes, prévisualisation, retour à une publication précédente.
+Changement de thème depuis le salon (« Prêt » inactif pendant un téléchargement, aucun changement en partie), administration des thèmes en ligne de commande, aperçu du thème dans le client, retour à une publication précédente.
 
 Les fonctionnalités communautaires (selfies, portraits, Mode amusant) viennent ensuite et ne sont pas planifiées.
 

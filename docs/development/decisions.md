@@ -199,6 +199,7 @@ Décisions du 30 décembre 2026.
 - **Ordre :** validations en attente, étapes 7 à 9 de la V7, puis le socle graphique (phase A). Aucune dépendance technique n'impose le socle avant.
 - **Phase A réduite**, publication en ligne de commande. À sa réalisation, elle remplacera les décisions « Ressources embarquées » et « un thème demande un nouvel export » pour les thèmes autres que le classique.
 - **Phase A réalisée** (31 décembre 2026). Les thèmes sont publiés par serveur de jeu sur le serveur de joueurs, et choisis sur l'écran Solo / Duel, non plus dans les réglages. Une ressource facultative absente d'un thème publié vient du thème classique. Les fichiers sont publics pour qui connaît leur empreinte ; la liste et le manifeste suivent les règles d'accès des tickets.
+- **Phase B réalisée** (1er janvier 2027). Administration en ligne de commande, sans page web. L'aperçu s'adresse au joueur, dans le client ; pas de planche de contrôle pour l'administrateur. Un retour arrière crée une nouvelle publication au lieu de réactiver l'ancienne. Dans le salon, « Prêt » fige le thème, faute de message pour se dédire.
 - **Thème classique intégré au client**, jamais téléchargé.
 - **Téléchargement anticipé** du thème choisi, dès la sélection du serveur et non au clic sur « Prêt ». Pas de configuration figée ni de salon obligatoire.
 - **Préférence de thème par serveur de jeu**, et non plus globale.

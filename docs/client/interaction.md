@@ -16,9 +16,9 @@ Dans la liste des salons d'un duel, un salon à deux joueurs propose **Regarder*
 
 Une fois connecté, le joueur choisit :
 
-- **Thème** : liste des thèmes du serveur choisi (`resources/themes.md`) ; Solo et Duel attendent la fin du téléchargement ;
+- **Thème** : liste des thèmes du serveur choisi (`resources/themes.md`) ; aperçu des personnages ; Solo et Duel attendent la fin du téléchargement ;
 - **Solo** : la partie démarre, à la difficulté choisie sur cet écran ;
-- **Duel** : le joueur crée un salon ou en rejoint un depuis la liste, puis se déclare prêt. La partie démarre quand les deux joueurs sont prêts.
+- **Duel** : le joueur crée un salon ou en rejoint un depuis la liste, puis se déclare prêt. La partie démarre quand les deux joueurs sont prêts. Dans le salon, le thème peut encore changer tant qu'on n'est pas prêt.
 
 « Retour », « Quitter le salon » et « Menu » après une partie ramènent sans reconnexion ; **Retour au menu** (ou le bouton retour d'Android sur l'écran du choix) quitte le serveur de jeu. Le joueur reste identifié.
 
