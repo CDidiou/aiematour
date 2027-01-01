@@ -17,6 +17,7 @@ Dans la liste des salons d'un duel, un salon à deux joueurs propose **Regarder*
 Une fois connecté, le joueur choisit :
 
 - **Thème** : liste des thèmes du serveur choisi (`resources/themes.md`) ; aperçu des personnages ; Solo et Duel attendent la fin du téléchargement ;
+- **Mode amusant** : les portraits des joueurs remplacent les personnages (`resources/portraits.md`) ; grisé si le serveur de jeu ne le propose pas ;
 - **Solo** : la partie démarre, à la difficulté choisie sur cet écran ;
 - **Duel** : le joueur crée un salon ou en rejoint un depuis la liste, puis se déclare prêt. La partie démarre quand les deux joueurs sont prêts. Dans le salon, le thème peut encore changer tant qu'on n'est pas prêt.
 

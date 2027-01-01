@@ -210,7 +210,15 @@ Travaux attendus :
 
 Changement de thème depuis le salon (« Prêt » inactif pendant un téléchargement, aucun changement en partie), administration des thèmes en ligne de commande, aperçu du thème dans le client, retour à une publication précédente.
 
-Les fonctionnalités communautaires (selfies, portraits, Mode amusant) viennent ensuite et ne sont pas planifiées.
+## Mode amusant
+
+**Objectif :** les personnages prennent le visage des joueurs, au choix de chacun. Description : `resources/portraits.md` et `explorations/display/theme_communautaire.md`.
+
+1. **Affichage.** Portraits préparés à la main, publiés par commande, autorisés par serveur de jeu ; case « Mode amusant » dans le client. *Critères de sortie :* sur PC et Android, la case est grisée sans autorisation ; cochée, les portraits remplacent les images sur les cartes, le terrain et le catalogue ; un personnage sans portrait garde l'image du thème ; un portrait retiré disparaît à la synchronisation suivante.
+2. **Joueurs.** Envoi du selfie depuis le client ; acceptation ou refus des portraits proposés.
+3. **Droits.** Autorisation par serveur de jeu, retrait, suppression du selfie et blocage.
+
+Les tranches 2 et 3 ne sont pas engagées. Les textes de consentement et la durée de conservation sont à décider avant la tranche 2. La génération des portraits par un service d'IA intégré n'est pas planifiée.
 
 ## Versions ultérieures — non planifiées
 

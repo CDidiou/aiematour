@@ -17,6 +17,7 @@ Documentation du projet AieMaTour (La Bataille des Tours).
 | Écrire un client tiers (schémas, exemples, constantes) | dossier `contracts/` à la racine du dépôt |
 | Comprendre les interactions du client | [`client/interaction.md`](client/interaction.md) |
 | Comprendre les thèmes et ressources | [`resources/themes.md`](resources/themes.md) |
+| Mode amusant et portraits | [`resources/portraits.md`](resources/portraits.md) |
 | Comprendre la stratégie de validation | [`testing/testing.md`](testing/testing.md) |
 | Construire et déployer l’application | [`deployment/deployment.md`](deployment/deployment.md) |
 

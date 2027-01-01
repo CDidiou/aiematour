@@ -209,6 +209,7 @@ Décisions du 30 décembre 2026.
 - **Profils d'IA réglés par chaque serveur de jeu** dans sa configuration, multiplicateurs compris, en solo seulement et dans des bornes.
 - **Variantes de partie** (énergie de départ, condition de victoire) : évolution du moteur non planifiée. En duel, une variante sera annoncée dans le salon et non comptée dans les statistiques.
 - **Reportés :** consentement et selfies, récompenses (exploration), iOS.
+- **Mode amusant, tranche 1** (1er janvier 2027). Les références sont des bustes à visage humain, y compris pour le Golem et le Dragon. Le mode et sa composition sont réglés sur le serveur de joueurs ; le serveur de jeu l'ignore. Aucun historique des portraits n'est conservé. Les portraits suivent les droits des tickets, invités compris.
 
 ## Résultats de duel (V7, étape 7)
 
