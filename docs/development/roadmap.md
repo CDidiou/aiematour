@@ -215,10 +215,10 @@ Changement de thème depuis le salon (« Prêt » inactif pendant un télécharg
 **Objectif :** les personnages prennent le visage des joueurs, au choix de chacun. Description : `resources/portraits.md` et `explorations/display/theme_communautaire.md`.
 
 1. **Affichage.** Portraits préparés à la main, publiés par commande, autorisés par serveur de jeu ; case « Mode amusant » dans le client. *Critères de sortie :* sur PC et Android, la case est grisée sans autorisation ; cochée, les portraits remplacent les images sur les cartes, le terrain et le catalogue ; un personnage sans portrait garde l'image du thème ; un portrait retiré disparaît à la synchronisation suivante.
-2. **Joueurs.** Envoi du selfie depuis le client ; acceptation ou refus des portraits proposés.
-3. **Droits.** Autorisation par serveur de jeu, retrait, suppression du selfie et blocage.
+2. **Joueurs** (réalisée). Âge à l'inscription ; envoi du selfie par un compte majeur ; acceptation ou refus des portraits proposés ; autorisation par serveur de jeu ; choix des représentants ; conservation 90 jours et effacement. *Critères de sortie :* un invité ne voit aucun portrait ; un mineur n'envoie rien ; rien n'est montré sans accord et autorisation ; l'effacement ne laisse aucun fichier. Vérifiés sous Linux, **pas sur téléphone** (choix de la photo en particulier).
+3. **Blocage** entre joueurs. Non engagée.
 
-Les tranches 2 et 3 ne sont pas engagées. Les textes de consentement et la durée de conservation sont à décider avant la tranche 2. La génération des portraits par un service d'IA intégré n'est pas planifiée.
+La génération des portraits par un service d'IA intégré n'est pas planifiée.
 
 ## Versions ultérieures — non planifiées
 

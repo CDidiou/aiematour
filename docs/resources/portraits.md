@@ -6,21 +6,43 @@ Le Mode amusant remplace l'image des personnages par des portraits tirés des jo
 
 Les six images de référence sont dans `portraits/references/` du serveur de joueurs : un buste de face par rôle, visage dégagé et au même endroit, costume distinct, fond transparent, 256 × 256. Elles servent de base pour fabriquer les portraits à partir des selfies.
 
-## Tranche 1 (réalisée)
+## Qui voit, qui envoie
 
-1. L'administrateur fabrique les portraits à la main, dans un dossier hors de Git : `golem.png` ou `portrait_golem.png`, etc. Un personnage absent garde l'image du thème.
-2. Il les publie pour un serveur de jeu (`portraits publier`). Le serveur de joueurs les convertit en WebP de 256 px et 30 Kio au plus, sans métadonnées.
-3. Le serveur de jeu doit être autorisé (`mode_amusant: true` dans sa fiche).
-4. Le joueur coche « Mode amusant », sur l'écran Solo / Duel ou dans le salon. La case est grisée si le serveur de jeu ne le propose pas. Le choix est mémorisé par serveur.
+| Joueur | Voit les portraits | Envoie un selfie |
+|---|---|---|
+| Invité | non | non |
+| Compte mineur, ou sans date de naissance | oui | non |
+| Compte majeur | oui | oui |
 
-Le portrait remplace l'image partout : cartes, terrain, aperçu et catalogue. Rien ne change en cours de partie, ni pour les autres joueurs.
+La date de naissance est demandée à l'inscription. Elle est déclarative, saisie une seule fois par le joueur ; l'administrateur la corrige. Un compte créé avant cette demande est traité comme mineur jusqu'à ce qu'il la déclare.
 
-## Visages : ce qui est fait
+Le serveur de jeu doit être autorisé (`mode_amusant: true` dans sa fiche). Le joueur coche alors « Mode amusant », sur l'écran Solo / Duel ou dans le salon ; le choix est mémorisé par serveur. Le portrait remplace l'image partout : cartes, terrain, aperçu et catalogue. Rien ne change en cours de partie.
 
-- Seule la composition actuelle est conservée : publier remplace tout, et les fichiers retirés sont effacés du serveur.
-- Le client ne télécharge les portraits que si la case est cochée, les garde à part des thèmes et efface ceux qui ne sont plus publiés dès qu'il joint le serveur de joueurs.
-- Les portraits suivent les droits des tickets. **Un serveur de jeu qui accepte les invités les montre donc à quiconque atteint le serveur de joueurs.**
+## Du selfie au terrain
+
+1. Le joueur majeur ouvre « Mon compte », « Mon selfie », accepte le texte affiché (conservation 90 jours, envoi par l'administrateur à un service d'IA extérieur) et choisit une photo. Le serveur la redresse, la réduit et retire ses métadonnées.
+2. L'administrateur la récupère, fabrique les portraits hors du jeu et les **propose** au joueur.
+3. Le joueur accepte ou refuse chaque portrait ; il peut envoyer une autre photo.
+4. Le joueur autorise ses portraits, **serveur de jeu par serveur de jeu**.
+5. L'administrateur choisit qui **représente** chaque personnage d'un serveur. Un joueur peut en représenter plusieurs.
+
+Un portrait n'est montré que si les trois conditions tiennent à l'instant de la demande (accepté, autorisé, désigné) et si le compte est actif, majeur et admis sur ce serveur. Retirer son accord retire la représentation ; le redonner ne la rétablit pas sans un nouveau choix.
+
+L'administrateur peut aussi publier des portraits à la main (`portraits publier`), pour un personnage sans représentant. Aucun droit n'est vérifié pour ces images : il ne publie que des visages de personnes d'accord.
+
+## Conservation et effacement
+
+- La photo est effacée au bout de 90 jours. Les portraits acceptés restent.
+- « Effacer mon selfie et mes portraits » supprime la photo, les portraits proposés et acceptés, les accords et les représentations.
+- Un compte reconnu mineur après correction perd ses selfie et portraits.
+- Le client efface les portraits de l'appareil à la déconnexion, à l'effacement, et dès qu'il apprend qu'ils ne sont plus publiés.
+
+## Ce que le jeu ne peut pas garantir
+
+- Les sauvegardes du serveur et les copies exportées par l'administrateur ou envoyées au service d'IA sont à effacer à part.
+- Un appareil resté hors ligne garde ses copies.
+- Un client antérieur à 1.12.0 connecté à un compte reçoit les portraits mais ne les efface pas à la déconnexion.
 
 ## Pas encore fait
 
-L'envoi des selfies depuis le client, l'acceptation ou le refus des portraits, l'autorisation par serveur, la suppression à la demande du joueur et le blocage. D'ici là, l'administrateur ne publie que des visages de personnes qui ont donné leur accord (celui d'un parent pour un enfant), et les retire à leur demande (`portraits retirer`). Les copies gardées sur un appareil hors ligne ne peuvent pas être effacées à distance.
+Le blocage entre joueurs, et la génération des portraits par un service intégré.

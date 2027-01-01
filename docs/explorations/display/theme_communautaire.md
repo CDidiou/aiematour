@@ -78,7 +78,7 @@ Le choix du Mode amusant est individuel. Il ne modifie pas l'affichage des autre
 
 La disponibilité dépend seulement du serveur de jeu :
 
-- s'il propose la surcharge et y est autorisé, tout joueur peut l'activer, invité ou non, avec ou sans portrait fourni ;
+- s'il propose la surcharge et y est autorisé, tout compte peut l'activer (jamais un invité), avec ou sans portrait fourni ;
 - sinon, la case est grisée ;
 - si aucun portrait communautaire n'est disponible pour un personnage, le portrait standard du thème est utilisé.
 
@@ -133,7 +133,7 @@ La prévisualisation interactive en temps réel n'est pas nécessaire. Des propo
 Le système de consentement doit rester simple :
 
 - un accord du joueur pour générer les portraits génériques à partir de son selfie ;
-- une autorisation distincte pour l'utilisation sur chaque serveur, qui indique que tous ses joueurs, invités compris, verront les portraits ;
+- une autorisation distincte pour l'utilisation sur chaque serveur, qui indique que tous ses comptes verront les portraits (les invités, jamais) ;
 - le joueur peut autoriser le serveur A et refuser le serveur B ;
 - il peut retirer son autorisation pour un serveur sans affecter l'autre ;
 - la suppression globale du selfie entraîne la suppression des images associées.

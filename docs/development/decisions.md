@@ -204,12 +204,13 @@ Décisions du 30 décembre 2026.
 - **Téléchargement anticipé** du thème choisi, dès la sélection du serveur et non au clic sur « Prêt ». Pas de configuration figée ni de salon obligatoire.
 - **Préférence de thème par serveur de jeu**, et non plus globale.
 - **Une seule image par personnage**, sur les cartes comme sur le terrain. Le Mode amusant la remplace à l'affichage ; l'image du thème reprend sa place si le portrait manque ou est retiré.
-- **Mode amusant :** disponible si le serveur de jeu le propose et y est autorisé. Tout joueur peut alors l'activer, invité ou non, avec ou sans portrait fourni.
+- **Mode amusant :** disponible si le serveur de jeu le propose et y est autorisé. Tout compte peut alors l'activer (pas un invité), avec ou sans portrait fourni.
 - **Valeurs de base des personnages et duel officiel fixes.**
 - **Profils d'IA réglés par chaque serveur de jeu** dans sa configuration, multiplicateurs compris, en solo seulement et dans des bornes.
 - **Variantes de partie** (énergie de départ, condition de victoire) : évolution du moteur non planifiée. En duel, une variante sera annoncée dans le salon et non comptée dans les statistiques.
 - **Reportés :** consentement et selfies, récompenses (exploration), iOS.
 - **Mode amusant, tranche 1** (1er janvier 2027). Les références sont des bustes à visage humain, y compris pour le Golem et le Dragon. Le mode et sa composition sont réglés sur le serveur de joueurs ; le serveur de jeu l'ignore. Aucun historique des portraits n'est conservé. Les portraits suivent les droits des tickets, invités compris.
+- **Mode amusant, tranche 2** (1er janvier 2027). Seuls les comptes envoient un selfie, et le mode n'est plus proposé aux invités. La date de naissance est demandée à l'inscription ; un mineur active le mode mais n'envoie pas de photo. La photo est gardée 90 jours, les portraits acceptés jusqu'à leur effacement demandé par le joueur.
 
 ## Résultats de duel (V7, étape 7)
 

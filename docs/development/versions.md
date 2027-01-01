@@ -4,14 +4,14 @@
 
 | Composant | Version | Où elle est écrite | Minimum imposé |
 |---|---|---|---|
-| Client Godot | 1.11.0 | `project.godot`, `application/config/version` | 1.6.0 |
+| Client Godot | 1.12.0 | `project.godot`, `application/config/version` | 1.6.0 |
 | Serveur de jeu | 7.1.0 | `pyproject.toml` (dépôt `aiematour`) | 7.1.0 |
-| Serveur de joueurs | 0.6.0 | `pyproject.toml` (dépôt `AieMaTour-Players`) | aucun : il fait référence |
+| Serveur de joueurs | 0.7.0 | `pyproject.toml` (dépôt `AieMaTour-Players`) | aucun : il fait référence |
 | Protocole de jeu | 2.0 | `contracts/constantes.json` | égalité, refus au `hello` |
 | Contrat du jeu | 2 | `contracts/constantes.json` | aucun : le client avertit |
-| Contrat du serveur de joueurs | 1.4 | `contrat/api.yaml` (dépôt `AieMaTour-Players`) | aucun |
+| Contrat du serveur de joueurs | 1.5 | `contrat/api.yaml` (dépôt `AieMaTour-Players`) | aucun |
 
-L'inscription et la gestion du compte demandent le client 1.7.0 et le serveur de joueurs 0.3.0 ; un client 1.6.0 continue de jouer. Les thèmes publiés demandent le client 1.9.0 et le serveur de joueurs 0.4.0 ; un client plus ancien garde ses thèmes embarqués. Le choix depuis le salon et l'aperçu demandent le client 1.10.0, le retour arrière le serveur de joueurs 0.5.0 ; un client 1.9.0 reste compatible. Le Mode amusant demande le client 1.11.0 et le serveur de joueurs 0.6.0 ; un client plus ancien continue de jouer, sans lui.
+L'inscription et la gestion du compte demandent le client 1.7.0 et le serveur de joueurs 0.3.0 ; un client 1.6.0 continue de jouer. Les thèmes publiés demandent le client 1.9.0 et le serveur de joueurs 0.4.0 ; un client plus ancien garde ses thèmes embarqués. Le choix depuis le salon et l'aperçu demandent le client 1.10.0, le retour arrière le serveur de joueurs 0.5.0 ; un client 1.9.0 reste compatible. Le Mode amusant demande le client 1.11.0 et le serveur de joueurs 0.6.0 ; un client plus ancien continue de jouer, sans lui. L'envoi des selfies demande le client 1.12.0 et le serveur de joueurs 0.7.0 : **mettre à jour le serveur d'abord**, car un serveur 0.6.0 refuse l'inscription d'un client 1.12.0.
 
 ## Qui contrôle quoi
 
