@@ -6,7 +6,7 @@ Le client de jeu est le client Godot (PC et Android), développé dans un dépô
 
 Au lancement, le joueur s'identifie auprès du serveur de joueurs, dont il saisit l'adresse une fois : **Connexion** (compte, ou **Créer un compte** avec un code d'invitation) ou **Mode invité**. Une session de compte conservée mène directement au menu.
 
-Le menu propose **Jouer**, **Cartes** (les six personnages), **Réglages** (thème et difficulté du solo), **Mon compte** (compte seulement : mot de passe et adresse e-mail), **Se déconnecter** (ou **Quitter le mode invité**) et **Quitter**. Un compte y voit son pseudo et ses statistiques de duel.
+Le menu propose **Jouer**, **Cartes** (les six personnages), **Réglages** (difficulté du solo), **Mon compte** (compte seulement : mot de passe et adresse e-mail), **Se déconnecter** (ou **Quitter le mode invité**) et **Quitter**. Un compte y voit son pseudo et ses statistiques de duel.
 
 **Jouer** présente les serveurs de jeu donnés par le serveur de joueurs ; le client n'en démarre ni n'en arrête aucun. Un invité peut y saisir le code d'accès, demandé par Internet. Un refus est affiché avec son motif.
 
@@ -16,6 +16,7 @@ Dans la liste des salons d'un duel, un salon à deux joueurs propose **Regarder*
 
 Une fois connecté, le joueur choisit :
 
+- **Thème** : liste des thèmes du serveur choisi (`resources/themes.md`) ; Solo et Duel attendent la fin du téléchargement ;
 - **Solo** : la partie démarre, à la difficulté choisie sur cet écran ;
 - **Duel** : le joueur crée un salon ou en rejoint un depuis la liste, puis se déclare prêt. La partie démarre quand les deux joueurs sont prêts.
 

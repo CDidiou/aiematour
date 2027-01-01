@@ -1,19 +1,40 @@
 # Thèmes et ressources
 
-Les ressources visuelles et sonores appartiennent au client : le serveur n'en lit ni n'en distribue aucune. Un thème décrit l'identité visuelle et référence les fichiers qu'il utilise ; il ne définit aucune caractéristique de gameplay.
+Un thème décrit l'identité visuelle et référence les fichiers qu'il utilise ; il ne définit aucune caractéristique de gameplay. Le serveur de jeu n'en lit ni n'en distribue aucun : le thème `classic` est embarqué dans le client, les autres sont publiés par le **serveur de joueurs** et téléchargés par le client.
 
 ## Identifiants logiques
 
-Le protocole ne transmet jamais de nom de fichier. Les images sont désignées par des identifiants logiques : nom du personnage en minuscules (`golem`), `tour`, `emoji_rire`, `emoji_grr`. Leur liste est publiée dans `contracts/ressources.json`. Chaque client associe ces identifiants à ses propres fichiers, embarqués avec lui.
+Le protocole ne transmet jamais de nom de fichier. Les images sont désignées par des identifiants logiques : nom du personnage en minuscules (`golem`), `tour`, `emoji_rire`, `emoji_grr`. Leur liste est publiée dans `contracts/ressources.json`. Chaque client associe ces identifiants à ses propres fichiers.
 
-## Thèmes du client Godot
+## Définition d'un thème
 
-Un thème est un fichier `resources/themes/<nom>.json` du dépôt du client. Les chemins qu'il contient sont relatifs à `resources/` et ne peuvent pas en sortir.
+Un thème est un dossier avec un fichier `theme.json` et les fichiers qu'il désigne, par des chemins relatifs qui ne sortent pas du dossier. Celui du thème classique est `resources/themes/classic.json` du dépôt du client.
 
-- Les sections `nom`, `game` et `images` sont obligatoires.
+- `nom` est obligatoire ; les sections `general`, `menu` et `game` portent les couleurs et la mise en page.
 - Les images des six personnages (golem, ninja, archer, dragon, pirate, mage) sont obligatoires.
-- Les polices, les sons et les autres images sont facultatifs : en leur absence, le client utilise un repli dessiné ou reste silencieux.
-
-Le thème se choisit dans les réglages. Un thème refusé est signalé et le thème en place est conservé.
+- Les autres images, les polices et les sons sont facultatifs : un thème publié qui n'en fournit pas reprend ceux du thème classique.
 
 Les valeurs de gameplay (coûts, dégâts, portées, vitesses) ne doivent jamais être placées dans un thème.
+
+## Publication
+
+L'administrateur publie un dossier pour un serveur de jeu, avec la commande `theme publier` du serveur de joueurs (voir son `README.md`). La publication est contrôlée, numérotée et **immuable** : modifier un thème en crée une nouvelle. `classic` ne se publie pas. Le thème `medieval` est fourni dans le dépôt du serveur de joueurs (`themes/medieval/`).
+
+| Ressource | Formats | Poids | Plus grand côté |
+|---|---|---|---|
+| Personnages, `tour`, réactions | PNG, WebP | 100 Kio | 256 px |
+| Images `menu` et `terrain` | PNG, WebP | 512 Kio | 1536 px |
+| Polices | TTF | 1 Mio | |
+| Sons | WAV, OGG (Vorbis) | 4 Mio | |
+| Thème entier | | 8 Mio | |
+
+Le format est lu dans le fichier, pas dans son nom. Le manifeste d'une publication donne, pour chaque ressource, son identifiant (`images.golem`), son format, sa taille et son empreinte SHA-256 ; il est décrit par `contrat/api.yaml` du serveur de joueurs.
+
+## Choix et téléchargement
+
+- Le thème se choisit sur l'écran **Solo / Duel** ; le choix est mémorisé **par serveur de jeu**. Sans choix, le client prend le thème par défaut du serveur (`theme_defaut`), sinon le classique.
+- Le thème est téléchargé dès le choix du serveur. Solo et Duel attendent la fin.
+- Chaque fichier est rangé dans le cache sous son empreinte, après contrôle de sa taille et de son contenu. Un thème n'est appliqué que complet.
+- Un thème déjà téléchargé est réutilisé, même si le téléchargement est impossible.
+- Un échec est affiché : le joueur réessaie ou choisit le thème classique. Il n'y a pas de repli silencieux.
+- Le thème ne change pas pendant une partie ni, dans cette phase, depuis le salon.

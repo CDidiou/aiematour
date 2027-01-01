@@ -119,12 +119,12 @@ Le démarrage du serveur est une opération d'exploitation, indépendante du cli
 - **Android est la plateforme prioritaire** ; iOS viendrait ensuite, si le coût (Mac, compte développeur) est accepté.
 - **Langage : GDScript.** Le support C# de Godot est jugé fragile sur iOS ; GDScript est complet sur toutes les plateformes.
 - **Pas de client web**, ni écrit à part (HTML/JS), ni par export web de Godot (22 décembre 2026) : une page web exigerait HTTPS et `wss://`, donc un proxy et des certificats sur le réseau local.
-- **Ressources embarquées.** Images, polices et effets sont embarqués dans chaque client (Pygame-ce comme Godot) ; ils ne transitent ni par le protocole de partie ni par un autre service. Le lien entre le protocole et l'image passe par des **identifiants logiques** (voir `network/protocol.md`).
+- **Ressources embarquées** (remplacée pour les thèmes autres que le classique, voir « Ressources graphiques et variantes »). Images, polices et effets sont embarqués dans chaque client (Pygame-ce comme Godot) ; ils ne transitent ni par le protocole de partie ni par un autre service. Le lien entre le protocole et l'image passe par des **identifiants logiques** (voir `network/protocol.md`).
 - **Serveur de joueurs et API REST : reportés à la V7**, avec les comptes. Authentification, configuration statique distante, manifeste et téléchargement de ressources avec empreintes sont prématurés : un seul serveur (WebSocket) suffit tant qu'aucun compte n'existe.
 - **Trafic en clair sur mobile :** le duel reste en `ws://` sur le réseau local, sans proxy. La restriction Android sur le trafic en clair vise les piles HTTP de la plateforme, pas les sockets ; confirmé au prototype, l'APK déclarant la permission `INTERNET`.
 - **Godot devient le client** (G3, 24 décembre 2026), pour PC et Android, après un prototype essayé sur les deux (exports Android et Windows au comportement identique).
 - **Parité d'abord.** Le client Godot doit reprendre les fonctionnalités du client Pygame-ce, dont le chargement des ressources par **thèmes**. Jusque-là, Pygame-ce reste la référence fonctionnelle.
-- **Thèmes en JSON** (24 décembre 2026). Pour le client Godot, `resources/themes/<nom>.json` est la référence ; le format TOML, lié au client Python, est abandonné sans rétrocompatibilité (Pygame-ce garde son TOML jusqu'à son retrait). Les thèmes sont embarqués : en ajouter un demande un nouvel export.
+- **Thèmes en JSON** (24 décembre 2026). Pour le client Godot, `resources/themes/<nom>.json` est la référence ; le format TOML, lié au client Python, est abandonné sans rétrocompatibilité (Pygame-ce garde son TOML jusqu'à son retrait). Depuis la phase A du socle graphique, seul le thème classique est embarqué (voir « Ressources graphiques et variantes »).
 
 ### Conséquences
 
@@ -198,6 +198,7 @@ Décisions du 30 décembre 2026.
 
 - **Ordre :** validations en attente, étapes 7 à 9 de la V7, puis le socle graphique (phase A). Aucune dépendance technique n'impose le socle avant.
 - **Phase A réduite**, publication en ligne de commande. À sa réalisation, elle remplacera les décisions « Ressources embarquées » et « un thème demande un nouvel export » pour les thèmes autres que le classique.
+- **Phase A réalisée** (31 décembre 2026). Les thèmes sont publiés par serveur de jeu sur le serveur de joueurs, et choisis sur l'écran Solo / Duel, non plus dans les réglages. Une ressource facultative absente d'un thème publié vient du thème classique. Les fichiers sont publics pour qui connaît leur empreinte ; la liste et le manifeste suivent les règles d'accès des tickets.
 - **Thème classique intégré au client**, jamais téléchargé.
 - **Téléchargement anticipé** du thème choisi, dès la sélection du serveur et non au clic sur « Prêt ». Pas de configuration figée ni de salon obligatoire.
 - **Préférence de thème par serveur de jeu**, et non plus globale.

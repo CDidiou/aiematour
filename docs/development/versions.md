@@ -4,14 +4,14 @@
 
 | Composant | Version | Où elle est écrite | Minimum imposé |
 |---|---|---|---|
-| Client Godot | 1.8.0 | `project.godot`, `application/config/version` | 1.6.0 |
+| Client Godot | 1.9.0 | `project.godot`, `application/config/version` | 1.6.0 |
 | Serveur de jeu | 7.1.0 | `pyproject.toml` (dépôt `aiematour`) | 7.1.0 |
-| Serveur de joueurs | 0.3.0 | `pyproject.toml` (dépôt `AieMaTour-Players`) | aucun : il fait référence |
+| Serveur de joueurs | 0.4.0 | `pyproject.toml` (dépôt `AieMaTour-Players`) | aucun : il fait référence |
 | Protocole de jeu | 2.0 | `contracts/constantes.json` | égalité, refus au `hello` |
 | Contrat du jeu | 2 | `contracts/constantes.json` | aucun : le client avertit |
-| Contrat du serveur de joueurs | 1.2 | `contrat/api.yaml` (dépôt `AieMaTour-Players`) | aucun |
+| Contrat du serveur de joueurs | 1.3 | `contrat/api.yaml` (dépôt `AieMaTour-Players`) | aucun |
 
-L'inscription et la gestion du compte demandent le client 1.7.0 et le serveur de joueurs 0.3.0 ; un client 1.6.0 continue de jouer.
+L'inscription et la gestion du compte demandent le client 1.7.0 et le serveur de joueurs 0.3.0 ; un client 1.6.0 continue de jouer. Les thèmes publiés demandent le client 1.9.0 et le serveur de joueurs 0.4.0 ; un client plus ancien garde ses thèmes embarqués.
 
 ## Qui contrôle quoi
 
@@ -26,4 +26,4 @@ L'inscription et la gestion du compte demandent le client 1.7.0 et le serveur de
 2. Relever un minimum **seulement** si l'ancienne version ne fonctionne plus correctement avec les autres composants ; pour le client, publier d'abord le nouvel export.
 3. Mettre à jour ce tableau.
 
-La version des contenus (thèmes, portraits) sera distincte et arrivera avec le socle graphique.
+Les thèmes ont leur propre numéro de publication, sans rapport avec les versions des composants.
