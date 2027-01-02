@@ -56,7 +56,7 @@ def test_les_deux_centrales_au_meme_pas_font_egalite():
 
 @pytest.mark.parametrize("perdant", [Camp.A, Camp.B, None])
 def test_au_temps_ecoule_les_pv_de_tours_departagent(perdant):
-    partie = _partie(duree_max=1.0)
+    partie = _partie(duree_max=1.0, duree_prolongation=0)
     if perdant is not None:
         _tours(partie, perdant)[0].blesser(10)
 
@@ -82,3 +82,44 @@ def test_sans_limite_la_partie_continue():
 
     assert partie.temps_restant is None
     assert partie.etat == "en_cours"
+
+
+def _avancer(partie, pas):
+    for _ in range(pas):
+        partie.avancer()
+
+
+def test_une_egalite_au_temps_prolonge_la_partie():
+    partie = _partie(duree_max=1.0, duree_prolongation=2.0)
+
+    _avancer(partie, 20)
+
+    assert partie.prolongation
+    assert partie.etat == "en_cours"
+    assert partie.temps_restant == 2.0
+
+
+@pytest.mark.parametrize("perdant", [Camp.A, Camp.B, None])
+def test_les_pv_departagent_a_la_fin_de_la_prolongation(perdant):
+    partie = _partie(duree_max=1.0, duree_prolongation=2.0)
+    _avancer(partie, 20)
+    if perdant is not None:
+        _tours(partie, perdant)[0].blesser(10)
+
+    _avancer(partie, 39)
+    assert partie.etat == "en_cours"  # la prolongation va à son terme
+    partie.avancer()
+
+    assert partie.etat == "terminee"
+    assert partie.raison_fin == "temps_ecoule"
+    assert partie.vainqueur is (None if perdant is None else perdant.adverse)
+
+
+def test_sans_egalite_pas_de_prolongation():
+    partie = _partie(duree_max=1.0)
+    _tours(partie, Camp.B)[0].blesser(10)
+
+    _avancer(partie, 20)
+
+    assert not partie.prolongation
+    assert partie.vainqueur is Camp.A

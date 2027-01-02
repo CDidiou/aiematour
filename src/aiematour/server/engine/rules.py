@@ -67,6 +67,8 @@ class Regles:
     multiplicateur_degats_centrale: float = 1.5
     # Au-delà, le camp qui a gardé le plus de PV de tours gagne. None : sans limite.
     duree_max: float | None = 180.0
+    # Ajoutée une seule fois si les camps sont à égalité à ``duree_max``.
+    duree_prolongation: float = 60.0
     rayon_tour: int = 28
     rayon_detection: int = 160
     recharge_attaque: float = 1.0
@@ -312,6 +314,7 @@ class Partie:
         self.vainqueur: Camp | None = None
         self.raison_fin: RaisonFin | None = None
         self.pas = 0  # pas de simulation joués
+        self.prolongation = False
         self.etat: Literal["en_cours", "terminee"] = "en_cours"
         self.actualiser_etat()
 
@@ -330,7 +333,10 @@ class Partie:
         """Secondes de jeu avant la limite, ou None s'il n'y en a pas."""
         if self.regles.duree_max is None:
             return None
-        pas_max = round(self.regles.duree_max / DT)
+        duree = self.regles.duree_max
+        if self.prolongation:
+            duree += self.regles.duree_prolongation
+        pas_max = round(duree / DT)
         return max(0, pas_max - self.pas) / round(1 / DT)
 
     def part_pv_tours(self, camp: Camp) -> float:
@@ -358,9 +364,13 @@ class Partie:
             # None = égalité
             self.vainqueur = next((c for c in Camp if debout[c]), None)
         elif self.temps_restant == 0:
-            self.raison_fin = "temps_ecoule"
             a, b = (self.part_pv_tours(c) for c in (Camp.A, Camp.B))
-            if not math.isclose(a, b):
+            egalite = math.isclose(a, b)
+            if egalite and not self.prolongation and self.regles.duree_prolongation > 0:
+                self.prolongation = True
+                return self.etat
+            self.raison_fin = "temps_ecoule"
+            if not egalite:
                 self.vainqueur = Camp.A if a > b else Camp.B
         else:
             return self.etat

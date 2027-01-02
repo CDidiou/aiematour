@@ -127,6 +127,8 @@ def _etat_public_brut(
     }
     if partie.temps_restant is not None:
         resultat["temps_restant"] = _nombre_json(partie.temps_restant)
+    if partie.prolongation:
+        resultat["prolongation"] = True
     if difficulte is not None:
         resultat["difficulte"] = str(difficulte)
     if raison_fin is not None:

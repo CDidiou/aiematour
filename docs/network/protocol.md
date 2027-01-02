@@ -125,6 +125,7 @@ Le payload est l'état public du point de vue du destinataire :
 | `soldats` | `id`, `camp`, `nom`, `x`, `y`, `pv`, `pv_max`, `rayon` |
 | `tirs` | `id`, `depart` `[x, y]`, `arrivee` `[x, y]`, `duree` en secondes, `camp` : projectiles visibles à ce tick |
 | `temps_restant` | secondes de jeu avant la limite ; absent sans limite |
+| `prolongation` | `true` pendant la prolongation, absent sinon ; `temps_restant` compte alors la minute ajoutée |
 | `difficulte` | présent en solo |
 | `raison_fin` | présent quand la partie est finie |
 

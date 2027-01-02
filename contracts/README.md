@@ -27,6 +27,10 @@ Protocole toujours 2.0. `version_contrat` passe de 2 à 3.
 | `debut_partie` | `portee_tour` | sens réduit aux tours latérales | ne plus l'utiliser pour la tour centrale |
 | `partie_finished` | `raison` | liste fermée : `tours_detruites`, `tour_centrale`, `temps_ecoule`, `abandon` | expliquer la fin de partie |
 
+## Contrat 4 : prolongation
+
+`version_contrat` passe de 3 à 4. Le `snapshot` gagne `prolongation`, présent et égal à `true` quand les camps étaient à égalité à la fin du temps réglementaire. `temps_restant` repart alors de 60. La tour centrale et la victoire immédiate restent valables pendant la prolongation, qui va sinon à son terme.
+
 ## À savoir avant de coder
 
 - Un message par trame WebSocket texte, JSON UTF-8, 4 096 octets au plus. Port par défaut 8765, en `ws://`.

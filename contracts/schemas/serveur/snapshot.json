@@ -87,6 +87,18 @@
           "title": "Mon Camp",
           "type": "string"
         },
+        "prolongation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prolongation"
+        },
         "raison_fin": {
           "anyOf": [
             {

@@ -38,7 +38,7 @@ VERSION_PROTOCOLE = "2.0"
 # table des ressources). Le serveur l'annonce dans ``welcome`` : un client le
 # compare à la copie qu'il embarque. À incrémenter quand le sens ou la valeur
 # d'une constante ou d'un identifiant publié change.
-VERSION_CONTRAT = 3
+VERSION_CONTRAT = 4
 
 Identifiant = Annotated[
     str, StringConstraints(min_length=1, max_length=64, strip_whitespace=True)
@@ -177,6 +177,7 @@ class EtatPublic(ModeleStrict):
     difficulte: TexteCourt | None = None
     raison_fin: TexteCourt | None = None
     temps_restant: NombreFini | None = None  # secondes ; absent sans limite
+    prolongation: StrictBool | None = None  # présent pendant la prolongation
     # Spectateur seulement : ``energie`` est alors celle du camp ``mon_camp``.
     energie_adverse: NombreFini | None = None
     energie_max_adverse: NombreFini | None = None
