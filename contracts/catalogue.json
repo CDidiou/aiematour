@@ -12,7 +12,8 @@
     "nom": "Golem",
     "portee": 30,
     "pv": 420,
-    "vitesse": 35
+    "vitesse": 35,
+    "vole": false
   },
   {
     "attaque": 40,
@@ -27,7 +28,8 @@
     "nom": "Ninja",
     "portee": 30,
     "pv": 160,
-    "vitesse": 90
+    "vitesse": 90,
+    "vole": false
   },
   {
     "attaque": 28,
@@ -42,7 +44,8 @@
     "nom": "Archer",
     "portee": 130,
     "pv": 130,
-    "vitesse": 55
+    "vitesse": 55,
+    "vole": false
   },
   {
     "attaque": 45,
@@ -57,7 +60,8 @@
     "nom": "Dragon",
     "portee": 70,
     "pv": 260,
-    "vitesse": 60
+    "vitesse": 60,
+    "vole": true
   },
   {
     "attaque": 34,
@@ -72,7 +76,8 @@
     "nom": "Pirate",
     "portee": 30,
     "pv": 230,
-    "vitesse": 60
+    "vitesse": 60,
+    "vole": false
   },
   {
     "attaque": 42,
@@ -87,6 +92,7 @@
     "nom": "Mage",
     "portee": 110,
     "pv": 150,
-    "vitesse": 45
+    "vitesse": 45,
+    "vole": false
   }
 ]

@@ -132,9 +132,13 @@ def test_constantes_du_terrain_et_des_camps() -> None:
     assert (terrain["largeur"], terrain["hauteur"]) == (432, 576)
     assert terrain["milieu_y"] == 288
     assert constantes["simulation"]["frequence_hz"] == 20
-    assert constantes["camps"]["A"]["zone_de_pose_y"] == [288, 576]
-    assert constantes["camps"]["B"]["zone_de_pose_y"] == [0, 288]
+    assert constantes["camps"]["A"]["zone_de_pose_y"] == [296, 576]
+    assert constantes["camps"]["B"]["zone_de_pose_y"] == [0, 280]
     assert len(constantes["camps"]["A"]["tours"]) == 3
+    assert [(p["x_min"], p["x_max"]) for p in terrain["ponts"]] == [
+        (51, 111),
+        (321, 381),
+    ]
     assert constantes["reactions"]["emojis"] == ["😂", "😡"]
 
 

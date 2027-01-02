@@ -104,6 +104,7 @@ async def test_debut_partie_porte_le_catalogue_des_six_personnages(banc):
     assert ninja == {
         "nom": "Ninja", "cout": 3, "pv": 160, "attaque": 40, "vitesse": 90,
         "portee": 30, "fort_contre": "Archer", "faible_contre": "Golem",
+        "vole": False,
     }  # fmt: skip
 
 

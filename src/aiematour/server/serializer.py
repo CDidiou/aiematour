@@ -52,6 +52,7 @@ def parametres_partie_vers_dict(partie: Partie, camp: Camp) -> JSONObject:
             "portee": p.portee,
             "fort_contre": p.fort_contre,
             "faible_contre": p.faible_contre,
+            "vole": p.vole,
         }
         for p in PERSONNAGES
     ]

@@ -14,7 +14,7 @@ Un refus ne modifie pas l'état de la partie. Les commandes humaines et les prop
 
 ## Combats
 
-Un soldat recherche d'abord un soldat adverse à proximité ; s'il en trouve, il cible le plus proche. À défaut, il se dirige vers la tour adverse vivante la plus proche. Il se déplace vers sa cible tant qu'elle est hors de portée, puis attaque lorsque son délai d'attaque est écoulé.
+Un soldat recherche d'abord un soldat adverse à proximité ; s'il en trouve, il cible le plus proche. À défaut, il se dirige vers la tour adverse vivante la plus proche. La rivière ne se franchit que par les deux ponts, sauf pour le Dragon, qui vole ; les tirs passent au-dessus de l'eau, pas les coups au corps à corps, et rien ne se pose dans l'eau. « Le plus proche » se mesure à la distance à parcourir. Il se déplace vers sa cible tant qu'elle est hors de portée, puis attaque lorsque son délai d'attaque est écoulé.
 
 Les dégâts entre soldats tiennent compte des relations de force et de faiblesse définies pour les personnages. Ces modificateurs ne s'appliquent pas aux dégâts infligés aux tours.
 

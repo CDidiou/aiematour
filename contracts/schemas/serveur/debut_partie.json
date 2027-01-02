@@ -141,6 +141,10 @@
           "minimum": 0,
           "title": "Vitesse",
           "type": "integer"
+        },
+        "vole": {
+          "title": "Vole",
+          "type": "boolean"
         }
       },
       "required": [
@@ -151,7 +155,8 @@
         "vitesse",
         "portee",
         "fort_contre",
-        "faible_contre"
+        "faible_contre",
+        "vole"
       ],
       "title": "EntreeCatalogue",
       "type": "object"

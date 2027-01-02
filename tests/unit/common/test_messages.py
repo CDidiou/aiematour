@@ -123,6 +123,7 @@ def entree(**champs):
     return {
         "nom": "Ninja", "cout": 3, "pv": 160, "attaque": 40, "vitesse": 90,
         "portee": 30, "fort_contre": "Archer", "faible_contre": "Golem",
+        "vole": False,
     } | champs  # fmt: skip
 
 

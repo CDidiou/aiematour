@@ -31,6 +31,14 @@ Protocole toujours 2.0. `version_contrat` passe de 2 à 3.
 
 `version_contrat` passe de 3 à 4. Le `snapshot` gagne `prolongation`, présent et égal à `true` quand les camps étaient à égalité à la fin du temps réglementaire. `temps_restant` repart alors de 60. La tour centrale et la victoire immédiate restent valables pendant la prolongation, qui va sinon à son terme.
 
+## Contrat 5 : ponts
+
+`version_contrat` passe de 4 à 5. La rivière devient un obstacle.
+
+- `constantes.json` : `terrain.ponts` liste les deux ponts ; le client les dessine. Les zones de pose excluent désormais la rivière.
+- `catalogue.json` et `debut_partie` : chaque personnage a `vole` (le Dragon seul aujourd'hui).
+- Les déplacements restent calculés par le serveur.
+
 ## À savoir avant de coder
 
 - Un message par trame WebSocket texte, JSON UTF-8, 4 096 octets au plus. Port par défaut 8765, en `ws://`.

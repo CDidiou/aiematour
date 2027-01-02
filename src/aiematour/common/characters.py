@@ -16,6 +16,7 @@ class Personnage:
     cout: int  # énergie nécessaire
     fort_contre: str
     faible_contre: str
+    vole: bool = False  # franchit la rivière sans pont
 
     @property
     def image(self) -> str:
@@ -28,7 +29,9 @@ PERSONNAGES = [
     Personnage("Golem", (140, 140, 150), 420, 30, 35, 30, 5, "Ninja", "Mage"),
     Personnage("Ninja", (60, 60, 80), 160, 40, 90, 30, 3, "Archer", "Golem"),
     Personnage("Archer", (60, 170, 90), 130, 28, 55, 130, 3, "Dragon", "Ninja"),
-    Personnage("Dragon", (240, 140, 40), 260, 45, 60, 70, 5, "Pirate", "Archer"),
+    Personnage(
+        "Dragon", (240, 140, 40), 260, 45, 60, 70, 5, "Pirate", "Archer", vole=True
+    ),
     Personnage("Pirate", (150, 90, 50), 230, 34, 60, 30, 4, "Mage", "Dragon"),
     Personnage("Mage", (150, 80, 200), 150, 42, 45, 110, 4, "Golem", "Pirate"),
 ]

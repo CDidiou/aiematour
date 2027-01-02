@@ -46,8 +46,10 @@ from aiematour.common.reactions import REACTIONS
 from aiematour.common.terrain import (
     CENTRE_X,
     HAUTEUR_TERRAIN,
+    LARGEUR_PONT,
     LARGEUR_TERRAIN,
     MILIEU,
+    PONTS_X,
     RIVIERE_Y_MAX,
     RIVIERE_Y_MIN,
     positions_tours,
@@ -109,12 +111,21 @@ def constantes() -> dict[str, Any]:
             "origine": "haut-gauche",
             "axe_x": "vers la droite",
             "axe_y": "vers le bas",
+            "ponts": [
+                {
+                    "x_min": centre - LARGEUR_PONT / 2,
+                    "x_max": centre + LARGEUR_PONT / 2,
+                    "y_min": RIVIERE_Y_MIN,
+                    "y_max": RIVIERE_Y_MAX,
+                }
+                for centre in PONTS_X
+            ],
             "riviere": {
                 "x_min": 0,
                 "x_max": LARGEUR_TERRAIN,
                 "y_min": RIVIERE_Y_MIN,
                 "y_max": RIVIERE_Y_MAX,
-                "role": "décor : aucune règle de jeu n'en dépend",
+                "role": "obstacle : franchi par les ponts, sauf par les volants",
             },
         },
         "camps": {
@@ -142,6 +153,7 @@ def catalogue() -> list[dict[str, Any]]:
             "cout": p.cout,
             "fort_contre": p.fort_contre,
             "faible_contre": p.faible_contre,
+            "vole": p.vole,
         }
         for p in PERSONNAGES
     ]

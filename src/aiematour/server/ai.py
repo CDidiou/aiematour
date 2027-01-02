@@ -19,6 +19,7 @@ from aiematour.common.terrain import (
     HAUTEUR_TERRAIN,
     LARGEUR_TERRAIN,
     MILIEU,
+    RIVIERE_Y_MIN,
     y_depuis_le_fond,
 )
 from aiematour.server.engine.parameters import ParametresIA
@@ -92,7 +93,7 @@ class IAStrategique:
     def _pose(self, perso: Personnage, x: float, fond: float) -> ActionPose:
         e = self.params.imprecision
         x = min(max(x + self._rng.randint(-e, e), 10), LARGEUR_TERRAIN - 10)
-        fond = min(max(fond + self._rng.randint(-e, e), 40), MILIEU - 5)
+        fond = min(max(fond + self._rng.randint(-e, e), 40), RIVIERE_Y_MIN - 1)
         return ActionPose(perso.nom, x, y_depuis_le_fond(self.camp, fond))
 
     def decider(

@@ -17,7 +17,7 @@
         ]
       ],
       "zone_de_pose_y": [
-        288,
+        296,
         576
       ]
     },
@@ -39,7 +39,7 @@
       ],
       "zone_de_pose_y": [
         0,
-        288
+        280
       ]
     }
   },
@@ -75,13 +75,27 @@
     "largeur": 432,
     "milieu_y": 288,
     "origine": "haut-gauche",
+    "ponts": [
+      {
+        "x_max": 111.0,
+        "x_min": 51.0,
+        "y_max": 296,
+        "y_min": 280
+      },
+      {
+        "x_max": 381.0,
+        "x_min": 321.0,
+        "y_max": 296,
+        "y_min": 280
+      }
+    ],
     "riviere": {
-      "role": "décor : aucune règle de jeu n'en dépend",
+      "role": "obstacle : franchi par les ponts, sauf par les volants",
       "x_max": 432,
       "x_min": 0,
       "y_max": 296,
       "y_min": 280
     }
   },
-  "version_contrat": 4
+  "version_contrat": 5
 }

@@ -13,7 +13,8 @@
         "portee": 30,
         "cout": 5,
         "fort_contre": "Ninja",
-        "faible_contre": "Mage"
+        "faible_contre": "Mage",
+        "vole": false
       },
       {
         "nom": "Ninja",
@@ -23,7 +24,8 @@
         "portee": 30,
         "cout": 3,
         "fort_contre": "Archer",
-        "faible_contre": "Golem"
+        "faible_contre": "Golem",
+        "vole": false
       },
       {
         "nom": "Archer",
@@ -33,7 +35,8 @@
         "portee": 130,
         "cout": 3,
         "fort_contre": "Dragon",
-        "faible_contre": "Ninja"
+        "faible_contre": "Ninja",
+        "vole": false
       },
       {
         "nom": "Dragon",
@@ -43,7 +46,8 @@
         "portee": 70,
         "cout": 5,
         "fort_contre": "Pirate",
-        "faible_contre": "Archer"
+        "faible_contre": "Archer",
+        "vole": true
       },
       {
         "nom": "Pirate",
@@ -53,7 +57,8 @@
         "portee": 30,
         "cout": 4,
         "fort_contre": "Mage",
-        "faible_contre": "Dragon"
+        "faible_contre": "Dragon",
+        "vole": false
       },
       {
         "nom": "Mage",
@@ -63,7 +68,8 @@
         "portee": 110,
         "cout": 4,
         "fort_contre": "Golem",
-        "faible_contre": "Pirate"
+        "faible_contre": "Pirate",
+        "vole": false
       }
     ],
     "portee_tour": 170,

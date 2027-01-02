@@ -14,7 +14,13 @@ from typing import Literal, Protocol
 from aiematour.common.actions import ResultatAction
 from aiematour.common.camp import Camp
 from aiematour.common.characters import PAR_NOM, Personnage
-from aiematour.common.terrain import en_zone_de_pose, positions_tours
+from aiematour.common.terrain import (
+    chemin_a_pied,
+    eau_entre,
+    en_zone_de_pose,
+    longueur,
+    positions_tours,
+)
 from aiematour.common.timing import DT
 from aiematour.server.ai import IAStrategique, IntelligenceArtificielle, Vu
 from aiematour.server.engine.parameters import ParametresCamp, ParametresIA
@@ -158,6 +164,9 @@ INDICE_TOUR_CENTRALE = 1
 
 RaisonFin = Literal["tours_detruites", "tour_centrale", "temps_ecoule"]
 
+
+# Au-delà de cette portée, un personnage frappe à distance.
+PORTEE_CORPS_A_CORPS = 40
 
 # ---------------------------------------------------------------------------
 # Tour
@@ -523,8 +532,13 @@ class Partie:
             e for e in self.soldats if e.camp != soldat.camp and e.vivant
         ]
 
+        # Détection à la distance à parcourir : elle ne fait que diminuer quand
+        # on avance, ce qui évite d'hésiter entre deux cibles devant la rivière.
         proches: list[Soldat | Tour] = [
-            e for e in ennemis if distance(soldat, e) < self.regles.rayon_detection
+            e
+            for e in ennemis
+            if self._peut_frapper(soldat, e)
+            or self._trajet(soldat, e) < self.regles.rayon_detection
         ]
 
         tours: list[Soldat | Tour] = [
@@ -536,14 +550,10 @@ class Partie:
         if not choix:
             return
 
-        cible = min(choix, key=lambda c: distance(soldat, c))
-        ecart = distance(soldat, cible)
+        cible = min(choix, key=lambda c: self._trajet(soldat, c))
 
-        if ecart > soldat.perso.portee + cible.rayon:
-            pas = soldat.vitesse * dt / ecart
-
-            soldat.x += (cible.x - soldat.x) * pas
-            soldat.y += (cible.y - soldat.y) * pas
+        if not self._peut_frapper(soldat, cible):
+            self._marcher(soldat, cible, soldat.vitesse * dt)
 
         elif soldat.recharge <= 0:
             degats = soldat.attaque
@@ -560,6 +570,37 @@ class Partie:
             soldat.recharge = self.regles.recharge_attaque
 
             self._creer_tir((soldat.x, soldat.y), (cible.x, cible.y), 0.15, soldat.camp)
+
+    def _chemin(self, soldat: Soldat, cible: Soldat | Tour) -> tuple[Position2D, ...]:
+        if soldat.perso.vole:
+            return ((cible.x, cible.y),)
+        return chemin_a_pied(soldat.x, soldat.y, cible.x, cible.y)
+
+    def _trajet(self, soldat: Soldat, cible: Soldat | Tour) -> float:
+        return longueur((soldat.x, soldat.y), self._chemin(soldat, cible))
+
+    def _peut_frapper(self, soldat: Soldat, cible: Soldat | Tour) -> bool:
+        if distance(soldat, cible) > soldat.perso.portee + cible.rayon:
+            return False
+        # Un tir passe au-dessus de l'eau, pas un coup au corps à corps.
+        if soldat.perso.vole or soldat.perso.portee > PORTEE_CORPS_A_CORPS:
+            return True
+        if isinstance(cible, Soldat) and cible.perso.vole:
+            return True
+        return not eau_entre(soldat.x, soldat.y, cible.x, cible.y)
+
+    def _marcher(self, soldat: Soldat, cible: Soldat | Tour, pas: float) -> None:
+        """Avance de ``pas`` pixels au plus le long du chemin vers la cible."""
+        for x, y in self._chemin(soldat, cible):
+            reste = math.hypot(x - soldat.x, y - soldat.y)
+            if reste < 1e-9:
+                continue
+            if pas < reste:
+                soldat.x += (x - soldat.x) * pas / reste
+                soldat.y += (y - soldat.y) * pas / reste
+            else:
+                soldat.x, soldat.y = x, y
+            return
 
     def _tirer(self, tour: Tour, dt: float) -> None:
         tour.recharge -= dt

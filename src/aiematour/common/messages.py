@@ -38,7 +38,7 @@ VERSION_PROTOCOLE = "2.0"
 # table des ressources). Le serveur l'annonce dans ``welcome`` : un client le
 # compare à la copie qu'il embarque. À incrémenter quand le sens ou la valeur
 # d'une constante ou d'un identifiant publié change.
-VERSION_CONTRAT = 4
+VERSION_CONTRAT = 5
 
 Identifiant = Annotated[
     str, StringConstraints(min_length=1, max_length=64, strip_whitespace=True)
@@ -424,6 +424,7 @@ class EntreeCatalogue(ModeleStrict):
     portee: Annotated[StrictInt, Field(ge=0)]
     fort_contre: NomPersonnage
     faible_contre: NomPersonnage
+    vole: StrictBool  # franchit la rivière sans pont
 
 
 class DebutPartiePayload(ModeleStrict):
