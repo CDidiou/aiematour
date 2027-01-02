@@ -27,3 +27,11 @@ class ParametresIA:
     x_min: int = 60
     x_max: int = 420
     distance_fond: int = 180  # remplace position_ennemi_y (absolu)
+
+    # IA qui observe le terrain. False : ancienne IA à vagues.
+    observe: bool = False
+    reaction: float = 1.5  # délai avant de « remarquer » un soldat adverse (s)
+    reflexion: float = 1.0  # intervalle moyen entre deux décisions (s)
+    justesse: float = 0.7  # probabilité de choisir le bon contre
+    seuil_attaque: float = 8.0  # énergie à partir de laquelle elle attaque
+    imprecision: int = 25  # écart de placement, en pixels

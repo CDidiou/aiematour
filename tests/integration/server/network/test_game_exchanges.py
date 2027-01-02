@@ -464,7 +464,7 @@ async def test_la_destruction_des_tours_termine_la_partie_avec_son_vainqueur(ban
     )
     assert fin_a[-2]["tick"] == 1
     assert fin_a[-1]["payload"] == {
-        "vainqueur": "A", "egalite": False, "statistiques": {"ticks": 1}, "raison": "tours_detruites",
+        "vainqueur": "A", "egalite": False, "statistiques": {"ticks": 1}, "raison": "tour_centrale",
     }  # fmt: skip
     assert fin_a[-1]["tick"] == 1
 

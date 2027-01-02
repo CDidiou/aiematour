@@ -252,7 +252,9 @@ class DiffusionParties:
             "vainqueur": vainqueur.value if vainqueur is not None else None,
             "egalite": vainqueur is None,
             "statistiques": {"ticks": session.tick},
-            "raison": session.raison_fin or "tours_detruites",
+            "raison": session.raison_fin
+            or session.partie.raison_fin
+            or "tours_detruites",
         }
 
     def servir(

@@ -15,7 +15,9 @@
         "pv": 1000,
         "pv_max": 1000,
         "vivant": true,
-        "rayon": 24
+        "rayon": 24,
+        "centrale": false,
+        "portee": 170
       },
       {
         "id": 1,
@@ -25,7 +27,9 @@
         "pv": 1000,
         "pv_max": 1000,
         "vivant": true,
-        "rayon": 24
+        "rayon": 24,
+        "centrale": true,
+        "portee": 210
       },
       {
         "id": 2,
@@ -35,7 +39,9 @@
         "pv": 1000,
         "pv_max": 1000,
         "vivant": true,
-        "rayon": 24
+        "rayon": 24,
+        "centrale": false,
+        "portee": 170
       },
       {
         "id": 3,
@@ -45,7 +51,9 @@
         "pv": 1000,
         "pv_max": 1000,
         "vivant": true,
-        "rayon": 24
+        "rayon": 24,
+        "centrale": false,
+        "portee": 170
       },
       {
         "id": 4,
@@ -55,7 +63,9 @@
         "pv": 640,
         "pv_max": 1000,
         "vivant": true,
-        "rayon": 24
+        "rayon": 24,
+        "centrale": true,
+        "portee": 210
       },
       {
         "id": 5,
@@ -65,7 +75,9 @@
         "pv": 1000,
         "pv_max": 1000,
         "vivant": true,
-        "rayon": 24
+        "rayon": 24,
+        "centrale": false,
+        "portee": 170
       }
     ],
     "soldats": [
@@ -105,7 +117,8 @@
         "camp": "B"
       }
     ],
-    "difficulte": "normal"
+    "difficulte": "normal",
+    "temps_restant": 120.0
   },
   "partie_id": "p-0001",
   "tick": 43,

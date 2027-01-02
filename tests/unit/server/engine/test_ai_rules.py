@@ -1,5 +1,7 @@
 """Tests d'intégration entre l'IA et le moteur de jeu."""
 
+from itertools import pairwise
+
 import pytest
 
 from aiematour.common.camp import Camp
@@ -7,7 +9,8 @@ from aiematour.common.characters import PAR_NOM
 from aiematour.common.terrain import en_zone_de_pose
 from aiematour.common.timing import DT
 from aiematour.server.ai import ActionPose
-from aiematour.server.engine.rules import NIVEAUX, Partie, Regles, Soldat
+from aiematour.server.engine.parameters import ParametresCamp
+from aiematour.server.engine.rules import NIVEAUX, Partie, Soldat
 
 
 class IAControlee:
@@ -161,28 +164,26 @@ def test_issue_pour_chaque_camp(vainqueur, attendu_a, attendu_b):
     assert partie.issue_pour(Camp.B) == attendu_b
 
 
-def test_regles_normal_conserve_les_valeurs_par_defaut():
-    """Le profil Normal reste le profil de référence de Regles."""
-    normal = NIVEAUX["normal"]
-    valeurs = Regles()
-
-    assert normal == valeurs
-    assert normal.ia.pause == 7
-    assert normal.ia.nombre_par_vague == 1
+SOLO = ["decouverte", "facile", "normal", "difficile", "expert"]
 
 
-def test_regles_normal_conserve_les_valeurs_historiques_par_camp():
-    normal = NIVEAUX["normal"]
+@pytest.mark.parametrize("niveau", SOLO)
+def test_en_solo_seule_l_energie_de_l_ia_distingue_les_camps(niveau):
+    regles = NIVEAUX[niveau]
+    energie = regles.camp_b.energie_par_seconde
 
-    # Ancien « joueur »
-    assert normal.camp_a.pv_tour == 900
-    assert normal.camp_a.degats_tour == 25
-    # Ancien « ennemi »
-    assert normal.camp_b.pv_tour == 1500
-    assert normal.camp_b.degats_tour == 8
-    # Énergie : identique pour les deux camps dans ce profil
-    assert normal.camp_a.energie_initiale == 5
-    assert normal.camp_a.energie_par_seconde == 1.0
+    assert regles.ia.observe
+    assert regles.camp_a == ParametresCamp()
+    assert regles.camp_b == ParametresCamp(energie_par_seconde=energie)
+
+
+def test_la_competence_de_l_ia_augmente_avec_le_niveau():
+    for facile, dur in pairwise(NIVEAUX[n] for n in SOLO):
+        assert facile.camp_b.energie_par_seconde < dur.camp_b.energie_par_seconde
+        assert facile.ia.justesse < dur.ia.justesse
+        assert facile.ia.reaction > dur.ia.reaction
+        assert facile.ia.reflexion > dur.ia.reflexion
+        assert facile.ia.imprecision > dur.ia.imprecision
 
 
 def test_regles_duel_est_symetrique():

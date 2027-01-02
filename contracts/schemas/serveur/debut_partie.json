@@ -32,6 +32,23 @@
           "default": null,
           "title": "Difficulte"
         },
+        "duree_max_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duree Max S"
+        },
         "graine": {
           "title": "Graine",
           "type": "integer"

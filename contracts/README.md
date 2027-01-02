@@ -14,6 +14,19 @@ Ce dossier permet d'écrire un client (Godot, web, autre) sans lire le code Pyth
 
 Le contrat du serveur de joueurs (tickets et API, V7) est à part, dans `joueurs/`.
 
+## Contrat 3 : ce qu'un client doit mettre à jour
+
+Protocole toujours 2.0. `version_contrat` passe de 2 à 3.
+
+| Message | Champ | Changement | À faire dans le client |
+| --- | --- | --- | --- |
+| `snapshot` | `tours[].portee` | nouveau : portée de cette tour | dessiner la portée de chaque tour avec cette valeur |
+| `snapshot` | `tours[].centrale` | nouveau : `true` pour la tour dont la perte fait perdre | la distinguer à l'écran |
+| `snapshot` | `temps_restant` | nouveau : secondes de jeu, absent sans limite | afficher un chronomètre ; il se fige quand la partie est suspendue |
+| `debut_partie` | `duree_max_s` | nouveau : durée d'une partie, absent sans limite | facultatif, `temps_restant` suffit au chronomètre |
+| `debut_partie` | `portee_tour` | sens réduit aux tours latérales | ne plus l'utiliser pour la tour centrale |
+| `partie_finished` | `raison` | liste fermée : `tours_detruites`, `tour_centrale`, `temps_ecoule`, `abandon` | expliquer la fin de partie |
+
 ## À savoir avant de coder
 
 - Un message par trame WebSocket texte, JSON UTF-8, 4 096 octets au plus. Port par défaut 8765, en `ws://`.

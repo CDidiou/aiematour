@@ -55,10 +55,13 @@ def parametres_partie_vers_dict(partie: Partie, camp: Camp) -> JSONObject:
         }
         for p in PERSONNAGES
     ]
-    return {
+    donnees: JSONObject = {
         "catalogue": catalogue,
         "portee_tour": _nombre_json(partie.regles.portee_tour),
     }
+    if partie.regles.duree_max is not None:
+        donnees["duree_max_s"] = _nombre_json(partie.regles.duree_max)
+    return donnees
 
 
 def _valider_seq(seq: int) -> int:
@@ -93,6 +96,8 @@ def _etat_public_brut(
                 "pv_max": _nombre_json(tour.pv_max),
                 "vivant": bool(tour.vivant),
                 "rayon": _nombre_json(tour.rayon),
+                "portee": _nombre_json(tour.portee),
+                "centrale": tour.centrale,
             }
             for tour in partie.tours
         ],
@@ -120,6 +125,8 @@ def _etat_public_brut(
             for tir in partie.tirs
         ],
     }
+    if partie.temps_restant is not None:
+        resultat["temps_restant"] = _nombre_json(partie.temps_restant)
     if difficulte is not None:
         resultat["difficulte"] = str(difficulte)
     if raison_fin is not None:

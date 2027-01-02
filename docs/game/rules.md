@@ -2,7 +2,7 @@
 
 ## Objectif
 
-La Bataille des Tours est un jeu de stratégie en temps réel opposant deux camps. Chaque camp déploie des personnages pour détruire les trois tours adverses. Un camp gagne lorsqu'il ne reste aucune tour vivante chez l'adversaire. Si les deux camps perdent leur dernière tour au même terme d'un pas de simulation, la partie est nulle.
+La Bataille des Tours est un jeu de stratégie en temps réel opposant deux camps. Chaque camp déploie des personnages pour détruire les trois tours adverses. Un camp gagne dès qu'il détruit la tour centrale adverse, qui frappe plus fort et plus loin que les deux autres. Au bout de 3 minutes de jeu, le camp qui a conservé la plus grande part de ses PV de tours gagne ; à parts égales, la partie est nulle. Si les deux camps perdent leur dernière tour au même terme d'un pas de simulation, la partie est nulle.
 
 Le terrain est un rectangle de 480 × 600 unités. Chaque camp déploie ses personnages dans sa moitié ; la ligne médiane et les bords horizontaux sont exclus des zones de pose. Les deux camps suivent les mêmes règles. Leurs paramètres peuvent toutefois différer selon le profil de partie.
 

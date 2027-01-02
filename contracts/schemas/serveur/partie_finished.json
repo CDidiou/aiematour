@@ -11,8 +11,12 @@
         "raison": {
           "anyOf": [
             {
-              "maxLength": 128,
-              "minLength": 1,
+              "enum": [
+                "tours_detruites",
+                "tour_centrale",
+                "temps_ecoule",
+                "abandon"
+              ],
               "type": "string"
             },
             {

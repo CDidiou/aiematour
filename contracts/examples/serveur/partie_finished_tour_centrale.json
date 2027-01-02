@@ -1,0 +1,13 @@
+{
+  "version_protocole": "2.0",
+  "type": "partie_finished",
+  "payload": {
+    "vainqueur": "A",
+    "egalite": false,
+    "statistiques": {},
+    "raison": "tour_centrale"
+  },
+  "partie_id": "p-0001",
+  "tick": 1200,
+  "seq": 400
+}

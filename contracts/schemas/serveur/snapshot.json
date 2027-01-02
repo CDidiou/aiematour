@@ -108,6 +108,21 @@
           "title": "Soldats",
           "type": "array"
         },
+        "temps_restant": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temps Restant"
+        },
         "tirs": {
           "items": {
             "$ref": "#/$defs/TirEtat"
@@ -331,10 +346,25 @@
           "title": "Camp",
           "type": "string"
         },
+        "centrale": {
+          "title": "Centrale",
+          "type": "boolean"
+        },
         "id": {
           "minimum": 0,
           "title": "Id",
           "type": "integer"
+        },
+        "portee": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Portee"
         },
         "pv": {
           "anyOf": [
@@ -404,7 +434,9 @@
         "pv",
         "pv_max",
         "vivant",
-        "rayon"
+        "rayon",
+        "portee",
+        "centrale"
       ],
       "title": "TourEtat",
       "type": "object"

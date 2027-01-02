@@ -66,9 +66,10 @@
         "faible_contre": "Pirate"
       }
     ],
-    "portee_tour": 120.0,
+    "portee_tour": 170,
     "graine": 424242,
-    "difficulte": "normal"
+    "difficulte": "normal",
+    "duree_max_s": 180.0
   },
   "partie_id": "p-0001",
   "seq": 5

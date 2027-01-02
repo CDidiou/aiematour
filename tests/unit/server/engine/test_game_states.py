@@ -164,8 +164,8 @@ def test_une_tour_vivante_maintient_en_cours(regles_factory):
     partie = Partie(regles_factory())
     tours_b = _tours_camp(partie, Camp.B)
     assert len(tours_b) > 1  # sinon rien à épargner : le test serait trivial
-    # Détruire toutes les tours du camp B sauf une.
-    _detruire_tours(tours_b[:-1])
+    # Détruire les tours latérales : la centrale suffit à tenir.
+    _detruire_tours([t for t in tours_b if not t.centrale])
 
     assert partie.actualiser_etat() == "en_cours"
     assert partie.etat == "en_cours"

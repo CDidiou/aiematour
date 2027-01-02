@@ -16,7 +16,7 @@ from aiematour.common.camp import Camp
 from aiematour.common.characters import PAR_NOM, Personnage
 from aiematour.common.terrain import en_zone_de_pose, positions_tours
 from aiematour.common.timing import DT
-from aiematour.server.ai import IntelligenceArtificielle
+from aiematour.server.ai import IAStrategique, IntelligenceArtificielle, Vu
 from aiematour.server.engine.parameters import ParametresCamp, ParametresIA
 
 
@@ -59,11 +59,16 @@ class Regles:
     ia: ParametresIA = field(default_factory=ParametresIA)
 
     # Communs aux deux camps
-    portee_tour: int = 130
+    portee_tour: int = 170
     recharge_tour: float = 1.2
     nombre_tours: int = 3
+    # La tour centrale frappe plus fort et plus loin ; la perdre, c'est perdre.
+    portee_tour_centrale: int = 210
+    multiplicateur_degats_centrale: float = 1.5
+    # Au-delà, le camp qui a gardé le plus de PV de tours gagne. None : sans limite.
+    duree_max: float | None = 180.0
     rayon_tour: int = 28
-    rayon_detection: int = 120
+    rayon_detection: int = 160
     recharge_attaque: float = 1.0
     multiplicateur_force: float = 1.5
     multiplicateur_faiblesse: float = 0.6
@@ -77,75 +82,48 @@ class Regles:
 # ============================================================
 REGLES_DUEL = Regles(camp_b=ParametresCamp())  # deux camps identiques
 
-REGLES_DECOUVERTE = Regles(
-    camp_a=ParametresCamp(energie_initiale=10, energie_par_seconde=1.5),
-    camp_b=ParametresCamp(
-        pv_tour=1200,
-        degats_tour=4,
-        multiplicateur_pv=0.25,
-        multiplicateur_attaque=0.25,
+
+def _solo(energie_ia: float, ia: ParametresIA) -> Regles:
+    """Niveau solo : camps identiques, sauf la régénération d'énergie de l'IA."""
+    return Regles(camp_b=ParametresCamp(energie_par_seconde=energie_ia), ia=ia)
+
+
+REGLES_DECOUVERTE = _solo(
+    0.55,
+    ParametresIA(
+        observe=True,
+        reaction=4.0,
+        reflexion=3.0,
+        justesse=0.15,
+        seuil_attaque=9,
+        imprecision=60,
     ),
-    ia=ParametresIA(pause=9),
-    recharge_tour=1.5,
-    multiplicateur_force=1.8,
-    multiplicateur_faiblesse=0.8,
 )
-
-REGLES_FACILE = Regles(
-    camp_a=ParametresCamp(energie_initiale=8, energie_par_seconde=1.2),
-    camp_b=ParametresCamp(
-        pv_tour=1400,
-        degats_tour=6,
-        multiplicateur_pv=0.4,
-        multiplicateur_attaque=0.4,
+REGLES_FACILE = _solo(
+    0.68,
+    ParametresIA(
+        observe=True,
+        reaction=2.8,
+        reflexion=2.0,
+        justesse=0.4,
+        seuil_attaque=9,
+        imprecision=45,
     ),
-    ia=ParametresIA(pause=9),
-    recharge_tour=1.4,
-    multiplicateur_force=1.6,
-    multiplicateur_faiblesse=0.7,
 )
-# REGLES_FACILE = Regles(
-#     energie_max=10,
-#     energie_initiale=8,
-#     energie_par_seconde=1.2,
-#     pause_ennemi=9,
-#     multiplicateur_pv_ennemi=0.4,
-#     multiplicateur_attaque_ennemi=0.4,
-#     pv_tour_ennemie=1400,
-#     degats_tour_ennemie=6,
-#     recharge_tour=1.4,
-#     multiplicateur_force=1.6,
-#     multiplicateur_faiblesse=0.7,
-# )
-
-REGLES_NORMAL = Regles()
-
-REGLES_DIFFICILE = Regles(
-    camp_a=ParametresCamp(energie_initiale=5, energie_par_seconde=0.8),
-    camp_b=ParametresCamp(
-        pv_tour=1800,
-        degats_tour=14,
-        multiplicateur_pv=1.0,
-        multiplicateur_attaque=1.0,
-    ),
-    ia=ParametresIA(pause=9),
-    recharge_tour=1.0,
-    multiplicateur_force=1.4,
-    multiplicateur_faiblesse=0.5,
+REGLES_NORMAL = _solo(
+    0.76, ParametresIA(observe=True, reaction=1.8, reflexion=1.3, justesse=0.65)
 )
-
-REGLES_EXPERT = Regles(
-    camp_a=ParametresCamp(energie_initiale=3, energie_par_seconde=0.7),
-    camp_b=ParametresCamp(
-        pv_tour=2000,
-        degats_tour=18,
-        multiplicateur_pv=1.2,
-        multiplicateur_attaque=1.1,
+REGLES_DIFFICILE = _solo(
+    1.05,
+    ParametresIA(
+        observe=True, reaction=1.0, reflexion=0.8, justesse=0.85, imprecision=15
     ),
-    ia=ParametresIA(pause=9),
-    recharge_tour=0.9,
-    multiplicateur_force=1.3,
-    multiplicateur_faiblesse=0.4,
+)
+REGLES_EXPERT = _solo(
+    1.2,
+    ParametresIA(
+        observe=True, reaction=0.6, reflexion=0.5, justesse=0.95, imprecision=8
+    ),
 )
 
 REGLES_CHEAT = Regles(
@@ -173,6 +151,12 @@ NIVEAUX = {
 }
 
 
+# Rang de la tour centrale dans ``positions_tours``.
+INDICE_TOUR_CENTRALE = 1
+
+RaisonFin = Literal["tours_detruites", "tour_centrale", "temps_ecoule"]
+
+
 # ---------------------------------------------------------------------------
 # Tour
 # ---------------------------------------------------------------------------
@@ -180,7 +164,15 @@ NIVEAUX = {
 
 class Tour:
     def __init__(
-        self, x: float, y: float, camp: Camp, pv: float, regles: Regles, *, id: int = 0
+        self,
+        x: float,
+        y: float,
+        camp: Camp,
+        pv: float,
+        regles: Regles,
+        *,
+        id: int = 0,
+        centrale: bool = False,
     ) -> None:
         self.regles = regles
         # Identifiant entier unique dans la partie, attribué par `Partie`.
@@ -189,6 +181,12 @@ class Tour:
         self.x, self.y, self.camp = x, y, camp
         self.pv = self.pv_max = pv
         self.rayon = regles.rayon_tour
+        self.centrale = centrale
+        self.portee = regles.portee_tour
+        self.degats: float = regles.pour(camp).degats_tour
+        if centrale:
+            self.portee = regles.portee_tour_centrale
+            self.degats *= regles.multiplicateur_degats_centrale
         self.recharge = 0.0
 
     @property
@@ -284,7 +282,10 @@ class Partie:
 
         self.energie = {c: regles.pour(c).energie_initiale for c in Camp}
         self.ia = {
-            c: IntelligenceArtificielle(regles.ia, c, rng=self._rng) for c in camps_ia
+            c: (IAStrategique if regles.ia.observe else IntelligenceArtificielle)(
+                regles.ia, c, rng=self._rng
+            )
+            for c in camps_ia
         }
 
         self.soldats = []
@@ -294,7 +295,8 @@ class Partie:
         self.tours = []
 
         for camp in (Camp.B, Camp.A):  # même ordre qu'avant : ids des tours inchangés
-            for x, y in positions_tours(camp)[: regles.nombre_tours]:
+            positions = positions_tours(camp)[: regles.nombre_tours]
+            for rang, (x, y) in enumerate(positions):
                 self.tours.append(
                     Tour(
                         x,
@@ -303,10 +305,13 @@ class Partie:
                         regles.pour(camp).pv_tour,
                         regles,
                         id=len(self.tours),
+                        centrale=rang == INDICE_TOUR_CENTRALE,
                     )
                 )
 
         self.vainqueur: Camp | None = None
+        self.raison_fin: RaisonFin | None = None
+        self.pas = 0  # pas de simulation joués
         self.etat: Literal["en_cours", "terminee"] = "en_cours"
         self.actualiser_etat()
 
@@ -320,14 +325,47 @@ class Partie:
             return "egalite"
         return "victoire" if self.vainqueur is camp else "defaite"
 
+    @property
+    def temps_restant(self) -> float | None:
+        """Secondes de jeu avant la limite, ou None s'il n'y en a pas."""
+        if self.regles.duree_max is None:
+            return None
+        pas_max = round(self.regles.duree_max / DT)
+        return max(0, pas_max - self.pas) / round(1 / DT)
+
+    def part_pv_tours(self, camp: Camp) -> float:
+        """Part des PV de tours conservés par ``camp``, entre 0 et 1.
+
+        Une proportion, et non un total : elle reste juste quand les deux camps
+        n'ont pas les mêmes PV de départ (mode cheat).
+        """
+        tours = [t for t in self.tours if t.camp is camp]
+        total = sum(t.pv_max for t in tours)
+        return sum(t.pv for t in tours) / total if total else 0.0
+
     def actualiser_etat(self) -> Literal["en_cours", "terminee"]:
         if self.etat != "en_cours":
             return self.etat
-        vivants = {c: any(t.vivant for t in self.tours if t.camp is c) for c in Camp}
-        if all(vivants.values()):
+
+        centrales_prises = {t.camp for t in self.tours if t.centrale and not t.vivant}
+        debout = {
+            c: c not in centrales_prises
+            and any(t.vivant for t in self.tours if t.camp is c)
+            for c in Camp
+        }
+        if not all(debout.values()):
+            self.raison_fin = "tour_centrale" if centrales_prises else "tours_detruites"
+            # None = égalité
+            self.vainqueur = next((c for c in Camp if debout[c]), None)
+        elif self.temps_restant == 0:
+            self.raison_fin = "temps_ecoule"
+            a, b = (self.part_pv_tours(c) for c in (Camp.A, Camp.B))
+            if not math.isclose(a, b):
+                self.vainqueur = Camp.A if a > b else Camp.B
+        else:
             return self.etat
+
         self.etat = "terminee"
-        self.vainqueur = next((c for c in Camp if vivants[c]), None)  # None = égalité
         return self.etat
 
     def terminer_par_abandon(self, camp: Camp) -> None:
@@ -414,6 +452,7 @@ class Partie:
         if self.etat != "en_cours":
             return
 
+        self.pas += 1
         for camp in Camp:
             params = self.regles.pour(camp)
             self.energie[camp] = min(
@@ -424,10 +463,12 @@ class Partie:
         # Chaque IA propose des poses pour son camp ; elles passent par la même
         # validation (énergie, zone) que celles d'un humain.
         for camp, ia in self.ia.items():
+            vue = (self._vue(),) if isinstance(ia, IAStrategique) else ()
             actions = ia.decider(
                 DT,
                 self.energie[camp],
                 partial(self.cout_personnage, camp),
+                *vue,
             )
             for action in actions:
                 resultat = self.poser_avec_resultat(
@@ -458,6 +499,12 @@ class Partie:
 
         # La fin de partie est déterminée une fois le cycle entièrement résolu.
         self.actualiser_etat()
+
+    def _vue(self) -> list[Vu]:
+        """Le terrain visible. Les tours ont des ids négatifs, sans collision."""
+        return [Vu(s.id, s.camp, s.perso.nom, s.x, s.y, s.pv) for s in self.soldats] + [
+            Vu(-1 - t.id, t.camp, "", t.x, t.y, t.pv) for t in self.tours
+        ]
 
     def _agir(self, soldat: Soldat, dt: float) -> None:
         soldat.recharge -= dt
@@ -515,7 +562,7 @@ class Partie:
             for soldat in self.soldats
             if soldat.camp is not tour.camp
             and soldat.vivant
-            and distance(tour, soldat) < self.regles.portee_tour
+            and distance(tour, soldat) < tour.portee
         ]
 
         if a_portee:
@@ -524,7 +571,7 @@ class Partie:
                 key=lambda soldat: distance(tour, soldat),
             )
 
-            cible.blesser(self.regles.pour(tour.camp).degats_tour)
+            cible.blesser(tour.degats)
 
             tour.recharge = self.regles.recharge_tour
 

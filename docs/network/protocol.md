@@ -121,9 +121,10 @@ Le payload est l'état public du point de vue du destinataire :
 | `etat` | `en_cours`, `victoire`, `defaite` ou `egalite`, déjà exprimé pour le destinataire |
 | `mon_camp` | `A` ou `B`, le camp du destinataire |
 | `energie`, `energie_max` | énergie du destinataire, flottant |
-| `tours` | `id`, `camp`, `x`, `y`, `pv`, `pv_max`, `vivant`, `rayon` |
+| `tours` | `id`, `camp`, `x`, `y`, `pv`, `pv_max`, `vivant`, `rayon`, `portee`, `centrale` |
 | `soldats` | `id`, `camp`, `nom`, `x`, `y`, `pv`, `pv_max`, `rayon` |
 | `tirs` | `id`, `depart` `[x, y]`, `arrivee` `[x, y]`, `duree` en secondes, `camp` : projectiles visibles à ce tick |
+| `temps_restant` | secondes de jeu avant la limite ; absent sans limite |
 | `difficulte` | présent en solo |
 | `raison_fin` | présent quand la partie est finie |
 

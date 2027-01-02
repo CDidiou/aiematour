@@ -38,7 +38,7 @@ VERSION_PROTOCOLE = "2.0"
 # table des ressources). Le serveur l'annonce dans ``welcome`` : un client le
 # compare à la copie qu'il embarque. À incrémenter quand le sens ou la valeur
 # d'une constante ou d'un identifiant publié change.
-VERSION_CONTRAT = 2
+VERSION_CONTRAT = 3
 
 Identifiant = Annotated[
     str, StringConstraints(min_length=1, max_length=64, strip_whitespace=True)
@@ -143,6 +143,8 @@ class TourEtat(ModeleStrict):
     pv_max: NombreFini
     vivant: StrictBool
     rayon: NombreFini
+    portee: NombreFini  # portée de tir de cette tour
+    centrale: StrictBool  # la perdre fait perdre la partie
 
 
 class SoldatEtat(ModeleStrict):
@@ -174,6 +176,7 @@ class EtatPublic(ModeleStrict):
     tirs: list[TirEtat]
     difficulte: TexteCourt | None = None
     raison_fin: TexteCourt | None = None
+    temps_restant: NombreFini | None = None  # secondes ; absent sans limite
     # Spectateur seulement : ``energie`` est alors celle du camp ``mon_camp``.
     energie_adverse: NombreFini | None = None
     energie_max_adverse: NombreFini | None = None
@@ -427,8 +430,9 @@ class DebutPartiePayload(ModeleStrict):
     camp: Literal["A", "B"]
     # terrain: dict[str, Any]  # Client et serveur importent tous les deux commun.terrain. Aucun besoin de l’envoyer dans debut_partie
     catalogue: list[EntreeCatalogue]
-    # Portée de tir des tours (identique pour toutes les tours de la partie).
+    # Portée de tir des tours latérales ; chaque tour a la sienne dans le snapshot.
     portee_tour: NombrePositifOuNul
+    duree_max_s: NombrePositifOuNul | None = None  # absent sans limite
     graine: StrictInt
     difficulte: TexteCourt | None = None  # utile pour l’UI
     spectateur: StrictBool = False  # la partie est regardée, pas jouée
@@ -476,7 +480,9 @@ class PartieFinishedPayload(ModeleStrict):
     vainqueur: Literal["A", "B"] | None = None
     egalite: StrictBool = False
     statistiques: dict[str, Any] = Field(default_factory=dict)
-    raison: TexteCourt | None = None
+    raison: (
+        Literal["tours_detruites", "tour_centrale", "temps_ecoule", "abandon"] | None
+    ) = None
 
 
 class PartieFinished(EnveloppeServeur[PartieFinishedPayload]):

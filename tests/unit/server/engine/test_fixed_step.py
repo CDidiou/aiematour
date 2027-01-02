@@ -6,7 +6,7 @@ import pytest
 
 from aiematour.common.camp import Camp
 from aiematour.common.timing import DT, FREQUENCE_SIMULATION
-from aiematour.server.engine.rules import REGLES_NORMAL, Partie
+from aiematour.server.engine.rules import REGLES_NORMAL, Partie, Regles
 
 
 def test_avancer_n_accepte_plus_de_duree():
@@ -28,14 +28,15 @@ def test_vingt_pas_regenerent_une_seconde_d_energie(avancer_secondes):
 
 
 def test_la_premiere_vague_arrive_apres_exactement_pause_secondes():
-    partie = Partie(REGLES_NORMAL, seed=1)
+    regles = Regles()  # IA à vagues : l'IA stratégique varie ses délais
+    partie = Partie(regles, seed=1)
     pas = 0
     while not partie.soldats:
         partie.avancer()
         pas += 1
         assert pas < 1000
 
-    assert pas * DT == pytest.approx(REGLES_NORMAL.ia.pause)
+    assert pas * DT == pytest.approx(regles.ia.pause)
 
 
 def _pas_des_coups(partie, cible, pas_max):
